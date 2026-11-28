@@ -33,7 +33,11 @@ interface Stored {
 }
 
 export class EventStore {
-  constructor(private kv: KeyValueStore) {}
+  private kv: KeyValueStore;
+
+  constructor(kv: KeyValueStore) {
+    this.kv = kv;
+  }
 
   async activeSessionId(): Promise<string | null> {
     return this.kv.getItem(ACTIVE_KEY);

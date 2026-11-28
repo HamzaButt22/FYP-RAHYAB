@@ -43,7 +43,12 @@ export class GameSession {
   private now: () => number;
   private newId: () => string;
 
-  private constructor(private adapter: RahYaabHostAdapter, readonly store: EventStore, journey: JourneyState, meta: SessionMeta, onSync?: (s: SyncStatus) => void) {
+  private adapter: RahYaabHostAdapter;
+  readonly store: EventStore;
+
+  private constructor(adapter: RahYaabHostAdapter, store: EventStore, journey: JourneyState, meta: SessionMeta, onSync?: (s: SyncStatus) => void) {
+    this.adapter = adapter;
+    this.store = store;
     this.journey = journey;
     this.meta = meta;
     this.now = adapter.now ?? Date.now;

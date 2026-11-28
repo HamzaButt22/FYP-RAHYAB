@@ -53,5 +53,40 @@ INSERT INTO item (id, kind, construct, pair, content_version) VALUES
   ('sample_pick_one', 'choice', 'interests', 'R-S', 'dev-2026.11.0'),
   -- The sample Ink story (design/game/story/sample.ink); runner.test.ts checks every measured choice is here.
   ('story_prologue_saturday', 'choice', 'interests', 'R-S', 'dev-2026.11.0'),
-  ('story_prologue_fair', 'choice', 'interests', 'A-C', 'dev-2026.11.0')
+  ('story_prologue_fair', 'choice', 'interests', 'A-C', 'dev-2026.11.0'),
+  -- Valley Explorer (frontend/mobile/src/game/valley, bridge in valleyBridge.ts). One pick of several options
+  -- is sent as one choice_made per option passed over, so these choice items have no single pair.
+  ('valley_caravan', 'choice', 'interests', NULL, 'dev-2026.11.0'),
+  ('valley_workshop', 'choice', 'interests', NULL, 'dev-2026.11.0'),
+  ('valley_park_task', 'choice', 'interests', NULL, 'dev-2026.11.0'),
+  ('valley_park_role', 'choice', 'interests', NULL, 'dev-2026.11.0'),
+  -- Its puzzle items (the practice item of each level is never sent), by task family.
+  ('valley_wo1', 'task_item', 'aptitude:PLN', NULL, 'dev-2026.11.0'),
+  ('valley_wo2', 'task_item', 'aptitude:PLN', NULL, 'dev-2026.11.0'),
+  ('valley_wo3', 'task_item', 'aptitude:PLN', NULL, 'dev-2026.11.0'),
+  ('valley_wo4', 'task_item', 'aptitude:PLN', NULL, 'dev-2026.11.0'),
+  ('valley_wo5', 'task_item', 'aptitude:PLN', NULL, 'dev-2026.11.0'),
+  ('valley_wo6', 'task_item', 'aptitude:PLN', NULL, 'dev-2026.11.0'),
+  ('valley_mr1', 'task_item', 'aptitude:SPA', NULL, 'dev-2026.11.0'),
+  ('valley_mr2', 'task_item', 'aptitude:SPA', NULL, 'dev-2026.11.0'),
+  ('valley_mr3', 'task_item', 'aptitude:SPA', NULL, 'dev-2026.11.0'),
+  ('valley_mr4', 'task_item', 'aptitude:SPA', NULL, 'dev-2026.11.0'),
+  ('valley_mr5', 'task_item', 'aptitude:SPA', NULL, 'dev-2026.11.0'),
+  ('valley_mr6', 'task_item', 'aptitude:SPA', NULL, 'dev-2026.11.0'),
+  ('valley_pg1', 'task_item', 'aptitude:ABS', NULL, 'dev-2026.11.0'),
+  ('valley_pg2', 'task_item', 'aptitude:ABS', NULL, 'dev-2026.11.0'),
+  ('valley_pg3', 'task_item', 'aptitude:ABS', NULL, 'dev-2026.11.0'),
+  ('valley_pg4', 'task_item', 'aptitude:ABS', NULL, 'dev-2026.11.0'),
+  ('valley_pg5', 'task_item', 'aptitude:ABS', NULL, 'dev-2026.11.0'),
+  ('valley_pg6', 'task_item', 'aptitude:ABS', NULL, 'dev-2026.11.0'),
+  ('valley_vl1', 'task_item', 'aptitude:LOG', NULL, 'dev-2026.11.0'),
+  ('valley_vl2', 'task_item', 'aptitude:LOG', NULL, 'dev-2026.11.0'),
+  ('valley_vl3', 'task_item', 'aptitude:LOG', NULL, 'dev-2026.11.0'),
+  ('valley_vl4', 'task_item', 'aptitude:LOG', NULL, 'dev-2026.11.0'),
+  ('valley_vl5', 'task_item', 'aptitude:LOG', NULL, 'dev-2026.11.0'),
+  ('valley_vl6', 'task_item', 'aptitude:LOG', NULL, 'dev-2026.11.0'),
+  -- Apna Mela (frontend/mobile/src/game/mela, bridge in melaBridge.ts): the stall walked to, and the answer
+  -- chosen on a "What would you do?" card.
+  ('mela_stall', 'choice', 'interests', NULL, 'dev-2026.11.0'),
+  ('mela_what', 'choice', 'interests', NULL, 'dev-2026.11.0')
 ON CONFLICT (id, content_version) DO NOTHING;

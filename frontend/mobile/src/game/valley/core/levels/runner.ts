@@ -23,7 +23,13 @@ export class LevelRunner<S, A> {
   state!: S;
   completed = false;
 
-  constructor(private session: GameSession, private machine: LevelMachine<S, A>) {}
+  private session: GameSession;
+  private machine: LevelMachine<S, A>;
+
+  constructor(session: GameSession, machine: LevelMachine<S, A>) {
+    this.session = session;
+    this.machine = machine;
+  }
 
   private ctx() { return { seed: this.session.seed, t: this.session.activeMs() }; }
 
