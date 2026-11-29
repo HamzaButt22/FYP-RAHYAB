@@ -21,26 +21,37 @@ export class ConsentRequiredError extends Error {}
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** A 31-bit seed for the puzzles' random order. Uses the platform's secure generator when it has one; otherwise it is
- * derived from the new session id and the clock (a puzzle order needs variety, not secrecy). */
-function randomSeed(sessionId: string): number {
-  const g = globalThis as { crypto?: { getRandomValues?: (a: Uint32Array) => Uint32Array } };
-  const a = new Uint32Array(1);
-  if (typeof g.crypto?.getRandomValues === 'function') return g.crypto.getRandomValues(a)[0] % 2 ** 31;
-  let h = Date.now() >>> 0;
-  for (let i = 0; i < sessionId.length; i++) h = Math.imul(h ^ sessionId.charCodeAt(i), 2654435761) >>> 0;
-  return h % 2 ** 31;
+type CryptoLike = { getRandomValues?: (a: Uint32Array) => Uint32Array; randomUUID?: () => string };
+const cryptoOf = (): CryptoLike | undefined => (globalThis as { crypto?: CryptoLike }).crypto;
+
+let fallbackCounter = 0;
+/** Fills 4 words: from the platform's secure generator, or (only where there is none, e.g. a bare test runner)
+ * from the clock and a counter, which is enough for a puzzle order and a session label, neither being a secret. */
+function words(): Uint32Array {
+  const a = new Uint32Array(4);
+  const c = cryptoOf();
+  if (typeof c?.getRandomValues === 'function') return c.getRandomValues(a);
+  let h = (Date.now() ^ (++fallbackCounter * 0x9e3779b1)) >>> 0;
+  for (let i = 0; i < a.length; i++) {
+    h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
+    h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0;
+    a[i] = (h ^ (h >>> 16)) >>> 0;
+  }
+  return a;
+}
+
+/** A 31-bit seed for the puzzles' random order (the top bit is dropped with a mask, which keeps it uniform). */
+function randomSeed(): number {
+  return words()[0] & 0x7fffffff;
 }
 
 export function defaultId(): string {
   // The app passes its own id maker (adapter.newId); this is for tests and the standalone demo.
-  const g = globalThis as { crypto?: { randomUUID?: () => string } };
-  const w = g.crypto?.randomUUID?.();
+  const w = cryptoOf()?.randomUUID?.();
   if (typeof w === 'string' && UUID_RE.test(w)) return w;
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
-  });
+  const hex = Array.from(words(), (n) => n.toString(16).padStart(8, '0')).join('');
+  const variant = ((parseInt(hex[16], 16) & 0x3) | 0x8).toString(16);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
 export class GameSession {
@@ -85,7 +96,7 @@ export class GameSession {
       }
     }
     const sessionId = newId();
-    const seed = randomSeed(sessionId);
+    const seed = randomSeed();
     const startedAt = isoWithOffset(new Date((adapter.now ?? Date.now)()));
     const s = new GameSession(adapter, store, initialJourney(sessionId, seed, startedAt), { sessionId, studentId: adapter.studentId, nextSeq: 0, activeMs: 0 }, opts.onSync);
     s.resumeClock();
