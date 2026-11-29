@@ -1,7 +1,7 @@
 /** The "Mela Pop" widget kit: text, panels, buttons, ribbons, bubbles, characters, portraits, HUD pieces. */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
-import { Image } from 'expo-image';
+import { Image } from './image.tsx';
 import { useApp } from '../app/AppContext';
 import { charAspect, charKey, img, portraitKey } from './assets';
 import { useL } from './layout';

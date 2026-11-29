@@ -149,7 +149,7 @@ export function Avatar({ consent }: { consent: boolean }) {
   useMusic('mus_menu_theme');
   const [sel, setSel] = useState(1);
   const [name, setName] = useState('');
-  useBack(() => app.replace({ name: 'beforeStart' }));
+  useBack(() => app.toMenu());
   const cx = L.cx;
   const gx = cx - 30;
   const tile = 150;
@@ -205,7 +205,7 @@ export function Avatar({ consent }: { consent: boolean }) {
         <Img src="ui/icon_lock" style={{ width: 20 * L.s, height: 20 * L.s, marginRight: 8 * L.s }} />
         <T size={18} font="nunito_x" color={INK2}>First name or a nickname only. It stays on this phone.</T>
       </View>
-      <Btn at={[L.left, 620, 170, 80]} label="Back" icon="back" color="cream" size={26} onPress={() => app.replace({ name: 'beforeStart' })} />
+      <Btn at={[L.left, 620, 170, 80]} label="Leave" icon="back" color="cream" size={26} onPress={() => app.toMenu()} />
     </View>
   );
 }

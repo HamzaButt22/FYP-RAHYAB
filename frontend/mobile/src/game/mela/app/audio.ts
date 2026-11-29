@@ -1,12 +1,14 @@
 /** Music + sound effects with expo-audio. Every call is wrapped so a sound problem can never crash the game. */
-import { AudioPlayer, createAudioPlayer, setAudioModeAsync } from 'expo-audio';
-import { AUDIO } from '../assets/registry';
-import { Settings } from './settings';
+import { loadAudio, type PlayerLike } from './native.ts';
+import { AUDIO } from '../assets/registry.ts';
+import type { Settings } from './settings.ts';
+
+const A = loadAudio(); // null when expo-audio is not in this build: the game is then silent
 
 export class AudioManager {
-  private music: AudioPlayer | null = null;
+  private music: PlayerLike | null = null;
   private musicName: string | null = null;
-  private sfxPlayers: Record<string, AudioPlayer> = {};
+  private sfxPlayers: Record<string, PlayerLike> = {};
   private fadeTimer: ReturnType<typeof setInterval> | null = null;
   private suspended = false;
 
@@ -14,7 +16,7 @@ export class AudioManager {
 
   constructor(getSettings: () => Settings) {
     this.getSettings = getSettings;
-    setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers', shouldPlayInBackground: false }).catch(() => undefined);
+    A?.setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers', shouldPlayInBackground: false }).catch(() => undefined);
   }
 
   private get musicVol() {
@@ -27,9 +29,9 @@ export class AudioManager {
     this.musicName = name;
     try {
       const src = AUDIO[name];
-      if (!src) return;
+      if (!src || !A) return;
       if (!this.music) {
-        this.music = createAudioPlayer(src);
+        this.music = A.createAudioPlayer(src);
       } else {
         this.music.replace(src);
       }
@@ -81,10 +83,10 @@ export class AudioManager {
     if (!s.sfx_on || this.suspended) return;
     try {
       const src = AUDIO[name];
-      if (!src) return;
+      if (!src || !A) return;
       let p = this.sfxPlayers[name];
       if (!p) {
-        p = createAudioPlayer(src);
+        p = A.createAudioPlayer(src);
         this.sfxPlayers[name] = p;
       }
       p.volume = Math.max(0, Math.min(1, vol * s.sfx_volume));

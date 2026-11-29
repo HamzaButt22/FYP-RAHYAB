@@ -276,7 +276,7 @@ function Pause({ close }: { close: () => void }) {
       <Btn at={[cx - 180, 290, 360, 88]} label="Resume" icon="next" size={32} pulse onPress={close} />
       <Btn at={[cx - 180, 392, 360, 80]} label="Settings" icon="gear" color="teal" size={28} onPress={() => app.push({ name: 'settings' })} />
       <Btn at={[cx - 180, 486, 360, 80]} label="How to Play" icon="help" color="cream" size={28} onPress={() => app.push({ name: 'howto' })} />
-      <Btn at={[cx - 180, 580, 360, 80]} label="Save & Main Menu" icon="home" color="cream" size={26} onPress={toMenu} />
+      <Btn at={[cx - 180, 580, 360, 80]} label="Save & leave" icon="home" color="cream" size={26} onPress={toMenu} />
     </Frame>
   );
 }
@@ -345,37 +345,6 @@ function SettingsOverlay({ close }: { close: () => void }) {
   const st = app.settings;
   const s = app.session;
   useBack(close);
-  const setResearch = (v: boolean) => {
-    if (v) {
-      s.setConsent(true);
-      app.refresh();
-      app.toast('Thank you! Research notes are on.');
-    } else {
-      app.push({
-        name: 'confirm', title: 'Turn off research notes?', body: 'Any research notes already saved on this phone will be deleted.',
-        yes: 'Turn off', no: 'Keep them on', onYes: () => {
-          s.setConsent(false);
-          app.refresh();
-          app.toast('Research notes deleted');
-        },
-      });
-    }
-  };
-  const doDelete = () => {
-    app.saves.deleteAll();
-    app.session.close();
-    app.resetSettings();
-    app.clearOverlays();
-    app.toMenu();
-    app.toast('Your data was deleted');
-  };
-  const deleteData = () => {
-    app.push({
-      name: 'confirm', title: 'Delete all your data?', body: 'Your progress, your answers and your settings will be removed from this phone.',
-      yes: 'Yes, delete', danger: true,
-      onYes: () => app.push({ name: 'confirm', title: 'Are you completely sure?', body: "This deletes your game, answers and settings. It can't be undone.", yes: 'Delete everything', danger: true, delay: 2, onYes: doDelete }),
-    });
-  };
   const cx = L.cx;
   const W = Math.min(1200, L.right - L.left);
   const x0 = cx - W / 2;
@@ -412,14 +381,9 @@ function SettingsOverlay({ close }: { close: () => void }) {
           <Row icon="screen" label="Vibration">
             <Toggle value={st.haptics} label="Vibration" onChange={(v) => app.setSettings({ haptics: v })} />
           </Row>
-          <Row icon="book" label="Research notes">
-            <T size={18} font="nunito_x" color={INK2} style={{ marginRight: 12 * L.s }}>{s.active ? (s.consent ? 'On' : 'Off') : 'Set when you start'}</T>
-            <Toggle value={s.active && s.consent} label="Research notes" disabled={!s.active} onChange={setResearch} />
-          </Row>
         </View>
       </View>
       <View style={[L.box(x0 + 40, 560, W - 80, 3), { backgroundColor: LILAC }]} />
-      <Btn at={[x0 + 40, 586, 300, 80]} label="Delete my data…" icon="trash" color="danger" size={24} onPress={deleteData} />
       <Btn at={[x0 + W - 260, 586, 220, 80]} label="Done" size={30} onPress={close} />
     </Frame>
   );
@@ -476,9 +440,9 @@ function HowTo({ close }: { close: () => void }) {
 // =============================================================================== about & privacy
 const ABOUT: Record<string, string> = {
   About:
-    "Apna Mela is a festival game about discovering what you enjoy. Over five days you help prepare your school's mela, choose stalls and jobs, and handle little surprises. At the end, Hudhud shows your Mela Code: the kinds of activities you enjoyed most.\n\nThe Mela Code is about interests, not abilities. Interests grow and change over time, so treat it as a starting point for a conversation with your teacher or counsellor.",
+    "Apna Mela is a festival game about discovering what you enjoy. Over five days you help prepare your school's mela, choose stalls and jobs, and handle little surprises. What you choose here helps Rahyaab show the kinds of activities you enjoyed most.\n\nYour results are about interests, not abilities. Interests grow and change over time, so treat it as a starting point for a conversation with your teacher or counsellor.",
   'Your privacy':
-    'Apna Mela works completely offline. It has no accounts, no ads and no tracking, and it does not send your answers anywhere.\n\nSaved on this phone only: your nickname (optional), avatar, settings, progress and your answers. Your interest answers and your optional research notes are kept in separate records.\n\nResearch notes (Twist answers and diary) are saved only if you said yes. They are never shown as a score to you, your teachers or your parents. You can switch them off, or delete everything, in Settings.',
+    'Apna Mela has no accounts, no ads and no tracking. It keeps your place, settings and answers on this phone, locked with the Rahyaab app. Only your choices of stalls and cards (which kinds of activity you picked) are shared with Rahyaab, to build your results. Your name, nickname and diary are never shared.\n\nYour results are shown in Rahyaab once your weeks are done, as a starting point for a conversation with your teacher or counsellor.',
   Credits:
     'Game design, art and code: the Apna Mela team.\nCharacters: Hudhud, Zain, Hira, Bilal, Sara and Ustad Karim.\n\nFonts: Baloo 2 (Ek Type) and Nunito (The Nunito Project Authors), SIL Open Font License 1.1.\nAll illustrations, music and sound effects are original and were made for this game.',
 };
@@ -559,9 +523,10 @@ function SaveError({ close }: { close: () => void }) {
     name: 'confirm', title: 'Start fresh?', body: 'The unreadable game will be removed.', yes: 'Remove it', danger: true,
     onYes: () => {
       app.saves.deleteGame();
+      app.session.close();
       close();
-      app.toMenu();
-      app.toast('Old game removed. Press PLAY to start.');
+      app.route();
+      app.toast('Old game removed. Choose a volunteer to start again.');
     },
   });
   const cx = L.cx;

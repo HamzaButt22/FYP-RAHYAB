@@ -3,14 +3,29 @@
  * rules (which screen comes next). Port of the desktop core/app.py + systems/flow.py.
  */
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
-import * as Haptics from 'expo-haptics';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { content, Line } from '../logic/content';
-import { Session } from '../logic/session';
-import { Saves, SaveCorrupt } from '../logic/storage';
-import { RiasecReport } from '../logic/riasec';
-import { AudioManager } from './audio';
-import { DEFAULT_SETTINGS, sanitizeSettings, Settings } from './settings';
+import { content, type Line } from '../logic/content.ts';
+import { Session, type SessionEvent } from '../logic/session.ts';
+import { Saves, SaveCorrupt, type KV } from '../logic/storage.ts';
+import type { RiasecReport } from '../logic/riasec.ts';
+import { AudioManager } from './audio.ts';
+import { loadHaptics } from './native.ts';
+import { DEFAULT_SETTINGS, sanitizeSettings, type Settings } from './settings.ts';
+
+const Haptics = loadHaptics(); // null when expo-haptics is not in this build
+
+/** How the Rahyaab app drives the game (see src/game/modules/melaGame.tsx). */
+export interface MelaHost {
+  /** Encrypted, per-student string store (never AsyncStorage). */
+  store: KV;
+  /** The last day this step plays; the game hands control back when the next day would start. */
+  stopAfterDay: number;
+  /** Every choice the student makes (the app turns them into events for the result system). */
+  onEvent?: (e: SessionEvent) => void;
+  /** The student reached the end of this step. `finished` is true after day 5's closing scene. */
+  onStepComplete: (info: { day: number; finished: boolean }) => void;
+  /** The student left the game (Back / "Save & leave"); progress is already saved. */
+  onExit: () => void;
+}
 
 export type ScreenSpec =
   | { name: 'menu' }
@@ -28,7 +43,8 @@ export type ScreenSpec =
   | { name: 'summary' }
   | { name: 'reveal' }
   | { name: 'results'; first?: boolean }
-  | { name: 'ending' };
+  | { name: 'ending' }
+  | { name: 'handoff' };
 
 export interface ConfirmSpec {
   name: 'confirm'; title: string; body: string; yes: string; onYes: () => void; no?: string; danger?: boolean; delay?: number; onNo?: () => void;
@@ -93,9 +109,16 @@ export const useApp = (): App => {
 let keyCounter = 1;
 const nextKey = () => keyCounter++;
 
-export function AppProvider({ children }: { children: React.ReactNode }) {
-  const savesRef = useRef<Saves>(new Saves(AsyncStorage));
-  const sessionRef = useRef<Session>(new Session(content, savesRef.current));
+export function AppProvider({ host, children }: { host: MelaHost; children: React.ReactNode }) {
+  const hostRef = useRef(host);
+  hostRef.current = host;
+  const handedOff = useRef(false);
+  const savesRef = useRef<Saves>(new Saves(host.store));
+  const sessionRef = useRef<Session>(null as unknown as Session);
+  if (!sessionRef.current) {
+    sessionRef.current = new Session(content, savesRef.current);
+    sessionRef.current.onEvent = (e) => hostRef.current.onEvent?.(e);
+  }
   const settingsRef = useRef<Settings>({ ...DEFAULT_SETTINGS });
   const audioRef = useRef<AudioManager | null>(null);
   if (!audioRef.current) audioRef.current = new AudioManager(() => settingsRef.current);
@@ -112,7 +135,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const sfx = useCallback((name: string, vol = 1) => audioRef.current?.play(name, vol), []);
   const haptic = useCallback((kind: 'tap' | 'select' | 'success' | 'warn') => {
-    if (!settingsRef.current.haptics) return;
+    if (!settingsRef.current.haptics || !Haptics) return;
     try {
       if (kind === 'tap') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
       else if (kind === 'select') Haptics.selectionAsync().catch(() => undefined);
@@ -156,15 +179,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return raw.map((l) => ({ ...l, text: l.text.split('{name}').join(name) }));
   }, []);
 
+  /** Tell the host this step is over, once; the host then closes the game. */
+  const handOff = useCallback((finished: boolean) => {
+    if (handedOff.current) return;
+    handedOff.current = true;
+    const day = sessionRef.current.day;
+    replace({ name: 'handoff' });
+    hostRef.current.onStepComplete({ day: finished ? 5 : Math.max(0, day - 1), finished });
+  }, [replace]);
+
   /** Decide which screen to show from the saved progress pointer (GAME_FLOW.md). */
   const route = useCallback(() => {
     const s = sessionRef.current;
     refresh();
     if (!s.active) {
-      replace({ name: 'menu' });
+      // No game yet for this student: straight to choosing a volunteer (no research consent: nothing but the
+      // interest choices is kept, and those leave the phone only through the app's own outbox).
+      replace({ name: 'avatar', consent: false });
       return;
     }
     const ph = s.phase;
+    // The step's days are done (or the whole game is): hand control back to the week loop.
+    if (ph === 'results' || ph === 'done') { handOff(true); return; }
+    if (ph === 'morning' && s.day > hostRef.current.stopAfterDay) { handOff(false); return; }
     if (ph === 'story') replace({ name: 'story' });
     else if (ph === 'morning') replace({ name: 'dayIntro' });
     else if (ph === 'map') replace({ name: 'map' });
@@ -184,10 +221,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     else if (ph === 'finale') {
       replace({
         name: 'dialogue', lines: lines(content.dialogues.closing), bg: 'backgrounds/bg_mela_night', music: 'mus_mela_day5',
-        crowd: true, gameplay: true, onDone: () => replace({ name: 'reveal' }),
+        crowd: true, gameplay: true, onDone: () => { sessionRef.current.finaleDone(); handOff(true); },
       });
     } else replace({ name: 'results' });
-  }, [lines, refresh, replace]);
+  }, [lines, refresh, replace, handOff]);
 
   /** Called by card screens after a confirmed answer. */
   const afterStep = useCallback((visitsBefore: number) => {
@@ -201,12 +238,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [push, refresh, replace, route]);
 
+  /** "Save & leave": progress is already stored; the host closes the game. */
   const toMenu = useCallback(() => {
     sessionRef.current.close();
     setOverlays([]);
-    refresh();
-    replace({ name: 'menu' });
-  }, [refresh, replace]);
+    hostRef.current.onExit();
+  }, []);
 
   const continueGame = useCallback(() => {
     try {
@@ -227,10 +264,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       setSettingsState(settingsRef.current);
       audioRef.current?.apply();
+      // Continue this student's game, or start one.
+      try {
+        if (sessionRef.current.load()) route();
+        else replace({ name: 'avatar', consent: false });
+      } catch (e) {
+        if (e instanceof SaveCorrupt) push({ name: 'saveError' });
+        else throw e;
+      }
     } finally {
       setReady(true);
     }
-  }, []);
+  }, [push, replace, route]);
 
   const value = useMemo<App>(() => ({
     ready, screen, overlays, toasts, bursts, settings, rev,
