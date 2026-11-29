@@ -21,6 +21,17 @@ export class ConsentRequiredError extends Error {}
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** A 31-bit seed for the puzzles' random order. Uses the platform's secure generator when it has one; otherwise it is
+ * derived from the new session id and the clock (a puzzle order needs variety, not secrecy). */
+function randomSeed(sessionId: string): number {
+  const g = globalThis as { crypto?: { getRandomValues?: (a: Uint32Array) => Uint32Array } };
+  const a = new Uint32Array(1);
+  if (typeof g.crypto?.getRandomValues === 'function') return g.crypto.getRandomValues(a)[0] % 2 ** 31;
+  let h = Date.now() >>> 0;
+  for (let i = 0; i < sessionId.length; i++) h = Math.imul(h ^ sessionId.charCodeAt(i), 2654435761) >>> 0;
+  return h % 2 ** 31;
+}
+
 export function defaultId(): string {
   // The app passes its own id maker (adapter.newId); this is for tests and the standalone demo.
   const g = globalThis as { crypto?: { randomUUID?: () => string } };
@@ -74,7 +85,7 @@ export class GameSession {
       }
     }
     const sessionId = newId();
-    const seed = Math.floor(Math.random() * 2 ** 31);
+    const seed = randomSeed(sessionId);
     const startedAt = isoWithOffset(new Date((adapter.now ?? Date.now)()));
     const s = new GameSession(adapter, store, initialJourney(sessionId, seed, startedAt), { sessionId, studentId: adapter.studentId, nextSeq: 0, activeMs: 0 }, opts.onSync);
     s.resumeClock();

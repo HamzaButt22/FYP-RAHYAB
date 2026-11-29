@@ -9,7 +9,7 @@
 // journal answers stay on the phone and are deleted when the journey ends; the game's own results screen is
 // not used.
 
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { ValleyExplorer, type AssessmentEvent, type RahYaabHostAdapter } from '../valley/index.ts';
 import { valleyToGameEvents } from '../valleyBridge.ts';
@@ -27,7 +27,9 @@ function stopAfter(params: GameModuleProps['context']['params']): number | undef
 function ValleyModule({ context, host }: GameModuleProps) {
   const finished = useRef(false);
   const hostRef = useRef(host);
-  hostRef.current = host;
+  useEffect(() => {
+    hostRef.current = host;
+  }, [host]);
   const finish = useCallback((completed: boolean) => {
     if (finished.current) return;
     finished.current = true;

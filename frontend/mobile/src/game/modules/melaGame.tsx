@@ -5,7 +5,7 @@
 // What reaches the result system: only the choices (melaBridge.ts turns each into choice_made pairs). The
 // game's own reveal and results screens are not used: the app shows the results.
 
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { MelaGame, type MelaHost } from '../mela/MelaGame.tsx';
 import type { SessionEvent } from '../mela/logic/session.ts';
@@ -24,7 +24,9 @@ function untilDay(params: GameModuleProps['context']['params']): number {
 function MelaModule({ context, host }: GameModuleProps) {
   const finished = useRef(false);
   const hostRef = useRef(host);
-  hostRef.current = host;
+  useEffect(() => {
+    hostRef.current = host;
+  }, [host]);
 
   const finish = useCallback((completed: boolean) => {
     if (finished.current) return;

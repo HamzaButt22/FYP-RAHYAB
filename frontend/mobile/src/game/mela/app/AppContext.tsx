@@ -2,7 +2,7 @@
  * The app controller: current screen, overlay stack, toasts, effects, audio, settings, session and the flow
  * rules (which screen comes next). Port of the desktop core/app.py + systems/flow.py.
  */
-import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { content, type Line } from '../logic/content.ts';
 import { Session, type SessionEvent } from '../logic/session.ts';
 import { Saves, SaveCorrupt, type KV } from '../logic/storage.ts';
@@ -111,7 +111,9 @@ const nextKey = () => keyCounter++;
 
 export function AppProvider({ host, children }: { host: MelaHost; children: React.ReactNode }) {
   const hostRef = useRef(host);
-  hostRef.current = host;
+  useEffect(() => {
+    hostRef.current = host;
+  }, [host]);
   const handedOff = useRef(false);
   const savesRef = useRef<Saves>(new Saves(host.store));
   const sessionRef = useRef<Session>(null as unknown as Session);
