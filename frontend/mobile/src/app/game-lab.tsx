@@ -59,6 +59,7 @@ export default function GameLab() {
     practice: true, // lab runs are never scored
     a11yMode,
     reducedMotion: effective.reduceMotion,
+    scope: 'lab', // the full games keep their own progress under this prefix, apart from any student's
   };
 
   const play = async (module: GameModule) => {
@@ -93,6 +94,20 @@ export default function GameLab() {
     setPlayed(null);
     setPlaying({ module, run });
   };
+
+  if (playing?.module.immersive) {
+    // A full game fills the screen and has its own exit (host.finish with leave), which comes back here.
+    return (
+      <View style={{ flex: 1 }}>
+        <GameScreen
+          run={playing.run}
+          module={playing.module}
+          context={context}
+          crashMessage="The module crashed. The run was closed with quit; see the console."
+        />
+      </View>
+    );
+  }
 
   if (playing) {
     return (
