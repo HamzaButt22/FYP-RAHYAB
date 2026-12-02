@@ -54,7 +54,8 @@
             "backgroundColor": "#121B1B"
           }
         }
-      ]
+      ],
+      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false }]
     ],
     "experiments": {
       "typedRoutes": true

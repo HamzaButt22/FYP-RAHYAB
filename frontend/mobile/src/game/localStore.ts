@@ -7,6 +7,9 @@
 //   - students who share a phone never see each other's place or answers.
 // Pure TypeScript: tested with `pnpm test` against an in-memory kv.
 
+import type { Store } from './shehar/database/store.ts';
+import type { StoredEvent } from './shehar/assessment/types.ts';
+
 /** What the app's encrypted kv (sync/sqliteOutbox.ts SqliteKv) offers. */
 export interface LocalKv {
   get<T>(key: string): T | null;
@@ -48,7 +51,7 @@ export function scopeFor(studentId: string): string {
 }
 
 /** The game's own prefix for one student: `valley:s1a2b…:`. Everything a game keeps lives under it. */
-export function gamePrefix(game: 'valley' | 'mela', scope: string | undefined): string {
+export function gamePrefix(game: 'valley' | 'mela' | 'shehar', scope: string | undefined): string {
   return `${game}:${scope && /^[A-Za-z0-9_-]{1,40}$/.test(scope) ? scope : 'default'}:`;
 }
 
@@ -68,5 +71,31 @@ export function stringStore(kv: LocalKv, prefix: string): StringStore {
       for (const key of keys) kv.remove(prefix + key);
     },
     getAllKeys: async () => kv.keys(prefix).map((k) => k.slice(prefix.length)),
+  };
+}
+
+/**
+ * Naya Shehar's storage port (shehar/database/store.ts) on the encrypted kv, under `prefix`. Its save keys and
+ * its event log live there; `onEvents` gets each committed batch of events (after the write), which the module
+ * turns into app events. The game writes its save and its events together (kv.setMany: all or nothing).
+ */
+export function sheharStore(kv: LocalKv, prefix: string, onEvents: (events: StoredEvent[]) => void): Store {
+  const LOG = '_events';
+  const log = (): StoredEvent[] => kv.get<StoredEvent[]>(prefix + LOG) ?? [];
+  return {
+    getKV: <T,>(key: string) => kv.get<T>(prefix + key),
+    commit: (patch, events = []) => {
+      const before = log();
+      const added = events.map((e, i) => ({ ...e, seq: (before.at(-1)?.seq ?? 0) + i + 1 }));
+      const entries: [string, unknown][] = Object.entries(patch).map(([k, v]) => [prefix + k, v]);
+      if (added.length) entries.push([prefix + LOG, [...before, ...added]]);
+      kv.setMany(entries);
+      if (added.length) onEvents(added);
+    },
+    listEvents: () => log(),
+    schemaVersion: () => 2,
+    reset: () => {
+      for (const key of kv.keys(prefix)) kv.remove(key);
+    },
   };
 }
