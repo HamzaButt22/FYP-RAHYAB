@@ -138,6 +138,28 @@ export class SqliteKv {
   deletePrefix(prefix: string): void {
     this.db.runSync("DELETE FROM kv WHERE substr(key, 1, length(?)) = ?", prefix, prefix);
   }
+
+  /** Every key that starts with `prefix`, in order (the full games keep many small records). */
+  keys(prefix: string): string[] {
+    return this.db
+      .getAllSync<{ key: string }>(
+        'SELECT key FROM kv WHERE substr(key, 1, length(?)) = ? ORDER BY key',
+        prefix,
+        prefix
+      )
+      .map((r) => r.key);
+  }
+
+  remove(key: string): void {
+    this.db.runSync('DELETE FROM kv WHERE key = ?', key);
+  }
+
+  /** Writes all pairs together or none of them: a game saves an answer and its place in one step. */
+  setMany(entries: readonly (readonly [string, unknown])[]): void {
+    this.db.withTransactionSync(() => {
+      for (const [key, value] of entries) this.set(key, value);
+    });
+  }
 }
 
 async function databaseKey(): Promise<string> {
