@@ -12,6 +12,11 @@ minimumReleaseAgeExclude:
 overrides:
   # GHSA-86w9-cpqp-85rv and related: node-forge <=1.4.0 (pulled in by @expo/cli). 1.4.1 is inside Expo's ^1.4.0 range.
   node-forge: ^1.4.1
+  # GHSA-ghv9-86vm-4v8m (critical): cross-spawn <7.1.0, pulled in by React Native and Expo's CLI tools.
+  cross-spawn: ^7.1.0
+  # GHSA-37g9-w4hg-h9qr (high): ws before 8.23.0 / 7.5.14, pulled in by Expo's CLI and React Native's dev server.
+  "ws@>=8.0.0 <8.23.0": ^8.23.0
+  "ws@>=7.0.0 <7.5.14": ^7.5.14
 auditConfig:
   ignoreGhsas:
     # picomatch <=4.0.7 ReDoS (published 19 Oct 2026; no fixed version yet). It needs an attacker to supply the glob

@@ -3,15 +3,27 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    groups:
+      # One PR for all actions: CodeQL's init and analyze must move together, or CodeQL fails.
+      actions: { patterns: ['*'] }
   - package-ecosystem: uv
     directories: [/backend/api, /backend/scoring]
     schedule: { interval: weekly }
+    groups:
+      # One PR a week per folder for small updates; major versions still come one by one.
+      minor-and-patch: { update-types: [minor, patch] }
   - package-ecosystem: npm
     directory: /frontend/dashboard
     schedule: { interval: weekly }
+    groups:
+      # One PR a week per folder for small updates; major versions still come one by one.
+      minor-and-patch: { update-types: [minor, patch] }
   - package-ecosystem: npm
     directory: /frontend/mobile
     schedule: { interval: weekly }
+    groups:
+      # One PR a week per folder for small updates; major versions still come one by one.
+      minor-and-patch: { update-types: [minor, patch] }
     # Expo and React Native move together: upgrade them with `npx expo install --fix`, not one by one.
     ignore:
       - dependency-name: "expo*"

@@ -10,7 +10,10 @@
   function load() {
     try {
       var list = JSON.parse(window.localStorage.getItem(KEY) || '[]');
-      return Array.isArray(list) ? list.filter(function (c) { return c && typeof c.url === 'string'; }) : [];
+      // Only this site's own report paths become links, never anything else found in storage (CodeQL #14).
+      return Array.isArray(list) ? list.filter(function (c) {
+        return c && typeof c.url === 'string' && /^\/p\/[0-9A-Za-z]{22}$/.test(c.url);
+      }) : [];
     } catch (e) {
       return [];
     }
