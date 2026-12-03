@@ -16,12 +16,28 @@ import { type Step, buildWeekPlan } from '../progression/sessionPlan.ts';
 import { type ClassLink, KEYS, type SaveGame, type SaveKey, type Session, type Settings, newSave } from './saveGame.ts';
 
 export type Clock = () => number;
-const randomId = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
-  const r = Math.floor(Math.random() * 16);
-  return (ch === 'x' ? r : (r & 3) | 8).toString(16);
-});
 let counter = 0;
-const newId = (now: number) => `S-${now.toString(36)}-${(counter++).toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
+/** Rahyaab: random words from the platform's secure generator (no Math.random, CodeQL js/insecure-randomness);
+ * where there is none (a bare test runner) a clock-and-counter hash, as in valley/services/session.ts: these ids
+ * label a device and a session, they are not secrets. */
+function words(n: number): Uint32Array {
+  const a = new Uint32Array(n);
+  const c = (globalThis as { crypto?: { getRandomValues?: (x: Uint32Array) => Uint32Array } }).crypto;
+  if (typeof c?.getRandomValues === 'function') return c.getRandomValues(a);
+  let h = (Date.now() ^ (++counter * 0x9e3779b1)) >>> 0;
+  for (let i = 0; i < n; i++) {
+    h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
+    h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0;
+    a[i] = (h ^ (h >>> 16)) >>> 0;
+  }
+  return a;
+}
+const hex = (n: number) => Array.from(words(n), (w) => w.toString(16).padStart(8, '0')).join('');
+const randomId = () => {
+  const h = hex(4);
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${'89ab'[parseInt(h[16], 16) & 3]}${h.slice(17, 20)}-${h.slice(20, 32)}`;
+};
+const newId = (now: number) => `S-${now.toString(36)}-${(counter++).toString(36)}-${words(1)[0].toString(36)}`;
 
 /**
  * The single owner of the save game. Every public method:
