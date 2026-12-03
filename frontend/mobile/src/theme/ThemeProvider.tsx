@@ -17,9 +17,9 @@ const ThemeContext = createContext<Theme | null>(null);
 // `highContrast` comes from the You → Accessibility setting (S-18) once it is built; until then it is off.
 export function ThemeProvider({ children, highContrast = false }: { children: ReactNode; highContrast?: boolean }) {
   const system = useColorScheme();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const scheme: ColorScheme = highContrast ? 'contrast' : system === 'dark' ? 'dark' : 'light';
-  const value = useMemo(() => ({ scheme, colors: getColors(scheme), layout: getLayout(width) }), [scheme, width]);
+  const value = useMemo(() => ({ scheme, colors: getColors(scheme), layout: getLayout(width, height) }), [scheme, width, height]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 

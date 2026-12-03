@@ -1,5 +1,6 @@
-// S-07 Home (FR-13, FR-52): this week's place in the week plan, time left, one Continue button, and the
-// paths, locked with an explanation until four scored weeks are done. Until the family's consent slip is
+// S-07 Home (FR-13, FR-52): this week's game (PlayCard: banner, name, place in the week, time left, one
+// Start/Continue button), and the paths, locked with a progress bar until four scored weeks are done.
+// Until the family's consent slip is
 // claimed, a banner says that nothing is saved yet and links to S-04 (FR-05).
 
 import { router, useFocusEffect } from 'expo-router';
@@ -9,6 +10,9 @@ import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { Columns } from '@/components/Columns';
+import { EmptyState } from '@/components/EmptyState';
+import { PlayCard } from '@/components/PlayCard';
 import { Screen } from '@/components/Screen';
 import { ACTIVE_PLAN, loadProgress } from '@/game/progress';
 import { needsGroup, type Profile } from '@/profile/profile';
@@ -55,11 +59,12 @@ export default function HomeScreen() {
 
   const here = progress ? currentStep(ACTIVE_PLAN, progress) : null;
   const card = { backgroundColor: colors.surface, borderColor: colors.border };
+  const done = progress ? scoredWeeksDone(ACTIVE_PLAN, progress) : 0;
 
   return (
-    <Screen edges={['top']}>
+    <Screen edges={['top']} wide>
       <AppText variant="displayL" accessibilityRole="header">
-        {t('home.title')}
+        {profile?.nickname ? t('home.greeting', { name: profile.nickname }) : t('home.title')}
       </AppText>
 
       {waiting ? (
@@ -82,56 +87,61 @@ export default function HomeScreen() {
         </View>
       ) : null}
 
-      {progress ? (
-        <View style={[styles.box, card]}>
-          {here ? (
-            <>
-              <AppText variant="heading" accessibilityRole="header">
-                {here.week.week === 0 ? t('home.prologue') : t('home.weekTitle', { n: here.week.week })}
+      <Columns max={2}>
+        <>
+          {progress && here ? (
+            <PlayCard
+              module={here.step.module}
+              weekLabel={here.week.week === 0 ? t('home.prologue') : t('home.weekTitle', { n: here.week.week })}
+              step={progress.stepIndex + 1}
+              steps={here.week.steps.length}
+              minutesLeft={minutesLeftThisWeek(ACTIVE_PLAN, progress)}
+              started={progress.stepIndex > 0}
+              onPress={() => router.push('/play')}
+            />
+          ) : null}
+          {progress && !here ? <EmptyState title={t('home.allDone')} body={t('home.allDoneBody')} /> : null}
+        </>
+        <>
+          {progress ? (
+            <View style={[styles.box, card]}>
+              <AppText variant="title" accessibilityRole="header">
+                {t('results.title')}
               </AppText>
-              {here.week.practice ? <AppText color="secondaryText">{t('home.practiceNote')}</AppText> : null}
-              <AppText color="muted">
-                {t('home.stepOf', { n: progress.stepIndex + 1, total: here.week.steps.length })}
-              </AppText>
-              <AppText color="muted">
-                {t('home.minutesLeft', { n: minutesLeftThisWeek(ACTIVE_PLAN, progress) })}
-              </AppText>
-              <Button
-                label={progress.stepIndex === 0 ? t('home.start') : t('home.continue')}
-                onPress={() => router.push('/play')}
-              />
-            </>
-          ) : (
-            <AppText variant="title">{t('home.allDone')}</AppText>
-          )}
-        </View>
-      ) : null}
+              {resultsUnlocked(ACTIVE_PLAN, progress) ? (
+                <Button label={t('home.seePaths')} onPress={() => router.push('/results')} />
+              ) : (
+                <>
+                  <AppText color="muted">{t('home.pathsLocked', { weeks: WEEKS_FOR_RESULTS })}</AppText>
+                  <View
+                    style={styles.bar}
+                    accessibilityRole="progressbar"
+                    accessibilityLabel={t('home.weeksDone', { n: done, total: WEEKS_FOR_RESULTS })}
+                    accessibilityValue={{ min: 0, max: WEEKS_FOR_RESULTS, now: done }}
+                  >
+                    {Array.from({ length: WEEKS_FOR_RESULTS }, (_, i) => (
+                      <View key={i} style={[styles.segment, { backgroundColor: i < done ? colors.secondary : colors.sunken }]} />
+                    ))}
+                  </View>
+                  <AppText variant="label" color="muted">
+                    {t('home.weeksDone', { n: done, total: WEEKS_FOR_RESULTS })}
+                  </AppText>
+                </>
+              )}
+            </View>
+          ) : null}
 
-      {progress ? (
-        <View style={[styles.box, card]}>
-          <AppText variant="title" accessibilityRole="header">
-            {t('results.title')}
-          </AppText>
-          {resultsUnlocked(ACTIVE_PLAN, progress) ? (
-            <Button label={t('home.seePaths')} onPress={() => router.push('/results')} />
-          ) : (
-            <>
-              <AppText color="muted">{t('home.pathsLocked', { weeks: WEEKS_FOR_RESULTS })}</AppText>
-              <AppText color="muted">
-                {t('home.weeksDone', { n: scoredWeeksDone(ACTIVE_PLAN, progress), total: WEEKS_FOR_RESULTS })}
-              </AppText>
-            </>
-          )}
-        </View>
-      ) : null}
-
-      {__DEV__ ? (
-        <Button kind="text" label={t('home.gameLab')} onPress={() => router.push('/game-lab')} />
-      ) : null}
+          {__DEV__ ? (
+            <Button kind="text" label={t('home.gameLab')} onPress={() => router.push('/game-lab')} />
+          ) : null}
+        </>
+      </Columns>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   box: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[2] },
+  bar: { flexDirection: 'row', gap: space[1], marginTop: space[1] },
+  segment: { flex: 1, height: space[2], borderRadius: radius.pill },
 });

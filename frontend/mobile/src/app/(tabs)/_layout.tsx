@@ -1,4 +1,7 @@
 // Main tabs from S-07: Home, Explore, Family, You. Icons are Lucide, outline, 2 px stroke, 24 px.
+// Phones and compact tablets get a bottom tab bar; tablets from 820 wide get a sidebar rail on the left
+// (icon above label, so it stays narrow). A phone on its side is short, so its bar is slim: label beside the
+// icon, 48 tall (still a full touch target). Games open full screen over the tabs, so the bar never takes game space.
 
 import { Tabs } from 'expo-router';
 import { Compass, House, User, Users, type LucideIcon } from 'lucide-react-native';
@@ -41,9 +44,10 @@ function label(text: string) {
 
 export default function TabsLayout() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, layout } = useTheme();
   const { fontScale } = useWindowDimensions();
-  const barHeight = Math.round(64 * Math.min(Math.max(fontScale, 1), LABEL_MAX_SCALE));
+  const slim = layout.sizeClass === 'phoneLandscape';
+  const barHeight = Math.round((slim ? 48 : 64) * Math.min(Math.max(fontScale, 1), LABEL_MAX_SCALE));
   const tab = (key: 'home' | 'explore' | 'family' | 'you', Icon: LucideIcon) => ({
     title: t(`tabs.${key}`),
     tabBarLabel: label(t(`tabs.${key}`)),
@@ -56,7 +60,12 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.primaryText,
         tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, minHeight: barHeight },
+        tabBarPosition: layout.sidebar ? 'left' : 'bottom',
+        tabBarLabelPosition: slim ? 'beside-icon' : 'below-icon',
+        tabBarVariant: layout.sidebar ? 'material' : 'uikit', // a left rail with labels under icons needs 'material'
+        tabBarStyle: layout.sidebar
+          ? { backgroundColor: colors.surface, borderRightColor: colors.border, justifyContent: 'center' }
+          : { backgroundColor: colors.surface, borderTopColor: colors.border, minHeight: barHeight },
         sceneStyle: { backgroundColor: colors.bg },
       }}
     >

@@ -1,5 +1,7 @@
 // Page frame: safe areas, the theme background, the size-class gutter, and scrolling so nothing is cut off
-// at 200% text. On tablets the content stays at a readable width (design/specs/responsive.md).
+// at 200% text. The content is locked to the window width (it only scrolls up and down); on tablets it stays at
+// a readable width, or the wider list width with `wide` (design/specs/responsive.md). Left and right safe areas
+// always apply, for notches and rounded corners in landscape.
 
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -13,14 +15,18 @@ interface Props {
   /** Pinned to the bottom, e.g. the main button. */
   footer?: ReactNode;
   centered?: boolean;
+  /** Top and bottom safe areas this screen handles itself (a tab screen leaves the bottom to the tab bar). */
   edges?: Edge[];
+  /** A list or card screen: grows to the wider tablet width for two or three columns. */
+  wide?: boolean;
 }
 
-export function Screen({ children, footer, centered = false, edges = ['top', 'bottom'] }: Props) {
+export function Screen({ children, footer, centered = false, edges = ['top', 'bottom'], wide = false }: Props) {
   const { colors, layout } = useTheme();
-  const frame = { paddingHorizontal: layout.gutter, maxWidth: layout.contentMaxWidth, width: '100%' as const };
+  const maxWidth = wide ? layout.contentMaxWidth : layout.readingMaxWidth;
+  const frame = { paddingHorizontal: layout.gutter, maxWidth, width: '100%' as const };
   return (
-    <SafeAreaView edges={edges} style={[styles.fill, { backgroundColor: colors.bg }]}>
+    <SafeAreaView edges={[...edges, 'left', 'right']} style={[styles.fill, { backgroundColor: colors.bg }]}>
       <ScrollView
         contentContainerStyle={[styles.scroll, centered && styles.centered]}
         keyboardShouldPersistTaps="handled"
