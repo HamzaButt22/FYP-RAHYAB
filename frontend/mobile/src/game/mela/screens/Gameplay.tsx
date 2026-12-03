@@ -183,7 +183,12 @@ function Ambient({ sid }: { sid: string }) {
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       {Array.from({ length: sp.n }, (_, k) => {
         const off = k / sp.n;
-        const p = v.interpolate({ inputRange: [0, 1 - off, 1 - off + 0.0001, 1], outputRange: [off, 1, 0, off] });
+        // The first particle (off 0) needs no wrap: [0, 1, 1.0001, 1] would not be increasing, and Animated throws.
+        const p = v.interpolate(
+          off === 0
+            ? { inputRange: [0, 1], outputRange: [0, 1] }
+            : { inputRange: [0, 1 - off, 1 - off + 0.0001, 1], outputRange: [off, 1, 0, off] }
+        );
         return (
           <Animated.View
             key={k}

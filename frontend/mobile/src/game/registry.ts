@@ -5,9 +5,10 @@ import type { GameModule } from './contract.ts';
 import { inkStory } from './modules/inkStory.tsx';
 import { valleyExplorer } from './modules/valleyExplorer.tsx';
 import { melaGame } from './modules/melaGame.tsx';
+import { nayaShehar } from './modules/nayaShehar.tsx';
 import { samplePickOne } from './modules/samplePickOne.tsx';
 
-export const GAME_MODULES: GameModule[] = [inkStory, valleyExplorer, melaGame, samplePickOne];
+export const GAME_MODULES: GameModule[] = [inkStory, valleyExplorer, melaGame, nayaShehar, samplePickOne];
 
 export function findModule(id: string): GameModule | undefined {
   return GAME_MODULES.find((m) => m.id === id);
