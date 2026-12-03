@@ -65,13 +65,14 @@ The Branch mark with the lowercase wordmark; the three app icons below.
   - 56px tall;
   - logo at 28px on the left, the week chip in the centre on tablet and up, the avatar on the right;
   - `bg` background, no border until the content scrolls under it.
-- **Bottom tab bar** (phone and compact):
+- **Bottom tab bar** (phones and compact tablets, under 820):
   - 64px plus the safe-area inset;
   - 4 tabs: Home, Explore, Family, You;
   - icons 24px with `label` text;
   - active tab: `primary-text` label in bold, a filled icon and a 3px pill indicator above it; inactive tabs: `muted`, outline icons. Colour is never the only cue (the two text colours differ by only about 1.1:1). The active tab exposes `accessibilityState={{ selected: true }}`;
   - `surface` background with a top hairline in `border`.
-- **Side navigation** (desktop):
+- **Side tab rail** (student app on tablets, 820 and up): the same 4 tabs down the left edge, icon above label, inside the left safe area.
+- **Side navigation** (teacher web dashboard only):
   - 248px wide, on `surface`;
   - the same destinations as the tab bar, plus Classes and Reports for teachers.
 - **Content:**

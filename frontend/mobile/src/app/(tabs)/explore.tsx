@@ -8,6 +8,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/AppText';
+import { Columns } from '@/components/Columns';
 import { Screen } from '@/components/Screen';
 import { joinList } from '@/i18n/joinList';
 import { STREAMS } from '@/library/data';
@@ -47,7 +48,7 @@ export default function ExploreScreen() {
 
   const and = tx('results.and');
   return (
-    <Screen edges={['top']}>
+    <Screen edges={['top']} wide>
       <AppText variant="displayL" accessibilityRole="header">
         {tx('library.title')}
       </AppText>
@@ -81,33 +82,35 @@ export default function ExploreScreen() {
         {tx(`library.levelHints.${level}`)}
       </AppText>
 
-      {pathsAt(STREAMS, level).map((p) => (
-        <Pressable
-          key={p.id}
-          accessibilityRole="button"
-          accessibilityHint={tx('library.help')}
-          onPress={() => router.push({ pathname: '/stream/[id]', params: { id: p.id } })}
-          style={({ pressed }) => [
-            styles.card,
-            { backgroundColor: pressed ? colors.sunken : colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <AppText variant="title">{p.name}</AppText>
-          <AppText color="muted">
-            {tx('library.suits', { list: joinList(topTypes(p, 2).map((t) => tx(`results.type.${t}`)), and) })}
-          </AppText>
-          {p.tests?.length ? (
-            <AppText variant="caption" color="secondaryText">
-              {tx('library.tests', { list: p.tests.join(', ') })}
+      <Columns>
+        {pathsAt(STREAMS, level).map((p) => (
+          <Pressable
+            key={p.id}
+            accessibilityRole="button"
+            accessibilityHint={tx('library.help')}
+            onPress={() => router.push({ pathname: '/stream/[id]', params: { id: p.id } })}
+            style={({ pressed }) => [
+              styles.card,
+              { backgroundColor: pressed ? colors.sunken : colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <AppText variant="title">{p.name}</AppText>
+            <AppText color="muted">
+              {tx('library.suits', { list: joinList(topTypes(p, 2).map((t) => tx(`results.type.${t}`)), and) })}
             </AppText>
-          ) : null}
-          {p.verify ? (
-            <AppText variant="caption" color="primaryText">
-              {tx('library.checkBadge')}
-            </AppText>
-          ) : null}
-        </Pressable>
-      ))}
+            {p.tests?.length ? (
+              <AppText variant="caption" color="secondaryText">
+                {tx('library.tests', { list: p.tests.join(', ') })}
+              </AppText>
+            ) : null}
+            {p.verify ? (
+              <AppText variant="caption" color="primaryText">
+                {tx('library.checkBadge')}
+              </AppText>
+            ) : null}
+          </Pressable>
+        ))}
+      </Columns>
     </Screen>
   );
 }
@@ -121,5 +124,5 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     justifyContent: 'center',
   },
-  card: { borderWidth: 1, borderRadius: radius.lg, padding: space[4], gap: space[1] },
+  card: { flexGrow: 1, borderWidth: 1, borderRadius: radius.lg, padding: space[4], gap: space[1] },
 });

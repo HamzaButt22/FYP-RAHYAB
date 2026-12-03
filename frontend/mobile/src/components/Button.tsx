@@ -1,4 +1,5 @@
-// Primary and text buttons from design/specs/components.md: at least 48 dp tall, one clear label.
+// Primary and secondary buttons from design/specs/components.md: at least 48 dp tall, one clear label.
+// `text` is the quieter, outlined button: it still looks like a button, never like a web link.
 
 import { Pressable, StyleSheet } from 'react-native';
 
@@ -29,7 +30,9 @@ export function Button({ label, onPress, kind = 'primary', disabled = false, acc
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
-        primary && { backgroundColor: colors.primary },
+        primary
+          ? { backgroundColor: colors.primary }
+          : { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1.5 },
         { opacity: disabled ? 0.5 : pressed ? 0.85 : 1 },
       ]}
     >
@@ -47,6 +50,7 @@ const styles = StyleSheet.create({
     paddingVertical: space[3],
     paddingHorizontal: space[5],
     justifyContent: 'center',
-    alignItems: 'center',
+    // No alignItems: 'center': the label takes the full width (centred by textAlign), so Android never
+    // measures it a little too narrow and clips its last word (seen on "Add your family's OK").
   },
 });

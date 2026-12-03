@@ -96,14 +96,36 @@
     "seePaths": "See my paths",
     "prologue": "Practice week",
     "weekTitle": "Week {{n}}",
-    "practiceNote": "Just practice: nothing here counts towards your paths.",
     "stepOf": "Step {{n}} of {{total}}",
-    "minutesLeft": "Time left this week: about {{n}} min",
     "start": "Start",
     "continue": "Continue",
     "allDone": "You have played every week. Well done!",
     "pathsLocked": "Your paths open after {{weeks}} weeks of play, so they rest on enough of your choices.",
-    "weeksDone": "{{n}} of {{total}} weeks done"
+    "weeksDone": "{{n}} of {{total}} weeks done",
+    "greeting": "Hello, {{name}}!",
+    "playTitle": "This week's game",
+    "playMeta": "{{week}} · Step {{n}} of {{total}} · about {{min}} min",
+    "startGame": "Start {{name}}",
+    "continueGame": "Continue {{name}}",
+    "games": {
+      "valley": {
+        "name": "Valley Explorer",
+        "about": "Walk through the valley. Help out at each stop and solve puzzles."
+      },
+      "mela": {
+        "name": "Apna Mela",
+        "about": "Run stalls at the festival and choose what you would do."
+      },
+      "shehar": {
+        "name": "Naya Shehar",
+        "about": "Help rebuild a town after a flood. Plan, choose and solve puzzles."
+      },
+      "practice": {
+        "name": "Practice story",
+        "about": "Just practice: nothing here counts towards your paths."
+      }
+    },
+    "allDoneBody": "Look at your paths, then talk about them with your family."
   },
   "library": {
     "title": "Explore",
@@ -205,11 +227,17 @@
       "rate_limited": "You made a lot of links today. Try again tomorrow.",
       "signed_out": "Please join your class again.",
       "error": "Something went wrong. Try again."
+    },
+    "emptyTitle": {
+      "no_result": "No paths to share yet",
+      "consent": "Waiting for your family's OK"
     }
   },
   "you": {
     "title": "You",
-    "devReset": "Start onboarding again (development build only)"
+    "devReset": "Start onboarding again (development build only)",
+    "detailsHint": "Change your board and group.",
+    "classBoard": "Class {{n}} · {{board}}"
   },
   "settings": {
     "title": "Accessibility",

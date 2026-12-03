@@ -4,11 +4,12 @@
 
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { Columns } from '@/components/Columns';
 import { Header } from '@/components/Header';
 import { ListenButton } from '@/components/ListenButton';
 import { joinList } from '@/i18n/joinList';
@@ -72,7 +73,7 @@ export default function ResultsScreen() {
   };
 
   return (
-    <Screen>
+    <Screen wide>
       <Header title={t('results.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
       {state === null ? <AppText color="muted">{t('results.loading')}</AppText> : null}
       {state && state.kind !== 'ready' ? (
@@ -92,9 +93,11 @@ export default function ResultsScreen() {
           <AppText color="muted">
             {t('results.confidenceLabel', { level: t(`results.confidence.${state.result.confidence}`) })}
           </AppText>
-          {state.result.ranked.map((card, i) => (
-            <Card key={card.stream_id} card={card} rank={i + 1} resultId={state.result.id} />
-          ))}
+          <Columns>
+            {state.result.ranked.map((card, i) => (
+              <Card key={card.stream_id} card={card} rank={i + 1} resultId={state.result.id} />
+            ))}
+          </Columns>
         </View>
       ) : null}
     </Screen>
@@ -181,21 +184,19 @@ function Card({ card, rank, resultId }: { card: PathCard; rank: number; resultId
         </AppText>
       ))}
 
-      <Pressable accessibilityRole="button" onPress={toggleWhy} style={styles.whyButton}>
-        <AppText variant="label" color="primaryText">
-          {why ? t('results.hideWhy') : t('results.why')}
-        </AppText>
-      </Pressable>
+      <View style={styles.actions}>
+        <View style={styles.action}>
+          <Button kind="text" label={why ? t('results.hideWhy') : t('results.why')} onPress={toggleWhy} />
+        </View>
+        <View style={styles.action}>
+          <Button
+            kind="text"
+            label={t('results.aboutPath')}
+            onPress={() => router.push({ pathname: '/stream/[id]', params: { id: card.stream_id } })}
+          />
+        </View>
+      </View>
       {why && why !== 'open' ? <WhyPanel evidence={why} streamId={card.stream_id} /> : null}
-      <Pressable
-        accessibilityRole="link"
-        onPress={() => router.push({ pathname: '/stream/[id]', params: { id: card.stream_id } })}
-        style={styles.whyButton}
-      >
-        <AppText variant="label" color="primaryText">
-          {t('results.aboutPath')}
-        </AppText>
-      </Pressable>
     </View>
   );
 }
@@ -234,9 +235,10 @@ const styles = StyleSheet.create({
   column: { gap: space[2] },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
   grow: { flex: 1 },
-  card: { borderWidth: 1, borderRadius: radius.lg, padding: space[4], gap: space[2] },
+  card: { flexGrow: 1, borderWidth: 1, borderRadius: radius.lg, padding: space[4], gap: space[2] },
   band: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
   dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 1.5 },
-  whyButton: { minHeight: 48, justifyContent: 'center' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[2] },
+  action: { flexGrow: 1 },
   why: { borderRadius: radius.md, padding: space[3], gap: space[1] },
 });

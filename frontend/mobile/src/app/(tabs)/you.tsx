@@ -1,16 +1,22 @@
 // S-18 You: "Your details", and You → Accessibility (FR-97, design/specs/accessibility.md §1). Every change
 // applies at once, without a restart, and is saved for this student on this phone.
 
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { ChevronRight } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { Columns } from '@/components/Columns';
 import { Screen } from '@/components/Screen';
+import type { Profile } from '@/profile/profile';
+import { cachedProfile } from '@/profile/profileApi';
 import { READING_SPEEDS, TEXT_SCALES, type Settings } from '@/settings/settings';
 import { useSettings } from '@/settings/SettingsProvider';
 import { useAppState } from '@/state/AppState';
+import { getKv } from '@/sync/runtime';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space, touchMin } from '@/theme/tokens';
 
@@ -24,74 +30,129 @@ const key = (n: number) => String(n).replace('.', '_');
 
 export default function YouScreen() {
   const tx = useTx();
-  const { resetOnboarding } = useAppState();
+  const { session, resetOnboarding } = useAppState();
+  const studentId = session?.studentId ?? '';
+  const [profile, setProfile] = useState<Profile | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      let live = true;
+      void getKv()
+        .then((kv) => live && setProfile(cachedProfile(kv, studentId)))
+        .catch(() => undefined);
+      return () => {
+        live = false;
+      };
+    }, [studentId]),
+  );
   const { settings, effective, update } = useSettings();
   const talkBackBlocksAutoRead = settings.readAloud && settings.autoRead && !effective.autoRead;
 
   return (
-    <Screen edges={['top']}>
+    <Screen edges={['top']} wide>
       <AppText variant="displayL" accessibilityRole="header">
         {tx('you.title')}
       </AppText>
-      <Button label={tx('profile.youLink')} onPress={() => router.push('/profile')} />
+      <DetailsRow profile={profile} />
 
       <AppText variant="heading" accessibilityRole="header">
         {tx('settings.title')}
       </AppText>
 
-      <Toggle
-        label={tx('settings.readAloud')}
-        hint={tx('settings.readAloudHint')}
-        value={settings.readAloud}
-        onChange={(readAloud) => update({ readAloud })}
-      />
-      {settings.readAloud ? (
-        <>
+      <Columns max={2}>
+        <View style={styles.group}>
           <Toggle
-            label={tx('settings.autoRead')}
-            hint={talkBackBlocksAutoRead ? tx('settings.autoReadTalkBack') : tx('settings.autoReadHint')}
-            value={settings.autoRead}
-            onChange={(autoRead) => update({ autoRead })}
+            label={tx('settings.readAloud')}
+            hint={tx('settings.readAloudHint')}
+            value={settings.readAloud}
+            onChange={(readAloud) => update({ readAloud })}
           />
+          {settings.readAloud ? (
+            <>
+              <Toggle
+                label={tx('settings.autoRead')}
+                hint={talkBackBlocksAutoRead ? tx('settings.autoReadTalkBack') : tx('settings.autoReadHint')}
+                value={settings.autoRead}
+                onChange={(autoRead) => update({ autoRead })}
+              />
+              <Options
+                label={tx('settings.readingSpeed')}
+                options={READING_SPEEDS.map((s) => ({ value: s, label: tx(`settings.speeds.${key(s)}`) }))}
+                value={settings.readingSpeed}
+                onChange={(readingSpeed) => update({ readingSpeed: readingSpeed as Settings['readingSpeed'] })}
+              />
+            </>
+          ) : null}
+        </View>
+        <View style={styles.group}>
           <Options
-            label={tx('settings.readingSpeed')}
-            options={READING_SPEEDS.map((s) => ({ value: s, label: tx(`settings.speeds.${key(s)}`) }))}
-            value={settings.readingSpeed}
-            onChange={(readingSpeed) => update({ readingSpeed: readingSpeed as Settings['readingSpeed'] })}
+            label={tx('settings.textSize')}
+            hint={tx('settings.textSizeHint')}
+            options={TEXT_SCALES.map((s) => ({ value: s, label: tx(`settings.sizes.${key(s)}`) }))}
+            value={settings.textScale}
+            onChange={(textScale) => update({ textScale: textScale as Settings['textScale'] })}
           />
-        </>
-      ) : null}
+          <AppText color="muted">{tx('settings.sample')}</AppText>
 
-      <Options
-        label={tx('settings.textSize')}
-        hint={tx('settings.textSizeHint')}
-        options={TEXT_SCALES.map((s) => ({ value: s, label: tx(`settings.sizes.${key(s)}`) }))}
-        value={settings.textScale}
-        onChange={(textScale) => update({ textScale: textScale as Settings['textScale'] })}
-      />
-      <AppText color="muted">{tx('settings.sample')}</AppText>
-
-      <Toggle
-        label={tx('settings.readingFont')}
-        hint={tx('settings.readingFontHint')}
-        value={settings.readingFont}
-        onChange={(readingFont) => update({ readingFont })}
-      />
-      <Toggle
-        label={tx('settings.highContrast')}
-        hint={tx('settings.highContrastHint')}
-        value={settings.highContrast}
-        onChange={(highContrast) => update({ highContrast })}
-      />
-      <Toggle
-        label={tx('settings.reduceMotion')}
-        hint={tx('settings.reduceMotionHint')}
-        value={effective.reduceMotion}
-        onChange={(on) => update({ reduceMotion: on ? 'on' : 'system' })}
-      />
+          <Toggle
+            label={tx('settings.readingFont')}
+            hint={tx('settings.readingFontHint')}
+            value={settings.readingFont}
+            onChange={(readingFont) => update({ readingFont })}
+          />
+          <Toggle
+            label={tx('settings.highContrast')}
+            hint={tx('settings.highContrastHint')}
+            value={settings.highContrast}
+            onChange={(highContrast) => update({ highContrast })}
+          />
+          <Toggle
+            label={tx('settings.reduceMotion')}
+            hint={tx('settings.reduceMotionHint')}
+            value={effective.reduceMotion}
+            onChange={(on) => update({ reduceMotion: on ? 'on' : 'system' })}
+          />
+        </View>
+      </Columns>
 
       {__DEV__ ? <Button kind="text" label={tx('you.devReset')} onPress={resetOnboarding} /> : null}
     </Screen>
+  );
+}
+
+/** S-18's profile row: a letter avatar, the nickname, class and board, and a way into "Your details". */
+function DetailsRow({ profile }: { profile: Profile | null }) {
+  const tx = useTx();
+  const { colors } = useTheme();
+  const name = profile?.nickname || tx('profile.youLink');
+  const line = profile
+    ? profile.board
+      ? tx('you.classBoard', { n: profile.grade, board: tx(`profile.boards.${profile.board}`) })
+      : tx('profile.classValue', { n: profile.grade })
+    : tx('you.detailsHint');
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${tx('profile.youLink')}: ${name}, ${line}`}
+      accessibilityHint={tx('you.detailsHint')}
+      onPress={() => router.push('/profile')}
+      style={({ pressed }) => [
+        styles.details,
+        { backgroundColor: pressed ? colors.sunken : colors.surface, borderColor: colors.border },
+      ]}
+    >
+      <View style={[styles.avatar, { backgroundColor: colors.accent }]}>
+        <AppText variant="heading" color="onAccent">
+          {name.charAt(0).toUpperCase()}
+        </AppText>
+      </View>
+      <View style={styles.grow}>
+        <AppText variant="title">{name}</AppText>
+        <AppText variant="label" color="muted">
+          {line}
+        </AppText>
+      </View>
+      <ChevronRight color={colors.muted} size={24} accessibilityElementsHidden importantForAccessibility="no" />
+    </Pressable>
   );
 }
 
@@ -179,6 +240,16 @@ function Options({
 }
 
 const styles = StyleSheet.create({
+  group: { gap: space[4] },
+  details: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    padding: space[4],
+    borderWidth: 1,
+    borderRadius: radius.xl,
+  },
+  avatar: { width: touchMin + space[2], height: touchMin + space[2], borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: touchMin },
   grow: { flex: 1, gap: space[1] },
   options: { gap: space[2] },
