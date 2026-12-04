@@ -4,6 +4,7 @@
 
 Local stack (Docker):  setup, db, migrate, roles, seed, reset, up, down, logs
 Admin (local database): admin <command> ...   e.g. python tools/dev.py admin --help
+FYP-1 demo data:        demo [--fresh] [--new-password]   (needs the stack running: `up`)
 Checks:                test, lint, check (everything CI runs that works offline)
 Browser tests:         e2e (Playwright against the running stack; start it first with `up`)
 
@@ -28,9 +29,23 @@ DOCKER = ROOT / "infra" / "docker"
 DEV_PW = "change-me-locally"  # local development only; never used outside your machine
 
 
+def which(tool: str) -> str | None:
+    """The program to run for `tool`, or None. On Windows, a PATHEXT match (docker.exe, pnpm.cmd) comes first.
+
+    Some Pythons on Windows (3.12.0 among them) let shutil.which return an extensionless file of the same name
+    that sits beside the real program, such as Docker Desktop's `docker` shell script or npm's `pnpm` shim.
+    Windows cannot start those (WinError 193), so they are only a last resort here.
+    """
+    if os.name == "nt" and not Path(tool).suffix:
+        for ext in os.environ.get("PATHEXT", ".COM;.EXE;.BAT;.CMD").split(os.pathsep):
+            if ext and (hit := shutil.which(tool + ext.lower())):
+                return hit
+    return shutil.which(tool)
+
+
 def run(cmd: list[str], cwd: Path = ROOT, stdin: bytes | None = None, check: bool = True) -> int:
     print(f"\n$ {' '.join(cmd)}   (in {cwd.relative_to(ROOT) if cwd != ROOT else '.'})", flush=True)
-    exe = shutil.which(cmd[0])  # resolves pnpm.cmd / npx.cmd on Windows
+    exe = which(cmd[0])  # docker.exe, pnpm.cmd, npx.cmd on Windows
     result = subprocess.run([exe or cmd[0], *cmd[1:]], cwd=cwd, input=stdin)
     if check and result.returncode != 0:
         sys.exit(result.returncode)
@@ -42,7 +57,7 @@ def compose(*args: str, stdin: bytes | None = None, check: bool = True) -> int:
 
 
 def need(tool: str, hint: str) -> None:
-    if shutil.which(tool) is None:
+    if which(tool) is None:
         sys.exit(f"'{tool}' was not found. {hint}")
 
 
@@ -158,7 +173,7 @@ def phone_reaches_api() -> None:
     Docker publishes the API on 127.0.0.1 only, so the emulator's 10.0.2.2 alias cannot reach it, and the API
     is never exposed to the local network. Run `up` again after starting the emulator or plugging in a phone.
     """
-    if not shutil.which("adb"):
+    if not which("adb"):
         return
     devices = subprocess.run(["adb", "devices"], capture_output=True, text=True).stdout.splitlines()[1:]
     if not any(line.strip().endswith("device") for line in devices):
@@ -225,7 +240,7 @@ def check() -> None:
         e2e()
     else:
         print("\nbrowser tests skipped: the API is not running (start it with `python tools/dev.py up`)")
-    if shutil.which("kubectl"):
+    if which("kubectl"):
         for overlay in ("staging", "production"):
             print(f"\n$ kubectl kustomize infra/k8s/overlays/{overlay}", flush=True)
             subprocess.run(["kubectl", "kustomize", f"infra/k8s/overlays/{overlay}"], cwd=ROOT, check=True,
@@ -250,7 +265,7 @@ def e2e_seed() -> None:
     if not env.get("CODE_PEPPER"):
         setup()
         env["CODE_PEPPER"] = env_value("CODE_PEPPER")
-    exe = shutil.which("uv") or "uv"
+    exe = which("uv") or "uv"
     code = subprocess.run([exe, "run", "python", str(ROOT / "tools" / "e2e_seed.py")], cwd=ROOT / "backend" / "api",
                           env=env).returncode
     if code:
@@ -275,9 +290,75 @@ def admin(args: list[str]) -> None:
         "DATABASE_URL": f"postgresql+psycopg://rahyaab_admin:{DEV_PW}@127.0.0.1:5432/rahyaab",
         "CODE_PEPPER": env_value("CODE_PEPPER"),
     }
-    exe = shutil.which("uv") or "uv"
+    exe = which("uv") or "uv"
     sys.exit(subprocess.run([exe, "run", "python", "-m", "rahyaab_api.admin", *args], cwd=ROOT / "backend" / "api",
                             env=env).returncode)
+
+
+DEMO_STATE = ROOT / ".demo" / "demo.json"
+
+
+def _read_demo_state() -> dict[str, object]:
+    import json
+
+    try:
+        data = json.loads(DEMO_STATE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _write_demo_state(state: dict[str, object]) -> None:
+    """Writes .demo/demo.json (git-ignored), readable by its owner only where the OS supports it."""
+    import json
+
+    DEMO_STATE.parent.mkdir(exist_ok=True)
+    DEMO_STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
+    try:
+        DEMO_STATE.chmod(0o600)
+    except OSError:
+        pass  # Windows: the file stays in your own user folder
+
+
+def demo(args: list[str]) -> None:
+    """The FYP-1 demo class (tools/demo_seed.py), made through the running API inside the api container.
+
+    Options: --fresh (remove the demo students and forms, then make them again), --new-password (a new
+    password for the demo teacher). The codes and the family link are printed; everything, including the demo
+    teacher's password, is kept in the git-ignored .demo/demo.json. The password is never printed: open that
+    file to read it. Like the secrets `setup` writes to infra/docker/.env, it is made here, on your computer.
+    """
+    if not api_is_up():
+        sys.exit("The API is not answering on http://localhost:8000. Start the stack: python tools/dev.py up")
+    state = _read_demo_state()
+    teacher_secret = state.get("teacher_password")
+    if "--new-password" in args or not isinstance(teacher_secret, str) or len(teacher_secret) < 12:
+        teacher_secret = secrets.token_urlsafe(12)
+    # Saved before seeding, so a run that fails halfway can never leave the teacher with an unknown password.
+    _write_demo_state({**state, "teacher_password": teacher_secret})
+
+    script = (ROOT / "tools" / "demo_seed.py").read_bytes()
+    docker = which("docker") or "docker"
+    # `-e NAME` without a value passes the variable from this process's environment, so the password is not on
+    # any command line (where other programs could list it).
+    cmd = [docker, "compose", "-p", "rahyaab-dev", "exec", "-T",
+           "-e", f"DATABASE_URL=postgresql+psycopg://rahyaab_admin:{DEV_PW}@db:5432/rahyaab",
+           "-e", "DEMO_TEACHER_PASSWORD",
+           "api", "python", "-", *[a for a in args if a != "--new-password"]]
+    env = {**os.environ, "DEMO_TEACHER_PASSWORD": teacher_secret}
+    result = subprocess.run(cmd, cwd=DOCKER, input=script, capture_output=True, env=env)
+    lines = result.stdout.decode("utf-8", errors="replace").splitlines()
+    print("\n".join(line for line in lines if not line.startswith("DEMO_JSON ")))
+
+    import json
+
+    data = next((line[len("DEMO_JSON "):] for line in lines if line.startswith("DEMO_JSON ")), None)
+    if data:
+        _write_demo_state({**json.loads(data), "teacher_password": teacher_secret})
+        print(f"\nSaved to {DEMO_STATE.relative_to(ROOT)} (git-ignored): codes, family link, teacher password.")
+    if result.returncode != 0:
+        sys.stderr.write(result.stderr.decode("utf-8", errors="replace"))
+        sys.exit(result.returncode)
 
 
 COMMANDS = {f.__name__: f for f in (setup, db, migrate, roles, seed, reset, up, down, logs, test, lint, check, e2e, e2e_seed)}
@@ -286,6 +367,10 @@ if __name__ == "__main__":
     if len(sys.argv) >= 2 and sys.argv[1] == "admin":
         os.environ.setdefault("PYTHONUTF8", "1")
         admin(sys.argv[2:])
+    if len(sys.argv) >= 2 and sys.argv[1] == "demo":
+        os.environ.setdefault("PYTHONUTF8", "1")
+        demo(sys.argv[2:])
+        sys.exit(0)
     if len(sys.argv) != 2 or sys.argv[1] not in COMMANDS:
         print(__doc__)
         sys.exit(2)

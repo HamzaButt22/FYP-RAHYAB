@@ -1,8 +1,11 @@
 """Top-3 recommendation (M3, FR-46, FR-51, FR-53, FR-56): rank, band, explain, add Plan B and doors.
 
 Pipeline for one student (class 9-10 for now; other class modes come in FYP-2):
-1. Interest scores from the forced choices (interests.py, provisional) and ability scores when measured.
-2. Evidence check (FR-51): too little play -> InsufficientEvidence, never a guessed ranking. Besides
+1. Interest scores from the forced choices (interests.py, provisional) and ability scores when measured
+   (abilities.py, provisional: the caller scores the puzzles and passes theta per family; None = unmeasured).
+2. Evidence check (FR-51, FR-52): fewer than WEEKS_FOR_RESULTS completed weeks -> InsufficientEvidence
+   ("too_few_weeks"), as the app keeps the paths locked until then. Too little play -> InsufficientEvidence,
+   never a guessed ranking. Besides
    coverage, the answers must show a clear pattern: differentiation >= RANK_MIN_DIFFERENTIATION and, when
    pairs were repeated, repeated-pair agreement >= RANK_MIN_AGREEMENT. After the extra week
    (weeks_played >= 5) the result always opens, with low confidence and every band "worth_a_look".
@@ -27,7 +30,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from rahyaab_scoring import congruence, interests, rules
+from rahyaab_scoring import abilities, congruence, interests, rules
 from rahyaab_scoring.congruence import RIASEC
 
 M3_ID = "m3-congruence-2026.11.1"  # .1: evidence and confidence rules corrected (migration 0010)
@@ -41,6 +44,8 @@ RANK_MIN_AGREEMENT = 0.6
 MEDIUM_MIN_DIFFERENTIATION = 0.55
 MEDIUM_MIN_AGREEMENT = 0.7
 BAND_ORDER = ("worth_a_look", "good", "strong")
+WEEKS_FOR_RESULTS = 4  # FR-52: the paths open after week 4 (the app's weekLoop.ts WEEKS_FOR_RESULTS)
+ABILITY_REASON_MIN = 0.5  # "your task results support it" only at or above an average ability term
 
 
 class InsufficientEvidence(Exception):
@@ -139,7 +144,11 @@ def _reasons(
     if "interest" in contributions and shared:
         out.append({"code": "interest_match", "types": shared[:2]})
     if "ability" in contributions:
-        out.append({"code": "ability_support"})
+        # Undo the renormalised weight to get the path's ability term, Phi(theta) in [0, 1]. Only an at least
+        # average result is a reason "for" the path; weak puzzle results lower the fit but never claim support.
+        total_w = sum(congruence.WEIGHTS[k] for k in contributions)
+        if contributions["ability"] * total_w / congruence.WEIGHTS["ability"] >= ABILITY_REASON_MIN:
+            out.append({"code": "ability_support"})
     open_doors = [d.to for d in doors if d.state == "open"]
     if open_doors:
         out.append({"code": "keeps_doors_open", "doors": open_doors})
@@ -191,6 +200,10 @@ def recommend(
     differentiation = congruence.differentiation(scores.theta)
     problem = _evidence_problem(scores) or _pattern_problem(scores, differentiation)
     after_extra_week = context.weeks_played >= 5
+    if context.weeks_played < WEEKS_FOR_RESULTS:
+        # FR-52: never a ranking before week 4, however clear the answers so far (a stalled student's
+        # teacher and family would otherwise see paths the student's own app still keeps locked).
+        raise InsufficientEvidence("too_few_weeks", scores.coverage)
     if problem and not after_extra_week:
         raise InsufficientEvidence(problem, scores.coverage)
 
@@ -238,6 +251,8 @@ def recommend(
         )
 
     versions = {"irt": interests.MODEL_ID, "m3": M3_ID, "rules": f"streams-{streams['version']}"}
+    if any(v is not None for v in theta_ability.values()):
+        versions["m2"] = abilities.MODEL_ID  # only when puzzles counted, so older results keep their hash
     features = {
         "theta": {t: round(scores.theta[t], 4) for t in RIASEC},
         "se": {t: round(scores.se[t], 4) for t in RIASEC},

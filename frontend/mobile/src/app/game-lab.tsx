@@ -4,6 +4,9 @@
 // and anything dropped. With "Send to the local API" on, the run also goes through the real encrypted
 // outbox and is uploaded at once (needs a joined student whose family said OK). English only, like the
 // rest of the app; students never see it.
+// "Demo: play four weeks" plays the rest of the week plan for the signed-in student (game/demoPlayer.ts): real
+// runs, the real outbox and upload, the place saved after every step. The server then scores the student and
+// builds the paths as it would after real play; it is for the FYP-1 demo, and never in a release build.
 
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -15,10 +18,14 @@ import { Screen } from '@/components/Screen';
 import type { GameContext, GameModule, GameResult } from '@/game/contract';
 import { CONTENT_VERSION } from '@/game/content';
 import { GameScreen } from '@/game/GameScreen';
-import { GAME_MODULES } from '@/game/registry';
+import { journalingSink } from '@/diary/store';
+import { playDemo, type DemoOutcome } from '@/game/demoPlayer';
+import { ACTIVE_PLAN, loadProgress, moduleStore, saveProgress } from '@/game/progress';
+import { GAME_MODULES, findModule } from '@/game/registry';
 import { moduleProblems, registryProblems } from '@/game/rules';
 import { MemorySink, MemoryStore, createRun, uuidv7, type EventSink, type Run } from '@/game/run';
-import { getOutbox, outboxSink, syncNow } from '@/sync/runtime';
+import { useAppState } from '@/state/AppState';
+import { SESSION_ID, getKv, getOutbox, outboxSink, syncNow } from '@/sync/runtime';
 import type { SyncOutcome } from '@/sync/sync';
 import { useSettings } from '@/settings/SettingsProvider';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -54,6 +61,40 @@ export default function GameLab() {
   const [playing, setPlaying] = useState<{ module: GameModule; run: Run } | null>(null);
   const [played, setPlayed] = useState<Played | null>(null);
   const problems = useMemo(() => registryProblems(GAME_MODULES), []);
+  const { session } = useAppState();
+  const studentId = session?.studentId ?? '';
+  const [demo, setDemo] = useState<string | null>(null);
+
+  const playFourWeeks = async () => {
+    setDemo('Playing the weeks…');
+    try {
+      const [kv, outbox] = await Promise.all([getKv(), getOutbox()]);
+      const sink = journalingSink(outboxSink(outbox), kv, studentId); // as play.tsx: outbox and journal
+      const done: DemoOutcome = playDemo(ACTIVE_PLAN, loadProgress(kv, studentId), studentId, {
+        findModule,
+        save: (progress) => saveProgress(kv, studentId, progress),
+        makeRun: (module, week, step) =>
+          createRun({
+            module,
+            context: { week: week.week, practice: week.practice, a11yMode: false, reducedMotion: true, params: step.params, scope: `demo:${studentId}` },
+            sessionId: SESSION_ID,
+            contentVersion: CONTENT_VERSION,
+            sink,
+            store: moduleStore(kv, studentId),
+            saveKey: step.id,
+            strict: true,
+            monotonic: () => performance.now(),
+            wallClock: () => Date.now(),
+          }),
+      });
+      const played = done.steps === 0 ? 'Every week was already played.' : `Played ${done.steps} steps (${done.events} choices), weeks ${done.weeks.join(', ')}.`;
+      setDemo(`${played} Uploading…`);
+      const sent = await syncNow().then(describe, (e: unknown) => `failed: ${String(e)}`);
+      setDemo(`${played} Upload: ${sent}`);
+    } catch (e) {
+      setDemo(`Stopped: ${String(e)}`);
+    }
+  };
   const context: GameContext = {
     week: 0,
     practice: true, // lab runs are never scored
@@ -149,6 +190,15 @@ export default function GameLab() {
           Send to the local API through the encrypted outbox (needs a joined student with family OK)
         </AppText>
         <Switch value={upload} onValueChange={setUpload} />
+      </View>
+      <View style={[styles.box, { borderColor: colors.accent, backgroundColor: colors.surface }]}>
+        <AppText variant="title">Demo: play four weeks</AppText>
+        <AppText variant="caption" color="secondaryText">
+          Plays the rest of the week plan for the signed-in student and uploads it (needs the family OK). The server
+          then scores it like real play: Home, the diary, the letter and the paths all show a finished student.
+        </AppText>
+        <Button label="Play the weeks for me" disabled={!studentId || demo === 'Playing the weeks…'} onPress={() => void playFourWeeks()} />
+        {demo ? <AppText variant="label" color="primaryText">{demo}</AppText> : null}
       </View>
       {GAME_MODULES.map((m) => (
         <View key={m.id} style={[styles.box, { borderColor: colors.border, backgroundColor: colors.surface }]}>

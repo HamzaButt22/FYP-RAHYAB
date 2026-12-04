@@ -49,6 +49,8 @@ function Navigation() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="results" />
           <Stack.Screen name="play" />
+          <Stack.Screen name="letter" />
+          <Stack.Screen name="week/[n]/diary" />
           <Stack.Screen name="profile" />
           <Stack.Screen name="stream/[id]" />
         </Stack.Protected>
