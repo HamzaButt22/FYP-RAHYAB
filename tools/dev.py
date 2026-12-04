@@ -298,38 +298,64 @@ def admin(args: list[str]) -> None:
 DEMO_STATE = ROOT / ".demo" / "demo.json"
 
 
+def _read_demo_state() -> dict[str, object]:
+    import json
+
+    try:
+        data = json.loads(DEMO_STATE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _write_demo_state(state: dict[str, object]) -> None:
+    """Writes .demo/demo.json (git-ignored), readable by its owner only where the OS supports it."""
+    import json
+
+    DEMO_STATE.parent.mkdir(exist_ok=True)
+    DEMO_STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
+    try:
+        DEMO_STATE.chmod(0o600)
+    except OSError:
+        pass  # Windows: the file stays in your own user folder
+
+
 def demo(args: list[str]) -> None:
     """The FYP-1 demo class (tools/demo_seed.py), made through the running API inside the api container.
 
     Options: --fresh (remove the demo students and forms, then make them again), --new-password (a new
-    password for the demo teacher). The codes, the family link and the teacher login are printed and kept in
-    the git-ignored .demo/demo.json.
+    password for the demo teacher). The codes and the family link are printed; everything, including the demo
+    teacher's password, is kept in the git-ignored .demo/demo.json. The password is never printed: open that
+    file to read it. Like the secrets `setup` writes to infra/docker/.env, it is made here, on your computer.
     """
     if not api_is_up():
         sys.exit("The API is not answering on http://localhost:8000. Start the stack: python tools/dev.py up")
+    state = _read_demo_state()
+    teacher_secret = state.get("teacher_password")
+    if "--new-password" in args or not isinstance(teacher_secret, str) or len(teacher_secret) < 12:
+        teacher_secret = secrets.token_urlsafe(12)
+    # Saved before seeding, so a run that fails halfway can never leave the teacher with an unknown password.
+    _write_demo_state({**state, "teacher_password": teacher_secret})
+
     script = (ROOT / "tools" / "demo_seed.py").read_bytes()
     docker = which("docker") or "docker"
+    # `-e NAME` without a value passes the variable from this process's environment, so the password is not on
+    # any command line (where other programs could list it).
     cmd = [docker, "compose", "-p", "rahyaab-dev", "exec", "-T",
            "-e", f"DATABASE_URL=postgresql+psycopg://rahyaab_admin:{DEV_PW}@db:5432/rahyaab",
-           "api", "python", "-", *args]
-    result = subprocess.run(cmd, cwd=DOCKER, input=script, capture_output=True)
+           "-e", "DEMO_TEACHER_PASSWORD",
+           "api", "python", "-", *[a for a in args if a != "--new-password"]]
+    env = {**os.environ, "DEMO_TEACHER_PASSWORD": teacher_secret}
+    result = subprocess.run(cmd, cwd=DOCKER, input=script, capture_output=True, env=env)
     lines = result.stdout.decode("utf-8", errors="replace").splitlines()
-    print("\n".join(line for line in lines if not line.startswith(("DEMO_JSON ", "DEMO_PASSWORD "))))
+    print("\n".join(line for line in lines if not line.startswith("DEMO_JSON ")))
 
     import json
 
-    def tagged(tag: str) -> str | None:
-        return next((line[len(tag):] for line in lines if line.startswith(tag)), None)
-
-    state = json.loads(DEMO_STATE.read_text(encoding="utf-8")) if DEMO_STATE.exists() else {}
-    if data := tagged("DEMO_JSON "):
-        state = {**json.loads(data), "teacher_password": state.get("teacher_password")}
-    if password := tagged("DEMO_PASSWORD "):  # saved even when a later step failed
-        state["teacher_password"] = password
-    if data or password:
-        DEMO_STATE.parent.mkdir(exist_ok=True)
-        DEMO_STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
-        print(f"\nSaved to {DEMO_STATE.relative_to(ROOT)} (git-ignored).")
+    data = next((line[len("DEMO_JSON "):] for line in lines if line.startswith("DEMO_JSON ")), None)
+    if data:
+        _write_demo_state({**json.loads(data), "teacher_password": teacher_secret})
+        print(f"\nSaved to {DEMO_STATE.relative_to(ROOT)} (git-ignored): codes, family link, teacher password.")
     if result.returncode != 0:
         sys.stderr.write(result.stderr.decode("utf-8", errors="replace"))
         sys.exit(result.returncode)

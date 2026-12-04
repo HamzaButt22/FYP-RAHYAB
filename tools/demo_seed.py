@@ -8,7 +8,7 @@ a Python environment on their own computer. It refuses any APP_ENV but developme
 
 What it makes, all invented, in a school of its own ("Rahyaab Demo School", fixed ids):
 - class 9-D with a pilot licence and a fixed, easy class code (CLASS_CODE below);
-- a teacher of that class. The password is made once, printed once and kept by dev.py in the git-ignored
+- a teacher of that class. The password is made by dev.py and kept only in the git-ignored
   .demo/demo.json; the authenticator is set up at the first dashboard sign-in, as for every teacher, and kept
   across --fresh runs (the teacher row is never removed);
 - six students who join through the running API and play four weeks: every event goes up through
@@ -328,7 +328,7 @@ def remove_students_and_forms(conn: Connection) -> None:
     )
 
 
-def make_school(conn: Connection, pepper: str, new_password: bool) -> str | None:
+def make_school(conn: Connection, pepper: str, teacher_secret: str) -> None:
     conn.execute(
         text(
             "INSERT INTO school (id, name, district, type, board) VALUES (:id, 'Rahyaab Demo School', 'Rawalpindi', "
@@ -351,23 +351,20 @@ def make_school(conn: Connection, pepper: str, new_password: bool) -> str | None
         ),
         {"id": CLASS_ID, "s": SCHOOL_ID, "h": code_hash(CLASS_CODE, pepper)},
     )
-    password = None
-    exists = conn.execute(text("SELECT 1 FROM staff_user WHERE id = :id"), {"id": TEACHER_ID}).first()
-    if not exists or new_password:
-        password = secrets.token_urlsafe(12)
-        conn.execute(
-            text(
-                "INSERT INTO staff_user (id, school_id, email, password_hash, role) "
-                "VALUES (:id, :s, :e, :h, 'teacher') "
-                "ON CONFLICT (id) DO UPDATE SET password_hash = EXCLUDED.password_hash"
-            ),
-            {"id": TEACHER_ID, "s": SCHOOL_ID, "e": TEACHER, "h": sa.hash_password(password)},
-        )
+    # Only the Argon2 hash is stored, as for every teacher; the authenticator (MFA) columns are never touched,
+    # so a teacher who already set up two-step sign-in keeps it across --fresh runs.
+    conn.execute(
+        text(
+            "INSERT INTO staff_user (id, school_id, email, password_hash, role) "
+            "VALUES (:id, :s, :e, :h, 'teacher') "
+            "ON CONFLICT (id) DO UPDATE SET password_hash = EXCLUDED.password_hash"
+        ),
+        {"id": TEACHER_ID, "s": SCHOOL_ID, "e": TEACHER, "h": sa.hash_password(teacher_secret)},
+    )
     conn.execute(
         text("INSERT INTO staff_class (staff_id, class_id) VALUES (:s, :c) ON CONFLICT DO NOTHING"),
         {"s": TEACHER_ID, "c": CLASS_ID},
     )
-    return password
 
 
 def add_slip(conn: Connection, pepper: str, serial: str, claim: str, research: bool) -> None:
@@ -402,6 +399,11 @@ def main() -> None:
     if os.environ.get("APP_ENV") != "development":
         sys.exit("demo seed: only for a development database (APP_ENV=development)")
     pepper = os.environ["CODE_PEPPER"]
+    # The demo teacher's password comes from dev.py (it makes it, keeps it in the git-ignored .demo/demo.json and
+    # passes it here by environment variable). This script only hashes it: it never prints or returns it.
+    teacher_secret = os.environ.get("DEMO_TEACHER_PASSWORD", "")
+    if len(teacher_secret) < 12:
+        sys.exit("demo seed: run it through `python tools/dev.py demo`, which provides the demo teacher's password")
     engine = create_engine(os.environ["DATABASE_URL"])
     fresh = "--fresh" in args
 
@@ -411,10 +413,7 @@ def main() -> None:
                      "Use `python tools/dev.py demo --fresh` to make it again.")
         if fresh:
             remove_students_and_forms(conn)
-        password = make_school(conn, pepper, "--new-password" in args)
-    if password:  # printed at once, so a later failure cannot lose it (dev.py keeps it in .demo/demo.json)
-        say(f"Demo teacher {TEACHER}: new password {password}")
-        say("DEMO_PASSWORD " + password)
+        make_school(conn, pepper, teacher_secret)
     with engine.begin() as conn:
         played_claims = {f"D-{i + 1:04d}": new_claim_code() for i in range(len(STUDENTS) + 1)}
         for i, (serial, claim) in enumerate(played_claims.items()):
@@ -488,7 +487,6 @@ def main() -> None:
             "class_code": CLASS_CODE,
             "phone_claim_codes": list(PHONE_SLIPS.values()),
             "teacher": TEACHER,
-            "teacher_password": password,
         }
     )
 
@@ -509,7 +507,7 @@ def main() -> None:
     say(f"  Join on a phone: class code {CLASS_CODE}, then a slip code: {', '.join(PHONE_SLIPS.values())}")
     say(f"  Family page of {STUDENTS[0][0]}: {out['students'][0]['family_link']}")
     say(f"  Teacher dashboard: {TEACHER}")
-    say("  " + (f"New password: {password}" if password else "Password unchanged (add --new-password for a new one)."))
+    say("  Teacher password: in .demo/demo.json (git-ignored, never printed)")
     say("DEMO_JSON " + json.dumps(out))
 
 
