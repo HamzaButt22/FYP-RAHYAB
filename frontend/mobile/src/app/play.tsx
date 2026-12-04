@@ -1,7 +1,8 @@
 // The week player (FR-14-17): plays the next step of the week plan as a real run. Events go to the
 // encrypted outbox; the prologue is practice (FR-14). After each finished step the place is saved (FR-15)
-// and the next step starts; after a week's last step the week is recorded (week_complete) and the student
-// goes back home. "Take a break" leaves at any time and keeps the place; "?" re-opens the help (FR-16).
+// and the next step starts; after a week's last step the week is recorded (week_complete) and the Sunday
+// diary (S-09) opens. Scored choices are also written to the student's journal on this phone, for the diary
+// and the letter. "Take a break" leaves at any time and keeps the place; "?" re-opens the help (FR-16).
 // There is no timer and no right or wrong anywhere (FR-17).
 
 import { router } from 'expo-router';
@@ -13,6 +14,7 @@ import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Header } from '@/components/Header';
 import { Screen } from '@/components/Screen';
+import { journalingSink } from '@/diary/store';
 import { CONTENT_VERSION } from '@/game/content';
 import type { GameModule, GameResult, JsonObject } from '@/game/contract';
 import { GameScreen } from '@/game/GameScreen';
@@ -37,7 +39,6 @@ type Playing = {
 type Shown =
   | { kind: 'loading' }
   | { kind: 'playing'; playing: Playing }
-  | { kind: 'weekDone'; week: Week }
   | { kind: 'problem' };
 
 const goHome = () => (router.canGoBack() ? router.back() : router.replace('/home'));
@@ -87,7 +88,7 @@ export default function PlayScreen() {
         },
         sessionId: SESSION_ID,
         contentVersion: CONTENT_VERSION,
-        sink: outboxSink(outbox),
+        sink: journalingSink(outboxSink(outbox), kv, studentId), // the diary and the letter read the choices
         store: moduleStore(kv, studentId),
         saveKey: here.step.id,
         strict: __DEV__,
@@ -107,7 +108,8 @@ export default function PlayScreen() {
           // Upload when possible; the outbox keeps the events otherwise. Before consent nothing is sent (FR-05).
           if (consented.current) void syncNow().catch(() => undefined);
           if (cancelled) return;
-          if (next.weekDone) setView({ kind: 'weekDone', week: next.weekDone });
+          // The week ends on its Sunday diary (S-09), which leads home or, after the last week, to the letter.
+          if (next.weekDone) router.replace({ pathname: '/week/[n]/diary', params: { n: String(next.weekDone.week) } });
           else void startNext();
         },
       });
@@ -158,14 +160,6 @@ export default function PlayScreen() {
       {view.kind === 'problem' ? (
         <View style={styles.column}>
           <AppText variant="title">{t('play.problem')}</AppText>
-          <Button label={t('play.backHome')} onPress={goHome} />
-        </View>
-      ) : null}
-      {view.kind === 'weekDone' ? (
-        <View style={styles.column}>
-          <AppText variant="displayL" accessibilityRole="header">
-            {view.week.week === 0 ? t('play.prologueDone') : t('play.weekDone', { n: view.week.week })}
-          </AppText>
           <Button label={t('play.backHome')} onPress={goHome} />
         </View>
       ) : null}

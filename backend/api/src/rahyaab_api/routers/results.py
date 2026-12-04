@@ -3,8 +3,9 @@
 FR-45, FR-46, FR-51, FR-53, FR-56; RFC-0003. The scoring itself is backend/scoring (rahyaab_scoring):
 this module only gathers the inputs, stores what comes out, and reads it back.
 
-Inputs: the student's forced choices (`choice_made` events with data {pair, picked}) from runs that are
-not practice runs and not in accessible task mode (FR-98: played but not measured); weeks played (the
+Inputs: the student's forced choices (`choice_made` events with data {pair, picked}) and puzzle answers
+(`task_result`, first attempts only, scored by rahyaab_scoring.abilities) from runs that are not practice
+runs and not in accessible task mode (FR-98: played but not measured); weeks played (the
 number of `week_complete` events: the envelope and game_run allow weeks 0-4 only, so FR-51's extra
 "week 5" is a fifth completed week, whatever content it replays); grade, board and current group.
 Results need the family's consent, like uploads. The same inputs always give the same stored result
@@ -21,7 +22,7 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
-from rahyaab_scoring import interests, recommend
+from rahyaab_scoring import abilities, interests, recommend
 from sqlalchemy import Connection, text
 from starlette.concurrency import run_in_threadpool
 
@@ -59,13 +60,14 @@ def _consent_required() -> ProblemError:
 def _public(row: Any) -> dict[str, Any]:
     ranked = row.ranked if isinstance(row.ranked, list) else json.loads(row.ranked)
     versions = row.model_versions if isinstance(row.model_versions, dict) else json.loads(row.model_versions)
+    features = row.features if isinstance(row.features, dict) else json.loads(row.features or "{}")
     return {
         "id": str(row.id),
         "mode": row.mode,
         "provisional": versions.get("irt", "").startswith("m1-counts"),
         "confidence": row.confidence,
         "ranked": [{k: card[k] for k in CARD_FIELDS if k in card} for card in ranked],
-        "tasks_measured": [],
+        "tasks_measured": features.get("tasks_measured", []),
         "model_version": row.model_version,
         "content_version": row.content_version,
         "input_hash": row.input_hash,
@@ -73,7 +75,9 @@ def _public(row: Any) -> dict[str, Any]:
     }
 
 
-def _gather(conn: Connection, student_id: UUID) -> tuple[Any, list[interests.Choice], int, str]:
+def _gather(
+    conn: Connection, student_id: UUID
+) -> tuple[Any, list[interests.Choice], int, str, list[abilities.Response]]:
     student = conn.execute(
         text(
             """
@@ -88,34 +92,59 @@ def _gather(conn: Connection, student_id: UUID) -> tuple[Any, list[interests.Cho
     rows = conn.execute(
         text(
             """
-            SELECT re.type, re.data, gr.week, gr.content_version
+            SELECT re.type, re.data, re.item_id, gr.week, gr.content_version
             FROM raw_event re
             JOIN game_run gr ON gr.id = re.run_id
             JOIN sitting s ON s.id = gr.sitting_id
             WHERE s.student_id = :s AND NOT gr.practice AND NOT re.a11y_mode
-              AND re.type IN ('choice_made', 'week_complete')
+              AND re.type IN ('choice_made', 'week_complete', 'task_item_presented', 'task_result')
             ORDER BY re.event_id
             """
         ),
         {"s": student_id},
     ).all()
     choices: list[interests.Choice] = []
+    puzzles: list[abilities.Response] = []
+    shown_difficulty: dict[str, object] = {}  # Valley Explorer sends an item's difficulty when it shows it
     weeks = 0
     content_version = "none"
     for r in rows:
         data = r.data if isinstance(r.data, dict) else json.loads(r.data or "{}")
         if r.type == "week_complete":
             weeks += 1
+        elif r.type == "task_item_presented" and r.item_id:
+            shown_difficulty.setdefault(r.item_id, data.get("difficulty"))
+        elif r.type == "task_result" and r.item_id and isinstance(data.get("family"), str):
+            puzzles.append(_puzzle_answer(r.item_id, data, shown_difficulty.get(r.item_id)))
         elif isinstance(data.get("pair"), str) and isinstance(data.get("picked"), str):
             choices.append(interests.Choice(data["pair"], data["picked"]))
             content_version = r.content_version
-    return student, choices, weeks, content_version
+    return student, choices, weeks, content_version, puzzles
+
+
+def _puzzle_answer(item_id: str, data: dict[str, Any], shown_difficulty: object) -> abilities.Response:
+    """One task_result as the ability scorer reads it.
+
+    Naya Shehar sends one result per puzzle: `correct` is already the first attempt, `attempt` is how many
+    tries it took, and `level` is the puzzle's level. Valley Explorer sends one result per try, numbered by
+    `attempt`, with the difficulty in the earlier task_item_presented.
+    """
+    one_per_puzzle = "solved" in data or "level" in data
+    attempt = data.get("attempt")
+    return abilities.Response(
+        item_id=item_id,
+        family=data["family"],
+        correct=data.get("correct") is True,
+        difficulty=abilities.nominal_difficulty(data.get("level"), shown_difficulty),
+        attempt=1 if one_per_puzzle else (attempt if isinstance(attempt, int) else 1),
+        skipped=data.get("skipped") is True,
+    )
 
 
 def _compute(engine: Any, student_id: UUID) -> dict[str, Any]:
     streams, scoring = frameworks()
     with engine.begin() as conn:
-        student, choices, weeks, content_version = _gather(conn, student_id)
+        student, choices, weeks, content_version, puzzles = _gather(conn, student_id)
         if not student.consented:
             raise _consent_required()
         context = recommend.Context(
@@ -125,7 +154,10 @@ def _compute(engine: Any, student_id: UUID) -> dict[str, Any]:
             weeks_played=weeks,
         )
         try:
-            result = recommend.recommend(choices, context, streams, scoring)
+            ability = abilities.score(puzzles)
+            # Only the measured families: unmeasured ones are simply absent, as before puzzles counted.
+            theta_ability = {name: s.theta for name, s in ability.families.items()}
+            result = recommend.recommend(choices, context, streams, scoring, theta_ability)
         except recommend.InsufficientEvidence as e:
             raise ProblemError(
                 409,
@@ -141,7 +173,7 @@ def _compute(engine: Any, student_id: UUID) -> dict[str, Any]:
         existing = conn.execute(
             text(
                 "SELECT id, mode, ranked, confidence, model_version, model_versions, content_version, "
-                "input_hash, "
+                "input_hash, features, "
                 "created_at FROM recommendation WHERE student_id = :s AND input_hash = :h"
             ),
             {"s": student_id, "h": result.input_hash},
@@ -153,7 +185,15 @@ def _compute(engine: Any, student_id: UUID) -> dict[str, Any]:
             text("SELECT id FROM recommendation WHERE student_id = :s ORDER BY created_at DESC LIMIT 1"),
             {"s": student_id},
         ).scalar_one_or_none()
-        features = result.features
+        codes = {name: code for code, name in abilities.FAMILY_NAMES.items()}
+        features = {
+            **result.features,
+            "ability": {
+                name: {"theta": s.theta, "sd": s.sd, "items": s.items, "correct": s.correct}
+                for name, s in ability.families.items()
+            },
+            "tasks_measured": sorted(codes[name] for name in ability.families),
+        }
         for t in interests.RIASEC:
             conn.execute(
                 text(
@@ -171,6 +211,23 @@ def _compute(engine: Any, student_id: UUID) -> dict[str, Any]:
                     "h": result.input_hash,
                 },
             )
+        for name, s in ability.families.items():  # measured task families, by their code (schema: SPA..VRB)
+            conn.execute(
+                text(
+                    "INSERT INTO trait_estimate (student_id, construct, theta, se, model_version, "
+                    "content_version, input_hash) VALUES (:s, :c, :theta, :se, :m, :cv, :h) "
+                    "ON CONFLICT (student_id, input_hash, construct) DO NOTHING"
+                ),
+                {
+                    "s": student_id,
+                    "c": codes[name],
+                    "theta": s.theta,
+                    "se": s.sd,
+                    "m": abilities.MODEL_ID,
+                    "cv": content_version,
+                    "h": result.input_hash,
+                },
+            )
         row = conn.execute(
             text(
                 """
@@ -179,7 +236,7 @@ def _compute(engine: Any, student_id: UUID) -> dict[str, Any]:
                 VALUES (:s, :mode, CAST(:ranked AS jsonb), CAST(:features AS jsonb), CAST(:contrib AS jsonb),
                     CAST(:rules AS jsonb), :conf, :m3, CAST(:versions AS jsonb), :cv, :h, :prev)
                 RETURNING id, mode, ranked, confidence, model_version, model_versions, content_version,
-                    input_hash, created_at
+                    input_hash, features, created_at
                 """
             ),
             {
@@ -217,7 +274,7 @@ def latest_result(
         row = conn.execute(
             text(
                 "SELECT id, mode, ranked, confidence, model_version, model_versions, content_version, "
-                "input_hash, "
+                "input_hash, features, "
                 "created_at FROM recommendation WHERE student_id = :s ORDER BY created_at DESC LIMIT 1"
             ),
             {"s": student.student_id},

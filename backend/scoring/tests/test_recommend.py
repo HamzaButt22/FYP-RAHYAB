@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from rahyaab_scoring import interests, recommend, rules
+from rahyaab_scoring import congruence, interests, recommend, rules
 from rahyaab_scoring.interests import PAIRS, Choice
 
 FRAMEWORKS = Path(__file__).resolve().parents[3] / "design" / "game" / "frameworks"
@@ -210,3 +210,40 @@ def test_same_inputs_same_hash_and_order_does_not_matter() -> None:  # V7
 def test_other_classes_are_not_supported_yet() -> None:
     with pytest.raises(recommend.NotSupported):
         recommend.recommend(play("IRCSEA"), recommend.Context(grade=11), STREAMS, SCORING)
+
+
+# ------------------------------------------------------------------------------------------ abilities
+def test_measured_abilities_move_the_fit_and_give_a_reason() -> None:
+    choices = play("IRCSEA")
+    context = recommend.Context(grade=9, weeks_played=4)
+    plain = recommend.recommend(choices, context, STREAMS, SCORING)
+    strong = recommend.recommend(choices, context, STREAMS, SCORING, {"logic": 1.5, "numerical": 1.5})
+    weak = recommend.recommend(choices, context, STREAMS, SCORING, {"logic": -1.5, "numerical": -1.5})
+
+    # General Science lists numerical and logic: strong puzzle results give it a higher fit than weak ones.
+    path = next(p for p in STREAMS["by_class"]["9-10"]["paths"] if p["id"] == "general_science")
+    theta = interests.score(choices).theta
+
+    def fit(ability: dict[str, float]) -> float:
+        return congruence.path_fit(path["id"], theta, path["riasec"], ability, path["abilities"]).fit
+
+    # (Not "higher than with no puzzles": without abilities the fit is interest alone, renormalised.)
+    assert fit({"logic": 1.5, "numerical": 1.5}) > fit({"logic": -1.5, "numerical": -1.5})
+    assert [c["stream_id"] for c in strong.ranked] != [c["stream_id"] for c in weak.ranked]
+    assert any(r["code"] == "ability_support" for card in strong.ranked for r in card["reasons"])
+    assert not any(r["code"] == "ability_support" for card in plain.ranked for r in card["reasons"])
+    # Weak puzzle results lower the fit but are never given as a reason for a path.
+    assert not any(r["code"] == "ability_support" for card in weak.ranked for r in card["reasons"])
+    # The ability model is named only when it was used, so results without puzzles keep their input hash.
+    assert "m2" not in plain.model_versions and strong.model_versions["m2"].startswith("m2-interim")
+    assert strong.input_hash != plain.input_hash != weak.input_hash
+    assert recommend.recommend(choices, context, STREAMS, SCORING, {}).input_hash == plain.input_hash
+
+
+def test_no_ranking_before_week_four() -> None:  # FR-52
+    choices = play("IRCSEA")  # clear and complete, but played in fewer than four weeks
+    for weeks in (0, 1, 3):
+        with pytest.raises(recommend.InsufficientEvidence) as e:
+            recommend.recommend(choices, recommend.Context(grade=9, weeks_played=weeks), STREAMS, SCORING)
+        assert e.value.reason == "too_few_weeks"
+    assert recommend.recommend(choices, recommend.Context(grade=9, weeks_played=4), STREAMS, SCORING).ranked

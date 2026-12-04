@@ -125,7 +125,12 @@
         "about": "Just practice: nothing here counts towards your paths."
       }
     },
-    "allDoneBody": "Look at your paths, then talk about them with your family."
+    "allDoneBody": "Look at your paths, then talk about them with your family.",
+    "letterTitle": "Your letter",
+    "letterBody": "A letter from you, five years from now. It gets clearer as you play.",
+    "letterReadable": "{{pct}}% readable",
+    "letterAction": "Read the letter",
+    "diaryAction": "Week {{n}} diary"
   },
   "library": {
     "title": "Explore",
@@ -176,8 +181,6 @@
     "loading": "Getting your next step ready…",
     "problem": "This part did not open. Go back home and try again.",
     "backHome": "Back to home",
-    "prologueDone": "Practice done! Your first real week is ready.",
-    "weekDone": "Week {{n}} done. Well done!",
     "takeBreak": "Take a break"
   },
   "family": {
@@ -428,5 +431,74 @@
     "stop": "Stop reading",
     "noVoice": "To hear this, add an English voice: phone Settings → Text-to-speech → Google Text-to-speech → Install voice data.",
     "noAudio": "This line has no audio yet."
+  },
+  "letter": {
+    "title": "The letter",
+    "help": "A letter from you, five years from now. It gets clearer only as fast as the app really gets to know you, and it can blur again.",
+    "from": "Hudhud brought this letter from you, five years from now.",
+    "opening": "Dear me, by the time you read this, five years have gone by.",
+    "intro": "Let me tell you who I am becoming.",
+    "line": {
+      "R": "These days I build and fix real things with my own hands, and I love seeing them work.",
+      "I": "I still ask why about everything, and finding out how things really work is the best part of my day.",
+      "A": "I make new things that nobody has seen before, and I never stopped imagining.",
+      "S": "People come to me when they need help, and helping them is what makes my day.",
+      "E": "I lead people now: I stand up, make a plan and get everyone moving.",
+      "C": "I keep things in order: plans, numbers and records that everyone can trust."
+    },
+    "unknown": "I cannot tell you much yet, because you have only just started. Live your year, and the ink will settle.",
+    "remember": "The choices you make this year matter more than you think, so make them your own.",
+    "ps": "P.S. Keep a little room for {{type}}, too.",
+    "signoff": "Your future self",
+    "smudged": "smudged",
+    "readable": "{{pct}}% readable",
+    "meaning": {
+      "none": "The letter is still smudged. The app does not know you yet: play a week and the ink will start to settle.",
+      "low": "Only a few words can be read. That is how sure the app is about what you like so far: not very sure yet.",
+      "mid": "Some of the letter can be read now: the app is starting to learn what you like.",
+      "high": "Most of the letter can be read: the app is fairly sure what you like.",
+      "full": "The whole letter can be read: the app is as sure as it gets about what you like."
+    },
+    "canBlur": "If your choices surprise it, some words can blur again. That is fine: there are no right answers.",
+    "early": "This early version reads your choices with a simple count. A better model comes later.",
+    "readyTitle": "All four weeks are done",
+    "readyBody": "Your letter is as clear as your choices make it. Next, see the paths that fit you.",
+    "seePaths": "See my paths",
+    "diaryTitle": "Your diary",
+    "diaryEmpty": "Your diary fills in at the end of each week."
+  },
+  "diary": {
+    "title": "Sunday diary",
+    "help": "A look back at your week: what you played, one choice to remember, and how your letter changed.",
+    "prologue": "Hudhud tapped on your window and dropped a letter in your own handwriting. It is from you, five years from now. Only the first line can be read. Live your year, and the ink will settle.",
+    "played": "This week you played {{games}}.",
+    "choices": "Choices you made: {{count}}",
+    "leaning": "This week your choices leaned towards {{type}}.",
+    "spread": "This week your choices were spread out: no one kind of thing stood out.",
+    "callback": {
+      "again": "In Week {{week}} you picked {{picked}} over {{over}}. This week you chose the same way again.",
+      "changed": "In Week {{week}} you picked {{picked}} over {{over}}. This week you went the other way. People change, and that is fine.",
+      "earlier": "Remember Week {{week}}? You picked {{picked}} over {{over}}."
+    },
+    "rememberTitle": "One to remember",
+    "letterTitle": "Your letter",
+    "hudhud": {
+      "first": "Hoo-hoo! I peeked at your letter. The first words have appeared.",
+      "sharper": "Look: more of your letter can be read now.",
+      "same": "Your letter looks about the same as last week. That is fine: the ink settles slowly.",
+      "blurrier": "Some words blurred again. The app is a little less sure than last week, and more play will settle it.",
+      "quiet": "No choices to note this week, so your letter stayed the same."
+    },
+    "now": "{{pct}}% readable now",
+    "was": "It was {{pct}}% before this week.",
+    "readLetter": "Read the letter",
+    "saved": "Saved. Next: Week {{n}}.",
+    "savedLast": "Saved. That was your last week.",
+    "break": "Good time for a break. Come back tomorrow for the next week.",
+    "lastWeek": "All four weeks are done. Open your letter, then see your paths.",
+    "openLetter": "Open the letter",
+    "backHome": "Back to home",
+    "blank": "This diary page is still blank",
+    "blankBody": "Finish this week, and Hudhud will fill it in."
   }
 }

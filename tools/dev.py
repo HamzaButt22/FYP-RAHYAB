@@ -4,6 +4,7 @@
 
 Local stack (Docker):  setup, db, migrate, roles, seed, reset, up, down, logs
 Admin (local database): admin <command> ...   e.g. python tools/dev.py admin --help
+FYP-1 demo data:        demo [--fresh] [--new-password]   (needs the stack running: `up`)
 Checks:                test, lint, check (everything CI runs that works offline)
 Browser tests:         e2e (Playwright against the running stack; start it first with `up`)
 
@@ -28,9 +29,23 @@ DOCKER = ROOT / "infra" / "docker"
 DEV_PW = "change-me-locally"  # local development only; never used outside your machine
 
 
+def which(tool: str) -> str | None:
+    """The program to run for `tool`, or None. On Windows, a PATHEXT match (docker.exe, pnpm.cmd) comes first.
+
+    Some Pythons on Windows (3.12.0 among them) let shutil.which return an extensionless file of the same name
+    that sits beside the real program, such as Docker Desktop's `docker` shell script or npm's `pnpm` shim.
+    Windows cannot start those (WinError 193), so they are only a last resort here.
+    """
+    if os.name == "nt" and not Path(tool).suffix:
+        for ext in os.environ.get("PATHEXT", ".COM;.EXE;.BAT;.CMD").split(os.pathsep):
+            if ext and (hit := shutil.which(tool + ext.lower())):
+                return hit
+    return shutil.which(tool)
+
+
 def run(cmd: list[str], cwd: Path = ROOT, stdin: bytes | None = None, check: bool = True) -> int:
     print(f"\n$ {' '.join(cmd)}   (in {cwd.relative_to(ROOT) if cwd != ROOT else '.'})", flush=True)
-    exe = shutil.which(cmd[0])  # resolves pnpm.cmd / npx.cmd on Windows
+    exe = which(cmd[0])  # docker.exe, pnpm.cmd, npx.cmd on Windows
     result = subprocess.run([exe or cmd[0], *cmd[1:]], cwd=cwd, input=stdin)
     if check and result.returncode != 0:
         sys.exit(result.returncode)
@@ -42,7 +57,7 @@ def compose(*args: str, stdin: bytes | None = None, check: bool = True) -> int:
 
 
 def need(tool: str, hint: str) -> None:
-    if shutil.which(tool) is None:
+    if which(tool) is None:
         sys.exit(f"'{tool}' was not found. {hint}")
 
 
@@ -158,7 +173,7 @@ def phone_reaches_api() -> None:
     Docker publishes the API on 127.0.0.1 only, so the emulator's 10.0.2.2 alias cannot reach it, and the API
     is never exposed to the local network. Run `up` again after starting the emulator or plugging in a phone.
     """
-    if not shutil.which("adb"):
+    if not which("adb"):
         return
     devices = subprocess.run(["adb", "devices"], capture_output=True, text=True).stdout.splitlines()[1:]
     if not any(line.strip().endswith("device") for line in devices):
@@ -225,7 +240,7 @@ def check() -> None:
         e2e()
     else:
         print("\nbrowser tests skipped: the API is not running (start it with `python tools/dev.py up`)")
-    if shutil.which("kubectl"):
+    if which("kubectl"):
         for overlay in ("staging", "production"):
             print(f"\n$ kubectl kustomize infra/k8s/overlays/{overlay}", flush=True)
             subprocess.run(["kubectl", "kustomize", f"infra/k8s/overlays/{overlay}"], cwd=ROOT, check=True,
@@ -250,7 +265,7 @@ def e2e_seed() -> None:
     if not env.get("CODE_PEPPER"):
         setup()
         env["CODE_PEPPER"] = env_value("CODE_PEPPER")
-    exe = shutil.which("uv") or "uv"
+    exe = which("uv") or "uv"
     code = subprocess.run([exe, "run", "python", str(ROOT / "tools" / "e2e_seed.py")], cwd=ROOT / "backend" / "api",
                           env=env).returncode
     if code:
@@ -275,9 +290,49 @@ def admin(args: list[str]) -> None:
         "DATABASE_URL": f"postgresql+psycopg://rahyaab_admin:{DEV_PW}@127.0.0.1:5432/rahyaab",
         "CODE_PEPPER": env_value("CODE_PEPPER"),
     }
-    exe = shutil.which("uv") or "uv"
+    exe = which("uv") or "uv"
     sys.exit(subprocess.run([exe, "run", "python", "-m", "rahyaab_api.admin", *args], cwd=ROOT / "backend" / "api",
                             env=env).returncode)
+
+
+DEMO_STATE = ROOT / ".demo" / "demo.json"
+
+
+def demo(args: list[str]) -> None:
+    """The FYP-1 demo class (tools/demo_seed.py), made through the running API inside the api container.
+
+    Options: --fresh (remove the demo students and forms, then make them again), --new-password (a new
+    password for the demo teacher). The codes, the family link and the teacher login are printed and kept in
+    the git-ignored .demo/demo.json.
+    """
+    if not api_is_up():
+        sys.exit("The API is not answering on http://localhost:8000. Start the stack: python tools/dev.py up")
+    script = (ROOT / "tools" / "demo_seed.py").read_bytes()
+    docker = which("docker") or "docker"
+    cmd = [docker, "compose", "-p", "rahyaab-dev", "exec", "-T",
+           "-e", f"DATABASE_URL=postgresql+psycopg://rahyaab_admin:{DEV_PW}@db:5432/rahyaab",
+           "api", "python", "-", *args]
+    result = subprocess.run(cmd, cwd=DOCKER, input=script, capture_output=True)
+    lines = result.stdout.decode("utf-8", errors="replace").splitlines()
+    print("\n".join(line for line in lines if not line.startswith(("DEMO_JSON ", "DEMO_PASSWORD "))))
+
+    import json
+
+    def tagged(tag: str) -> str | None:
+        return next((line[len(tag):] for line in lines if line.startswith(tag)), None)
+
+    state = json.loads(DEMO_STATE.read_text(encoding="utf-8")) if DEMO_STATE.exists() else {}
+    if data := tagged("DEMO_JSON "):
+        state = {**json.loads(data), "teacher_password": state.get("teacher_password")}
+    if password := tagged("DEMO_PASSWORD "):  # saved even when a later step failed
+        state["teacher_password"] = password
+    if data or password:
+        DEMO_STATE.parent.mkdir(exist_ok=True)
+        DEMO_STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
+        print(f"\nSaved to {DEMO_STATE.relative_to(ROOT)} (git-ignored).")
+    if result.returncode != 0:
+        sys.stderr.write(result.stderr.decode("utf-8", errors="replace"))
+        sys.exit(result.returncode)
 
 
 COMMANDS = {f.__name__: f for f in (setup, db, migrate, roles, seed, reset, up, down, logs, test, lint, check, e2e, e2e_seed)}
@@ -286,6 +341,10 @@ if __name__ == "__main__":
     if len(sys.argv) >= 2 and sys.argv[1] == "admin":
         os.environ.setdefault("PYTHONUTF8", "1")
         admin(sys.argv[2:])
+    if len(sys.argv) >= 2 and sys.argv[1] == "demo":
+        os.environ.setdefault("PYTHONUTF8", "1")
+        demo(sys.argv[2:])
+        sys.exit(0)
     if len(sys.argv) != 2 or sys.argv[1] not in COMMANDS:
         print(__doc__)
         sys.exit(2)

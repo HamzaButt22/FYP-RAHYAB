@@ -20,9 +20,9 @@ const HUDHUD = {
 // The banner grows with the card on tablets: 150 on a phone, at most 240.
 const bannerHeight = (width: number) => Math.round(Math.min(Math.max(width * 0.42, 150), 240));
 
-type Game = 'valley' | 'mela' | 'shehar' | 'practice';
+export type Game = 'valley' | 'mela' | 'shehar' | 'practice';
 const GAMES: Record<string, Game> = { 'valley-explorer': 'valley', 'apna-mela': 'mela', 'naya-shehar': 'shehar' };
-const gameOf = (module: string): Game => GAMES[module] ?? 'practice';
+export const gameOf = (module: string): Game => GAMES[module] ?? 'practice';
 
 interface Props {
   /** The step's module id from the week plan. */

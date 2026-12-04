@@ -62,7 +62,9 @@ class Student:
         practice: bool = False,
         a11y: bool = False,
         complete: bool = True,
+        puzzles: tuple[tuple[str, str, dict[str, Any]], ...] | list[tuple[str, str, dict[str, Any]]] = (),
     ) -> None:
+        """One run: the choices, then any puzzle events as (event type, item id, data), then week_complete."""
         sitting, run = uuid7(), uuid7()
         with self.world.admin.begin() as conn:
             conn.execute(
@@ -78,14 +80,16 @@ class Student:
                 ),
                 {"id": run, "sit": sitting, "w": week, "cv": self.pack, "p": practice},
             )
-            events = [("run_start", {})] + [("choice_made", {"pair": p, "picked": k}) for p, k in picks]
+            events: list[tuple[str, str | None, dict[str, Any]]] = [("run_start", None, {})]
+            events += [("choice_made", None, {"pair": p, "picked": k}) for p, k in picks]
+            events += list(puzzles)
             if complete:
-                events.append(("week_complete", {"week": week}))
-            for seq, (kind, data) in enumerate(events):
+                events.append(("week_complete", None, {"week": week}))
+            for seq, (kind, item, data) in enumerate(events):
                 conn.execute(
                     text(
-                        "INSERT INTO raw_event (event_id, run_id, seq, type, monotonic_ms, a11y_mode, data) "
-                        "VALUES (:e, :r, :seq, :t, :ms, :a, CAST(:d AS jsonb))"
+                        "INSERT INTO raw_event (event_id, run_id, seq, type, monotonic_ms, item_id, "
+                        "a11y_mode, data) VALUES (:e, :r, :seq, :t, :ms, :item, :a, CAST(:d AS jsonb))"
                     ),
                     {
                         "e": uuid7(),
@@ -93,6 +97,7 @@ class Student:
                         "seq": seq,
                         "t": kind,
                         "ms": seq * 10.0,
+                        "item": item,
                         "a": a11y,
                         "d": json.dumps(data),
                     },
@@ -100,6 +105,12 @@ class Student:
 
     def compute(self) -> Any:
         return self.api.post(URL, headers=self.headers)
+
+    def play_weeks(self, picks: list[tuple[str, str]], weeks: int = 4) -> None:
+        """The picks spread over `weeks` completed weeks, as the game does (results open after week 4)."""
+        size = -(-len(picks) // weeks)  # ceiling: every week gets its share, the last one the rest
+        for week in range(1, weeks + 1):
+            self.play(picks[(week - 1) * size : week * size], week=week)
 
 
 def test_without_consent_there_is_no_result(api: TestClient, world: World, pack: str) -> None:
@@ -109,9 +120,21 @@ def test_without_consent_there_is_no_result(api: TestClient, world: World, pack:
     assert r.status_code == 403 and r.json()["code"] == "consent_required"
 
 
+def test_no_ranking_before_week_four(api: TestClient, world: World, pack: str) -> None:  # FR-52
+    s = Student(api, world, pack)
+    s.play_weeks(choices("IRCSEA"), weeks=2)  # clear answers, every pair twice, but only two weeks
+    r = s.compute()
+    assert r.status_code == 409 and r.json()["code"] == "insufficient_evidence"
+    assert r.json()["errors"][0]["code"] == "too_few_weeks"
+    assert world.scalar("SELECT count(*) FROM recommendation WHERE student_id = :s", s=s.id) == 0
+    s.play([], week=3)
+    s.play([], week=4)
+    assert s.compute().status_code == 200  # the same answers open the paths once week 4 is done
+
+
 def test_too_little_play_asks_for_one_more_week(api: TestClient, world: World, pack: str) -> None:  # FR-51
     s = Student(api, world, pack)
-    s.play(choices("IRCSEA", rounds=1)[:6])
+    s.play_weeks(choices("IRCSEA", rounds=1)[:6])  # four weeks, but far too few choices
     r = s.compute()
     assert r.status_code == 409 and r.json()["code"] == "insufficient_evidence"
     assert r.json()["errors"][0]["code"] == "low_coverage"
@@ -163,9 +186,9 @@ def test_new_play_makes_a_new_result_that_supersedes_the_old(
     api: TestClient, world: World, pack: str
 ) -> None:
     s = Student(api, world, pack)
-    s.play(choices("IRCSEA"))
+    s.play_weeks(choices("IRCSEA"))
     first = s.compute().json()
-    s.play(choices("IRCSEA", rounds=1), week=2)
+    s.play(choices("IRCSEA", rounds=1), week=4)  # more play (the extra week)
     second = s.compute().json()
     assert second["id"] != first["id"]
     assert world.scalar("SELECT supersedes FROM recommendation WHERE id = :i", i=second["id"]) == uuid.UUID(
@@ -177,7 +200,7 @@ def test_why_shows_contributions_and_rules_only_to_the_owner(
     api: TestClient, world: World, pack: str
 ) -> None:
     owner, other = Student(api, world, pack), Student(api, world, pack)
-    owner.play(choices("IRCSEA"))
+    owner.play_weeks(choices("IRCSEA"))
     result_id = owner.compute().json()["id"]
     why = api.get(f"/v1/results/{result_id}/why", headers=owner.headers)
     assert why.status_code == 200
@@ -193,7 +216,7 @@ def test_why_explains_choices_path_types_and_rule_sources(
     api: TestClient, world: World, pack: str
 ) -> None:  # FR-56: a real explanation, not only a count
     s = Student(api, world, pack)
-    s.play(choices("IRCSEA"))  # I always wins, A always loses; every pair twice
+    s.play_weeks(choices("IRCSEA"))  # I always wins, A always loses; every pair twice
     body = api.get(f"/v1/results/{s.compute().json()['id']}/why", headers=s.headers).json()
     profile = body["evidence"]["interest_profile"]
     assert [p["type"] for p in profile] == list("IRCSEA")
@@ -211,3 +234,94 @@ def test_classes_without_a_recommender_yet_say_so(api: TestClient, world: World,
     s.play(choices("IRCSEA"))
     r = s.compute()
     assert r.status_code == 422 and r.json()["code"] == "mode_not_supported"
+
+
+# ---------------------------------------------------------------------------------- puzzles (M2 interim)
+def shehar_puzzles(family: str, correct: list[bool], level: int = 3) -> list[tuple[str, str, dict[str, Any]]]:
+    """Naya Shehar's shape: one task_result per puzzle, `correct` already the first attempt."""
+    return [
+        (
+            "task_result",
+            f"shehar_{family}-{i:02d}",
+            {
+                "family": family,
+                "correct": ok,
+                "solved": True,
+                "attempt": 1 if ok else 2,
+                "level": level,
+                "week": 1,
+            },
+        )
+        for i, ok in enumerate(correct)
+    ]
+
+
+def test_puzzle_results_count_towards_the_paths(api: TestClient, world: World, pack: str) -> None:
+    picks = choices("IRCSEA")
+    results = {}
+    for name, ok in (("strong", True), ("weak", False)):
+        s = Student(api, world, pack)
+        for week in range(1, 5):
+            extra = shehar_puzzles("NUM", [ok] * 2) + shehar_puzzles("LOG", [ok] * 2) if week <= 2 else []
+            extra = [(k, f"{i}-w{week}", d) for k, i, d in extra]
+            s.play(picks[(week - 1) * 8 : week * 8], week=week, puzzles=extra)
+        r = s.compute()
+        assert r.status_code == 200, r.text
+        results[name] = (s, r.json())
+
+    strong_s, strong = results["strong"]
+    _, weak = results["weak"]
+    assert strong["tasks_measured"] == ["LOG", "NUM"] and weak["tasks_measured"] == ["LOG", "NUM"]
+    assert any(r["code"] == "ability_support" for card in strong["ranked"] for r in card["reasons"])
+
+    # Every path's ability term is higher for the strong student than for the weak one.
+    def ability_terms(result_id: str) -> list[float]:
+        contributions = world.scalar("SELECT contributions FROM recommendation WHERE id = :id", id=result_id)
+        return [c["ability"] for c in contributions.values() if "ability" in c]
+
+    # Weak logic and numerical results push the paths that need them down, often out of the top 3.
+    assert ability_terms(strong["id"])
+    assert all(w < min(ability_terms(strong["id"])) for w in ability_terms(weak["id"]))
+    assert [c["stream_id"] for c in strong["ranked"]] != [c["stream_id"] for c in weak["ranked"]]
+    versions = world.scalar("SELECT model_versions FROM recommendation WHERE id = :id", id=strong["id"])
+    assert versions["m2"].startswith("m2-interim")
+    constructs = world.scalar(
+        "SELECT array_agg(construct ORDER BY construct) FROM trait_estimate WHERE student_id = :s",
+        s=strong_s.id,
+    )
+    assert set(constructs) == {"R", "I", "A", "S", "E", "C", "LOG", "NUM"}
+
+
+def test_puzzles_need_enough_first_attempts_outside_accessible_mode(
+    api: TestClient, world: World, pack: str
+) -> None:  # FR-27, FR-98
+    s = Student(api, world, pack)
+    picks = choices("IRCSEA")
+    valley = []  # Valley's shape: a difficulty when shown, then one result per try
+    for i in range(4):
+        item = f"valley_vl{i + 1}"
+        valley.append(("task_item_presented", item, {"family": "LOG", "difficulty": i + 1}))
+        valley.append(("task_result", item, {"family": "LOG", "correct": False, "attempt": 1}))
+        valley.append(("task_result", item, {"family": "LOG", "correct": True, "attempt": 2}))  # never counts
+    for week in range(1, 5):
+        extra = valley if week == 1 else []
+        if week == 2:
+            extra = shehar_puzzles("NUM", [True] * 3)  # three puzzles: too few to report numerical
+        s.play(picks[(week - 1) * 8 : week * 8], week=week, puzzles=extra)
+    # Accessible mode: played, never measured (FR-98).
+    s.play([], week=4, a11y=True, complete=False, puzzles=shehar_puzzles("PLN", [True] * 6))
+    body = s.compute().json()
+    assert body["tasks_measured"] == ["LOG"]
+    ability = world.scalar("SELECT features FROM recommendation WHERE id = :id", id=body["id"])["ability"]
+    assert ability["logic"]["items"] == 4 and ability["logic"]["correct"] == 0  # second tries ignored
+
+
+def test_without_puzzles_nothing_changes(api: TestClient, world: World, pack: str) -> None:
+    s = Student(api, world, pack)
+    picks = choices("IRCSEA")
+    for week in range(1, 5):
+        s.play(picks[(week - 1) * 8 : week * 8], week=week)
+    body = s.compute().json()
+    assert body["tasks_measured"] == []
+    versions = world.scalar("SELECT model_versions FROM recommendation WHERE id = :id", id=body["id"])
+    assert "m2" not in versions
