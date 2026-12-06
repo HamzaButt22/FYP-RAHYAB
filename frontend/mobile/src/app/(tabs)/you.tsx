@@ -3,7 +3,7 @@
 
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -30,7 +30,7 @@ const key = (n: number) => String(n).replace('.', '_');
 
 export default function YouScreen() {
   const tx = useTx();
-  const { session, resetOnboarding } = useAppState();
+  const { session, resetOnboarding, profiles, pins, lock, signOut } = useAppState();
   const studentId = session?.studentId ?? '';
   const [profile, setProfile] = useState<Profile | null>(null);
   useFocusEffect(
@@ -111,12 +111,67 @@ export default function YouScreen() {
             value={effective.reduceMotion}
             onChange={(on) => update({ reduceMotion: on ? 'on' : 'system' })}
           />
+          <Toggle
+            label={tx('settings.haptics')}
+            hint={tx('settings.hapticsHint')}
+            value={settings.haptics}
+            onChange={(haptics) => update({ haptics })}
+          />
+          <Toggle
+            label={tx('settings.sound')}
+            hint={tx('settings.soundHint')}
+            value={settings.sound}
+            onChange={(sound) => update({ sound })}
+          />
         </View>
       </Columns>
+
+      <AppText variant="heading" accessibilityRole="header">
+        {tx('profiles.phoneTitle')}
+      </AppText>
+      <View style={styles.group}>
+        <Button
+          kind="text"
+          label={pins[studentId] === 'set' ? tx('profiles.change') : tx('profiles.set')}
+          onPress={() => router.push('/pin?then=back')}
+        />
+        {profiles.length >= 2 ? (
+          <Button
+            kind="text"
+            label={tx('profiles.switch')}
+            onPress={() => void lock().then(() => router.replace('/profiles'))}
+          />
+        ) : null}
+        <Button
+          kind="text"
+          label={tx('profiles.add')}
+          onPress={() =>
+            pins[studentId] === 'set'
+              ? void lock().then(() => router.replace('/welcome'))
+              : router.push('/pin?then=add')
+          }
+        />
+        <Button kind="text" label={tx('profiles.signOut')} onPress={() => confirmSignOut(tx, signOut)} />
+      </View>
 
       {__DEV__ ? <Button kind="text" label={tx('you.devReset')} onPress={resetOnboarding} /> : null}
     </Screen>
   );
+}
+
+/** FR-07: signing out removes this student from the phone; their answers must be sent first. */
+function confirmSignOut(tx: (key: string) => string, signOut: () => Promise<'done' | 'offline'>) {
+  Alert.alert(tx('profiles.signOut'), tx('profiles.signOutBody'), [
+    { text: tx('profiles.cancel'), style: 'cancel' },
+    {
+      text: tx('profiles.signOutConfirm'),
+      style: 'destructive',
+      onPress: () =>
+        void signOut().then((r) => {
+          if (r === 'offline') Alert.alert(tx('profiles.signOut'), tx('profiles.signOutOffline'));
+        }),
+    },
+  ]);
 }
 
 /** S-18's profile row: a letter avatar, the nickname, class and board, and a way into "Your details". */

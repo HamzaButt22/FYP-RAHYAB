@@ -95,10 +95,48 @@ export interface InterestScores {
   comparisons: Record<RiasecCode, number>;
   meanSe: number;
   choices: number;
+  /** 0..1, share of the pair coverage target reached (pairs.json each_pair_min = 2 for each of 15 pairs). */
+  coverage: number;
+  /** Pairs answered more than once, and how often the later answers match the pair's most common one. */
+  repeatedPairs: number;
+  agreement: number | null;
 }
 
-/** The standard normal inverse CDF (Acklam's algorithm, |error| < 1.2e-9: plenty for a readability share). */
+const EACH_PAIR_MIN = 2;
+const MIN_REPEATED_PAIRS = 8; // scoring.json confidence.interim_rules.min_repeated_pairs
+
+/** The standard normal CDF, accurate to about 1e-15 (erf by its positive series below |z| = 3, else a
+ * continued fraction for erfc): the provisional result (results/scorer.ts) must rank like Python's math.erf. */
+export function phi(x: number): number {
+  const z = Math.abs(x) / Math.SQRT2;
+  let erf: number;
+  if (z < 3) {
+    // erf(z) = 2/sqrt(pi) e^(-z^2) sum 2^n z^(2n+1) / (1*3*...*(2n+1)): every term positive, no cancellation
+    let term = z;
+    let sum = z;
+    for (let n = 1; term > sum * 1e-17; n++) {
+      term *= (2 * z * z) / (2 * n + 1);
+      sum += term;
+    }
+    erf = ((2 / Math.sqrt(Math.PI)) * Math.exp(-z * z)) * sum;
+  } else {
+    let f = z; // erfc(z) = e^(-z^2)/sqrt(pi) / (z + (1/2)/(z + 1/(z + (3/2)/(z + ...)))), from the tail back
+    for (let k = 60; k >= 1; k--) f = z + k / 2 / f;
+    erf = 1 - Math.exp(-z * z) / Math.sqrt(Math.PI) / f;
+  }
+  return x < 0 ? 0.5 * (1 - erf) : 0.5 * (1 + erf);
+}
+
+/** The standard normal inverse CDF: Acklam's algorithm, then one Halley step on phi() for full precision
+ * (Python's NormalDist.inv_cdf, which the server scorer uses). */
 export function probit(p: number): number {
+  const x = acklam(p);
+  if (!Number.isFinite(x)) return x;
+  const u = (phi(x) - p) * Math.sqrt(2 * Math.PI) * Math.exp((x * x) / 2);
+  return x - u / (1 + (x * u) / 2);
+}
+
+function acklam(p: number): number {
   const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239];
   const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
   const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
@@ -110,7 +148,7 @@ export function probit(p: number): number {
     const q = Math.sqrt(-2 * Math.log(p));
     return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
   }
-  if (p > 1 - low) return -probit(1 - p);
+  if (p > 1 - low) return -acklam(1 - p);
   const q = p - 0.5;
   const r = q * q;
   return ((((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q) / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
@@ -122,15 +160,28 @@ function perType(value: number): Record<RiasecCode, number> {
   return { R: value, I: value, A: value, S: value, E: value, C: value };
 }
 
-export function scoreInterests(choices: readonly JournalChoice[]): InterestScores {
+/** `choices` hold canonical pairs ("R-S"), as the journal keeps them. */
+export function scoreInterests(choices: readonly Pick<JournalChoice, 'pair' | 'picked'>[]): InterestScores {
   const wins = perType(0);
   const comparisons = perType(0);
+  const perPair = new Map<string, Map<RiasecCode, number>>();
   for (const c of choices) {
     const [a, b] = c.pair.split('-') as [RiasecCode, RiasecCode];
     comparisons[a] += 1;
     comparisons[b] += 1;
     wins[c.picked] += 1;
+    const picks = perPair.get(c.pair) ?? new Map<RiasecCode, number>();
+    picks.set(c.picked, (picks.get(c.picked) ?? 0) + 1);
+    perPair.set(c.pair, picks);
   }
+  const counts = [...perPair.values()].map((m) => [...m.values()]);
+  const total = (n: number[]) => n.reduce((x, y) => x + y, 0);
+  const coverage = counts.reduce((sum, n) => sum + Math.min(total(n), EACH_PAIR_MIN), 0) / (EACH_PAIR_MIN * 15);
+  const repeated = counts.filter((n) => total(n) >= 2);
+  const agreement =
+    repeated.length >= MIN_REPEATED_PAIRS
+      ? repeated.reduce((sum, n) => sum + Math.max(...n) - 1, 0) / repeated.reduce((sum, n) => sum + total(n) - 1, 0)
+      : null;
   const theta = perType(0);
   const se = perType(0);
   for (const t of RIASEC_ORDER) {
@@ -139,7 +190,7 @@ export function scoreInterests(choices: readonly JournalChoice[]): InterestScore
     se[t] = Math.sqrt((p * (1 - p)) / (comparisons[t] + 1)) / pdf(theta[t]);
   }
   const meanSe = RIASEC_ORDER.reduce((sum, t) => sum + se[t], 0) / RIASEC_ORDER.length;
-  return { theta, se, wins, comparisons, meanSe, choices: choices.length };
+  return { theta, se, wins, comparisons, meanSe, choices: choices.length, coverage, repeatedPairs: repeated.length, agreement };
 }
 
 /** scoring.json letter_reveal: 0 (unreadable) to 1 (fully readable). */

@@ -8,11 +8,15 @@ import json
 import secrets
 import time
 import uuid
+from pathlib import Path
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from support import World
+
+FRAMEWORKS = Path(__file__).resolve().parents[3] / "design" / "game" / "frameworks"
 
 URL = "/v1/results/compute"
 JOIN_URL = "/v1/auth/student/join"
@@ -150,13 +154,13 @@ def test_a_full_week_set_gives_three_cards_and_stores_them(api: TestClient, worl
     r = s.compute()
     assert r.status_code == 200, r.text
     body = r.json()
-    assert (
-        body["mode"] == "matric" and body["provisional"] is True and body["confidence"] in {"low", "medium"}
-    )
+    assert body["mode"] == "inter" and body["provisional"] is True and body["confidence"] in {"low", "medium"}
     assert len(body["ranked"]) == 3
     for card in body["ranked"]:
         assert set(card) == {"stream_id", "fit_band", "reasons", "doors", "plan_b"}  # no numeric fit (FR-54)
         assert card["plan_b"] and 2 <= len(card["reasons"]) <= 3
+    # TC-SCORE-22 (FR-52): the Blueprint header says how many weeks were used; slides name the top 2 types
+    assert body["weeks_played"] == 4 and body["top_interests"] == ["I", "R"]  # an order, never a number
     assert world.scalar("SELECT count(*) FROM trait_estimate WHERE student_id = :s", s=s.id) == 6
     latest = api.get("/v1/results/latest", headers=s.headers).json()
     assert latest["id"] == body["id"]
@@ -230,11 +234,19 @@ def test_why_explains_choices_path_types_and_rule_sources(
             assert rule["source"] and rule["verification"] in {"primary", "reported", "unverified"}
 
 
-def test_classes_without_a_recommender_yet_say_so(api: TestClient, world: World, pack: str) -> None:
-    s = Student(api, world, pack, grade=11)
-    s.play(choices("IRCSEA"))
+@pytest.mark.parametrize(("grade", "mode", "level"), [(8, "matric", "8"), (11, "university", "11-12")])
+def test_tc_score_18_19_class_8_and_11_12_get_their_own_paths(
+    api: TestClient, world: World, pack: str, grade: int, mode: str, level: str
+) -> None:  # FR-50
+    s = Student(api, world, pack, grade=grade)
+    s.play_weeks(choices("IRCSEA"))
     r = s.compute()
-    assert r.status_code == 422 and r.json()["code"] == "mode_not_supported"
+    assert r.status_code == 200, r.text
+    body = r.json()
+    streams = json.loads((FRAMEWORKS / "streams.json").read_text(encoding="utf-8"))
+    ids = {p["id"] for p in streams["by_class"][level]["paths"]}
+    assert body["mode"] == mode and {c["stream_id"] for c in body["ranked"]} <= ids
+    assert s.api.get("/v1/results/latest", headers=s.headers).json()["id"] == body["id"]
 
 
 def one(world: World, sql: str, **params: Any) -> Any:
@@ -347,3 +359,82 @@ def test_tc_score_17_marks_from_the_profile_count_in_the_result(
     assert with_marks["id"] != plain["id"]  # new inputs, a new result
     row = one(world, "SELECT contributions FROM recommendation WHERE id = :i", i=with_marks["id"])
     assert "marks" in row.contributions["pre_medical"]
+
+
+def test_tc_edge_13_an_o_level_student_gets_a_level_bundles(api: TestClient, world: World, pack: str) -> None:
+    s = Student(api, world, pack, grade=9)
+    s.play_weeks(choices("IRCSEA"))
+    plain = s.compute().json()
+    assert plain["mode"] == "inter"
+    r = api.patch("/v1/me/profile", headers=s.headers, json={"situation": "o_a_level"})
+    assert r.status_code == 200, r.text
+    body = s.compute().json()
+    assert body["mode"] == "alevel" and body["id"] != plain["id"]  # FR-104: the situation sets the mode
+    assert {c["stream_id"] for c in body["ranked"]} <= {
+        "a_level_medical",
+        "a_level_engineering",
+        "a_level_computing",
+        "a_level_humanities",
+    }
+    assert body["current_fit"] is None
+    assert body["situation"] == "o_a_level" and plain["situation"] is None  # the note on Results (FR-104)
+
+
+def test_tc_edge_10_a_promoted_student_is_re_ranked_without_replaying_and_keeps_the_old_result(
+    api: TestClient, world: World, pack: str
+) -> None:
+    s = Student(api, world, pack, grade=8)
+    s.play_weeks(choices("IRCSEA"))
+    before = s.compute().json()
+    assert before["mode"] == "matric"
+    r = api.patch(
+        "/v1/me/profile",
+        headers={**s.headers, "Content-Type": "application/merge-patch+json"},
+        json={"grade": 9},
+    )
+    assert r.status_code == 200, r.text
+    after = s.compute().json()
+    assert after["mode"] == "inter" and after["id"] != before["id"]
+    count = one(world, "SELECT count(*) AS n FROM recommendation WHERE student_id = :s", s=s.id)
+    assert count.n == 2  # the class 8 result stays as history (append-only, ADR-0005)
+
+
+def test_fr_101_play_older_than_12_months_is_not_reused(api: TestClient, world: World, pack: str) -> None:
+    s = Student(api, world, pack)
+    s.play_weeks(choices("IRCSEA"))
+    assert s.compute().status_code == 200
+    with world.admin.begin() as conn:
+        # raw_event is append-only (a trigger); only this test session skips triggers to age the play.
+        conn.execute(text("SET LOCAL session_replication_role = replica"))
+        conn.execute(
+            text(
+                "UPDATE raw_event SET received_at = now() - interval '13 months' WHERE run_id IN "
+                "(SELECT gr.id FROM game_run gr JOIN sitting si ON si.id = gr.sitting_id "
+                "WHERE si.student_id = :s)"
+            ),
+            {"s": s.id},
+        )
+    r = s.compute()
+    assert r.status_code == 409 and r.json()["errors"][0]["code"] == "too_few_weeks"
+
+
+def test_tc_game_11_value_moments_are_words_on_the_result_and_never_move_a_path(
+    api: TestClient, world: World, pack: str
+) -> None:
+    picks = {
+        1: [("weekend_job", "relationships")],
+        2: [("team_lead", "independence"), ("fair_coach", "support")],
+        3: [("stall_profit", "achievement"), ("own_way", "independence")],
+        4: [("credit", "support"), ("credit", "recognition")],  # changed their mind: the last pick counts
+    }
+    with_values, without = Student(api, world, pack), Student(api, world, pack)
+    interest = choices("SAIREC")
+    for week in range(1, 5):
+        week_picks = interest[(week - 1) * 8 : week * 8]
+        moments = [("value_choice", d, {"dilemma_id": d, "picked": v}) for d, v in picks[week]]
+        with_values.play(week_picks, week=week, puzzles=moments)
+        without.play(week_picks, week=week)
+    a, b = with_values.compute().json(), without.compute().json()
+    assert a["values"] == ["independence"]  # the only value picked every time it was offered
+    assert b["values"] == []
+    assert a["ranked"] == b["ranked"]  # FR-92: explanations only, never part of the fit

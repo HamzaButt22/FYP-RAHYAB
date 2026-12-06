@@ -55,7 +55,7 @@ function describe(outcome: SyncOutcome): string {
 
 export default function GameLab() {
   const { colors } = useTheme();
-  const { effective } = useSettings();
+  const { settings, effective } = useSettings();
   const [a11yMode, setA11yMode] = useState(false);
   const [upload, setUpload] = useState(false);
   const [playing, setPlaying] = useState<{ module: GameModule; run: Run } | null>(null);
@@ -100,6 +100,10 @@ export default function GameLab() {
     practice: true, // lab runs are never scored
     a11yMode,
     reducedMotion: effective.reduceMotion,
+    haptics: effective.haptics,
+    sound: effective.sound,
+    textScale: settings.textScale,
+    highContrast: settings.highContrast,
     scope: 'lab', // the full games keep their own progress under this prefix, apart from any student's
   };
 

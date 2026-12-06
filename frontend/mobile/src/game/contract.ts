@@ -19,7 +19,9 @@ import type { ComponentType } from 'react';
 // 2.1.0 (28 Nov 2026): full-screen games. GameContext.scope (a module's own local-storage prefix),
 // GameModule.immersive (the module fills the screen) and GameResult.leave (the student left on purpose).
 // All three are optional, so modules written for 2.0.0 still work unchanged.
-export const CONTRACT_VERSION = '2.1.0';
+// 2.2.0 (6 Dec 2026): the app's accessibility settings in the context (FR-97: haptics, sound, textScale,
+// highContrast), all optional, so a game follows what the student set once under You.
+export const CONTRACT_VERSION = '2.2.0';
 
 /** Event types the server accepts (envelope v3.0.0, docs/api/openapi.yaml `Event`). */
 export const EVENT_TYPES = [
@@ -81,6 +83,13 @@ export interface GameContext {
   a11yMode: boolean;
   /** The phone asks for less motion: skip or shorten animations. */
   reducedMotion: boolean;
+  /** Light vibration on choices (FR-97). Added in 2.2.0, like the three below; missing: the game decides. */
+  haptics?: boolean;
+  /** Sound effects and music. */
+  sound?: boolean;
+  /** The app's text size, 1 to 2 (Android's font size comes on top, together at most 2). */
+  textScale?: number;
+  highContrast?: boolean;
   /** What the week plan asks this step to show (a scene id, a pair, a task level). Module-defined; may be
    * empty. Added in contract 1.1.0. */
   params?: JsonObject;

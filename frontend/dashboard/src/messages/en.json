@@ -2,7 +2,9 @@
   "nav": {
     "label": "Dashboard",
     "classes": "Classes",
-    "school": "School and teachers"
+    "school": "School and teachers",
+    "panel": "Panel labelling",
+    "research": "Research export"
   },
   "roster": {
     "title": "Class {{name}}",
@@ -179,7 +181,14 @@
     "interests": "Strongest interests",
     "noResult": "No results yet. They appear after the student finishes the weeks.",
     "provisional": "Early result: the scoring is still being finished, so treat this as a first look.",
-    "logged": "This view is logged. Use it to start a conversation, never to decide for the student."
+    "logged": "This view is logged. Use it to start a conversation, never to decide for the student.",
+    "relink": {
+      "make": "Make a re-link code",
+      "why": "For a new phone, or a forgotten PIN on a shared phone. The old sign-in stops working when the code is used.",
+      "title": "Re-link code for {{name}}",
+      "help": "Give it to the student only. It works once, until {{time}}. Making a new code cancels this one.",
+      "hide": "Hide the code"
+    }
   },
   "interest": {
     "R": "Hands-on work",
@@ -337,5 +346,54 @@
       "until": "Works until {{date}}.",
       "hide": "I wrote it down, hide the code"
     }
+  },
+  "panel": {
+    "title": "Panel labelling",
+    "none": "There are no profiles to rank yet.",
+    "synthetic": "These are practice profiles, made up to test this page. Rankings on them are not used in the research.",
+    "progress": "Profile {{n}} of {{total}}",
+    "done": "you have ranked {{done}}",
+    "profile": "Profile (no name, no gender)",
+    "class": "Class {{grade}}",
+    "interests": "Interests (0 to 100)",
+    "score": "{{type}}: {{score}}",
+    "abilities": "Puzzle results",
+    "ability": "{{family}}: {{band}}",
+    "family": {
+      "spatial": "Shapes and space",
+      "abstract": "Patterns",
+      "numerical": "Numbers",
+      "logic": "Logic",
+      "planning": "Planning",
+      "verbal": "Words"
+    },
+    "band": {
+      "developing": "developing",
+      "solid": "solid",
+      "strong": "strong"
+    },
+    "rankTitle": "Rank the top 3 paths",
+    "place": {
+      "0": "1st choice",
+      "1": "2nd choice",
+      "2": "3rd choice"
+    },
+    "choose": "Choose a path",
+    "saved": "Saved. Saving again replaces your ranking.",
+    "previous": "Previous",
+    "saveNext": "Save and next",
+    "save": "Save",
+    "errors": {
+      "missing": "Choose a path for each of the three places.",
+      "repeated": "Choose three different paths.",
+      "save": "Could not save. Check your connection and try again."
+    }
+  },
+  "research": {
+    "title": "Research export",
+    "exportTitle": "Download the research data",
+    "exportBody": "A ZIP file with the students whose families said yes to research. Each student is a code: there are no names, nicknames, schools, classes or dates. Small groups are hidden so nobody can be picked out. It also has the panel's rankings and how much the panel agreed.",
+    "logged": "Each download is logged. Keep the file on the research drive only.",
+    "download": "Download (ZIP)"
   }
 }

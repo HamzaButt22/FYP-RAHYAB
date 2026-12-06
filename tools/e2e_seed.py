@@ -93,6 +93,13 @@ def remove_previous(conn: Connection) -> None:
     classes = "SELECT id FROM school_class WHERE school_id = :s"
     conn.execute(text(f"DELETE FROM student WHERE class_id IN ({classes})"), {"s": SCHOOL_ID})  # noqa: S608
     conn.execute(text(f"DELETE FROM consent_slip WHERE class_id IN ({classes})"), {"s": SCHOOL_ID})  # noqa: S608
+    conn.execute(  # the teacher's panel rankings (D-08 test) first: they point at the account
+        text(
+            "DELETE FROM panel_label WHERE rater_id IN "
+            "(SELECT id FROM staff_user WHERE school_id = :s OR email = :e)"
+        ),
+        {"s": SCHOOL_ID, "e": TEACHER},
+    )
     conn.execute(text("DELETE FROM staff_user WHERE school_id = :s OR email = :e"), {"s": SCHOOL_ID, "e": TEACHER})
     conn.execute(text("DELETE FROM school WHERE id = :s"), {"s": SCHOOL_ID})
     # Fresh counters for the browser: the parent page, staff sign-in and joins are rate limited per address.

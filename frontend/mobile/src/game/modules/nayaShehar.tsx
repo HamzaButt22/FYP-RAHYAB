@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { sheharSettings } from '../appSettings.ts';
 import { CONTRACT_VERSION, type GameModule, type GameModuleProps } from '../contract.ts';
 import { gamePrefix, sheharStore, type LocalKv } from '../localStore.ts';
 import { sheharToGameEvents } from '../sheharBridge.ts';
@@ -73,8 +74,8 @@ function Inner(p: {
       for (const e of events) for (const ev of sheharToGameEvents(e.event)) p.hostRef.current.emit(ev);
     });
     const e = new GameEngine(store, clock, false, undefined, 0);
-    // The app's settings decide: accessible task mode (not measured) and less motion.
-    e.updateSettings({ accessibleMode: p.context.a11yMode, reducedMotion: p.context.reducedMotion ? 'on' : 'system' });
+    // The app's settings decide: accessible task mode (not measured), less motion, vibration, sound, text size.
+    e.updateSettings(sheharSettings(p.context));
     e.skipJoin();
     return e;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

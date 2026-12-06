@@ -169,7 +169,7 @@ export default function JoinScreen() {
     if (outcome.kind === 'joined') {
       // Navigation follows the new state (index.tsx): Home when a slip was already claimed, else S-04.
       if (outcome.session.consentState === 'granted') await finishOnboarding();
-      signedIn(outcome.session);
+      await signedIn(outcome.session);
       return;
     }
     setBusy(false);

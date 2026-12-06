@@ -1,5 +1,5 @@
-# Build context is the repository root for the API image (it needs backend/, database/ and the two
-# framework files the results use).
+# Build context is the repository root for the API image (it needs backend/, database/ and the
+# framework files the results use, plus the panel vignettes).
 # Everything is excluded except what the image needs.
 *
 !backend/api/pyproject.toml
@@ -12,5 +12,7 @@
 !database/schema.sql
 !design/game/frameworks/streams.json
 !design/game/frameworks/scoring.json
+!design/game/frameworks/vignettes.json
+!design/game/frameworks/work_values.json
 !design/tokens/tokens.css
 **/__pycache__

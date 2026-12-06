@@ -21,6 +21,10 @@ export interface LibraryPath {
   examples?: string[];
   duration?: string;
   availability?: string;
+  /** Offered on these boards only (such as Punjab's Matric-Tech groups); missing means every board. */
+  boards?: string[];
+  /** Kept for one "My situation" (FR-104): the A Level bundles, ranked only for O Level students. */
+  situations?: string[];
   notes?: string;
   gate_note?: string;
   /** Some facts still need checking per board. */
@@ -151,6 +155,38 @@ export function nextSteps(data: StreamsData, path: LibraryPath): NextStep[] {
   });
 }
 
+export type Decision = 'matric' | 'inter' | 'university' | 'alevel';
+const DECISION: Record<Level, Decision> = { '8': 'matric', '9-10': 'inter', '11-12': 'university' };
+
+/** What a result is choosing (FR-50), from its first path: stored results keep an older mode label, so the
+ * path decides. An A Level bundle means an O Level student choosing A Level subjects (FR-104). */
+export function decisionFor(data: StreamsData, id: string): Decision | null {
+  const found = findPath(data, id);
+  if (!found) return null;
+  return found.path.situations?.includes('o_a_level') ? 'alevel' : DECISION[found.level];
+}
+
+/** What a result card adds under its reasons (FR-50): a class 8 Matric group's Intermediate preview (where it
+ * leads), or a class 11-12 field's needs and entry tests. A class 9-10 card shows its doors instead. */
+export function cardPreview(data: StreamsData, id: string): { leadsTo: string[]; needs: string[]; tests: string[] } {
+  const found = findPath(data, id);
+  if (found?.level === '8') {
+    return { leadsTo: nextSteps(data, found.path).flatMap((s) => (s.kind === 'path' ? [s.name] : [])), needs: [], tests: [] };
+  }
+  if (found?.level === '11-12') return { leadsTo: [], needs: found.path.requires ?? [], tests: found.path.tests ?? [] };
+  return { leadsTo: [], needs: [], tests: [] };
+}
+
+/** The subjects to show: the student's own board when the data has it, otherwise every board we have. */
+export function subjectsFor(
+  path: LibraryPath,
+  board: string | null | undefined,
+): [string, { subjects: string[]; source_url: string; last_verified: string }][] {
+  const all = Object.entries(path.subjects_by_board ?? {});
+  const mine = all.filter(([b]) => b === board);
+  return mine.length ? mine : all;
+}
+
 /** The doors a class 9-10 path keeps open or closes, with whether the rule still needs checking. A door's
  * destination is a class 11-12 path, so it carries that path's name, as the parent page shows it. */
 export function doorsFor(
@@ -176,4 +212,30 @@ export function gatesFor(data: StreamsData, id: string): Gate[] {
 /** Each entry test the path lists, with what it means when streams.json explains it. */
 export function testsFor(data: StreamsData, path: LibraryPath): { name: string; info: TestInfo | null }[] {
   return (path.tests ?? []).map((name) => ({ name, info: data.test_info?.items[name] ?? null }));
+}
+
+/** careers.json (FR-61, tools/careers.py): O*NET occupations the paths lead to, with O*NET's credit line. */
+export interface Career {
+  code: string;
+  title: string;
+  description: string;
+  types: InterestType[];
+  /** The Pakistani paths that lead to this career (streams.json ids). */
+  paths: string[];
+}
+
+export interface CareersData {
+  onet_version: string;
+  attribution: string;
+  license_url: string;
+  careers: Career[];
+}
+
+/** The careers a path can lead to, by title (the file is already sorted by title). */
+export function careersFor(data: CareersData, pathId: string): Career[] {
+  return data.careers.filter((c) => c.paths.includes(pathId));
+}
+
+export function findCareer(data: CareersData, code: string): Career | null {
+  return data.careers.find((c) => c.code === code) ?? null;
 }

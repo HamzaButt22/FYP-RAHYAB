@@ -51,6 +51,7 @@ def test_unmeasured_ability_is_dropped_not_zeroed() -> None:  # TC-SCORE-07, TC-
 
 def test_investigative_student_prefers_an_investigative_path() -> None:
     paths = json.loads(STREAMS.read_text(encoding="utf-8"))["by_class"]["9-10"]["paths"]
+    paths = [p for p in paths if not p.get("situations")]  # the A Level bundles are for O Level students only
     theta = {"R": -0.5, "I": 2.0, "A": -1.0, "S": 1.0, "E": -1.0, "C": -0.5}
     fits = [path_fit(p["id"], theta, p["riasec"], {}, p.get("abilities", [])) for p in paths]
     top = rank(fits)
@@ -67,7 +68,7 @@ def test_rank_is_deterministic_on_ties() -> None:
 # ---------------------------------------------------------------------- profile shape (review 12 Nov 2026)
 def _paths() -> dict[str, dict[str, float]]:
     data = json.loads(STREAMS.read_text(encoding="utf-8"))["by_class"]["9-10"]["paths"]
-    return {p["id"]: p["riasec"] for p in data}
+    return {p["id"]: p["riasec"] for p in data if not p.get("situations")}
 
 
 def _top(theta: dict[str, float]) -> list[str]:

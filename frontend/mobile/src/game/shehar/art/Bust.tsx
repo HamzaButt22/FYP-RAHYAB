@@ -8,7 +8,7 @@ import { shade } from './iso.ts';
 export interface BustLook {
   skin: string;
   face: 'round' | 'oval' | 'square';
-  hair: 'short' | 'curly' | 'ponytail' | 'long' | 'bun' | 'dupatta' | 'cap' | 'beanie' | 'grey_short';
+  hair: 'short' | 'curly' | 'ponytail' | 'long' | 'bun' | 'hijab' | 'dupatta' | 'cap' | 'beanie' | 'grey_short';
   hairColour: string;
   outfit: 'kurta' | 'kameez' | 'hoodie' | 'uniform' | 'waistcoat' | 'coat';
   outfitColour: string;
@@ -44,6 +44,7 @@ export function BustArt({ look, expression = 'happy', size = 120 }: { look: Bust
       {look.hair === 'long' ? <Path d={`M34 50 Q32 100 44 108 L76 108 Q88 100 86 50 Z`} fill={hairC} /> : null}
       {look.hair === 'ponytail' ? <Path d="M78 46 Q100 56 92 86 Q88 70 76 64 Z" fill={hairC} /> : null}
       {look.hair === 'dupatta' ? <Path d="M28 60 Q26 28 60 24 Q94 28 92 60 L100 112 L20 112 Z" fill={look.accent} /> : null}
+      {look.hair === 'hijab' ? <Path d="M30 62 Q28 26 60 24 Q92 26 90 62 L96 100 Q60 110 24 100 Z" fill={shade(look.accent, -0.12)} /> : null}
       {look.outfit === 'hoodie' ? <Path d="M30 96 Q30 74 60 74 Q90 74 90 96 Z" fill={shade(look.outfitColour, -0.2)} /> : null}
       {look.backpack ? <G><Rect x={22} y={88} width={14} height={28} rx={5} fill="#5D5468" /><Rect x={84} y={88} width={14} height={28} rx={5} fill="#5D5468" /></G> : null}
 
@@ -106,6 +107,8 @@ function Hair({ look, hairC, cx, cy }: { look: BustLook; hairC: string; cx: numb
       return <Path d={`M${cx - 24} ${cy + 4} Q${cx - 27} ${top - 8} ${cx} ${top - 5} Q${cx + 27} ${top - 8} ${cx + 24} ${cy + 4} Q${cx + 20} ${top + 10} ${cx + 4} ${top + 6} Q${cx - 14} ${top + 14} ${cx - 24} ${cy + 4} Z`} fill={hairC} />;
     case 'bun': return <G><Circle cx={cx} cy={top - 8} r={10} fill={hairC} /><Path d={`M${cx - 23} ${cy - 2} Q${cx - 25} ${top - 4} ${cx} ${top - 3} Q${cx + 25} ${top - 4} ${cx + 23} ${cy - 2} Q${cx + 12} ${top + 8} ${cx} ${top + 6} Q${cx - 12} ${top + 8} ${cx - 23} ${cy - 2} Z`} fill={hairC} /></G>;
     case 'dupatta': return <G><Path d={`M${cx - 16} ${top + 6} Q${cx} ${top - 2} ${cx + 16} ${top + 6} Q${cx} ${top + 2} ${cx - 16} ${top + 6} Z`} fill={hairC} /><Path d={`M${cx - 28} ${cy + 10} Q${cx - 30} ${top - 10} ${cx} ${top - 9} Q${cx + 30} ${top - 10} ${cx + 28} ${cy + 10} Q${cx + 24} ${top + 2} ${cx} ${top + 1} Q${cx - 24} ${top + 2} ${cx - 28} ${cy + 10} Z`} fill={look.accent} /><Path d={`M${cx - 26} ${top + 10} Q${cx} ${top - 4} ${cx + 26} ${top + 10}`} stroke={shade(look.accent, -0.25)} strokeWidth={2} fill="none" /></G>;
+    // face opening cut out of the wrap (evenodd), so the hijab covers hair, ears and neck
+    case 'hijab': return <Path fillRule="evenodd" d={`M${cx - 28} ${cy + 4} Q${cx - 30} ${top - 8} ${cx} ${top - 8} Q${cx + 30} ${top - 8} ${cx + 28} ${cy + 4} Q${cx + 26} ${cy + 30} ${cx} ${cy + 32} Q${cx - 26} ${cy + 30} ${cx - 28} ${cy + 4} Z M${cx - 18} ${cy} Q${cx - 18} ${top + 4} ${cx} ${top + 4} Q${cx + 18} ${top + 4} ${cx + 18} ${cy} Q${cx + 17} ${cy + 21} ${cx} ${cy + 22} Q${cx - 17} ${cy + 21} ${cx - 18} ${cy} Z`} fill={look.accent} />;
     case 'cap': return <G><Path d={`M${cx - 23} ${cy - 6} Q${cx - 24} ${top - 8} ${cx} ${top - 7} Q${cx + 24} ${top - 8} ${cx + 23} ${cy - 6} Z`} fill={look.outfitColour} /><Path d={`M${cx - 4} ${cy - 8} Q${cx + 20} ${cy - 14} ${cx + 38} ${cy - 6} Q${cx + 20} ${cy - 4} ${cx - 4} ${cy - 4} Z`} fill={shade(look.outfitColour, -0.25)} /><Circle cx={cx} cy={top - 6} r={2.5} fill={shade(look.outfitColour, -0.3)} /></G>;
     case 'beanie': return <G><Path d={`M${cx - 24} ${cy - 4} Q${cx - 25} ${top - 12} ${cx} ${top - 11} Q${cx + 25} ${top - 12} ${cx + 24} ${cy - 4} Z`} fill={look.accent} /><Rect x={cx - 25} y={cy - 10} width={50} height={8} rx={4} fill={shade(look.accent, -0.2)} /><Circle cx={cx} cy={top - 12} r={5} fill={shade(look.accent, 0.3)} /></G>;
   }

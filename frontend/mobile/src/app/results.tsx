@@ -1,10 +1,11 @@
 // S-10b Your paths (FR-46, FR-51, FR-53, FR-56): the top-3 cards with a fit band (dots and words, never
 // colour alone), 2-3 reasons, where each path can lead (doors from the rules engine), a Plan B and
 // "Why this?". Before enough play it says "one more week?" (FR-51) instead of guessing. No numeric scores.
+// A new result first opens as the Blueprint (FR-52, S-10): 5 short slides, then these cards.
 
 import { router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/AppText';
@@ -15,19 +16,25 @@ import { Header } from '@/components/Header';
 import { ListenButton } from '@/components/ListenButton';
 import { joinList } from '@/i18n/joinList';
 import { STREAMS } from '@/library/data';
-import { pathName } from '@/library/library';
+import { cardPreview, decisionFor, findPath, pathName } from '@/library/library';
 import { Screen } from '@/components/Screen';
 import {
   bandDots,
+  blueprintSlides,
   doorPhrases,
+  fitView,
+  type CurrentFit,
   reasonPhrase,
   type Evidence,
   whyFor,
   type PathCard,
   type Phrase,
+  type Recommendation,
   type ResultState,
 } from '@/results/format';
 import { computeResult, fetchEvidence } from '@/results/resultsApi';
+import { getKv } from '@/sync/runtime';
+import { useAppState } from '@/state/AppState';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 
@@ -62,12 +69,30 @@ function useSay() {
 
 export default function ResultsScreen() {
   const { t } = useTranslation();
+  const tx = useTx();
+  const { session } = useAppState();
+  const studentId = session?.studentId ?? '';
+  const consented = session?.consentState === 'granted';
   const [state, setState] = useState<ResultState | null>(null);
 
   const fetchResult = useCallback(() => {
-    void computeResult().then(setState, () => setState({ kind: 'error' }));
-  }, []);
+    void computeResult(studentId, consented).then(setState, () => setState({ kind: 'error' }));
+  }, [studentId, consented]);
   useEffect(fetchResult, [fetchResult]);
+  // The Blueprint slides open once for each new result; after that Results goes straight to the cards.
+  const seenKey = `blueprint_seen:${studentId}`;
+  const resultId = state?.kind === 'ready' ? state.result.id : null;
+  const [checked, setChecked] = useState<{ id: string; slides: boolean } | null>(null);
+  useEffect(() => {
+    if (!resultId) return;
+    const done = (slides: boolean) => setChecked({ id: resultId, slides });
+    void getKv().then((kv) => done(kv.get<string>(seenKey) !== resultId), () => done(false));
+  }, [resultId, seenKey]);
+  const slides = checked?.id === resultId ? checked.slides : null; // null while checking, so the cards never flash
+  const slidesDone = () => {
+    if (resultId) setChecked({ id: resultId, slides: false });
+    void getKv().then((kv) => kv.set(seenKey, resultId));
+  };
   const retry = () => {
     setState(null);
     fetchResult();
@@ -93,35 +118,146 @@ export default function ResultsScreen() {
           />
         </View>
       ) : null}
-      {state?.kind === 'ready' ? (
+      {state?.kind === 'ready' && slides ? <Blueprint result={state.result} onDone={slidesDone} /> : null}
+      {state?.kind === 'ready' && slides === false ? (
         <View style={styles.column}>
+          <Decision ranked={state.result.ranked} />
+          {state.result.weeks_played ? (
+            <AppText color="muted">{t('results.blueprint.weeks', { weeks: state.result.weeks_played })}</AppText>
+          ) : null}
           {state.result.provisional ? <AppText color="secondaryText">{t('results.provisional')}</AppText> : null}
+          {state.result.local ? (
+            // FR-49: worked out on this phone while offline; the server result replaces it once online.
+            <View style={styles.column}>
+              <AppText color="secondaryText">{t('results.local')}</AppText>
+              <Button kind="text" label={t('results.retry')} onPress={retry} />
+            </View>
+          ) : null}
           <AppText color="muted">
             {t('results.confidenceLabel', { level: t(`results.confidence.${state.result.confidence}`) })}
           </AppText>
+          {state.result.values?.length ? <AppText>{valuesLine(tx, state.result.values)}</AppText> : null}
+          {state.result.situation ? <SituationNote situation={state.result.situation} /> : null}
           <Columns>
             {state.result.ranked.map((card, i) => (
-              <Card key={card.stream_id} card={card} rank={i + 1} resultId={state.result.id} />
+              <Card key={card.stream_id} card={card} rank={i + 1} resultId={state.result.local ? null : state.result.id} />
             ))}
           </Columns>
+          {state.result.current_fit ? <FitCheck fit={state.result.current_fit} /> : null}
         </View>
       ) : null}
     </Screen>
   );
 }
 
-function Card({ card, rank, resultId }: { card: PathCard; rank: number; resultId: string }) {
+/** FR-92: the work values picked every time, in words (never a score). */
+function valuesLine(tx: Translate, values: string[]): string {
+  return tx('results.valuesLine', { values: joinList(values.map((v) => tx(`results.value.${v}`)), tx('results.and')) });
+}
+
+/** The Blueprint (FR-52, S-10): one idea per slide, read-aloud on each, Back / Next, and a way to skip. */
+function Blueprint({ result, onDone }: { result: Recommendation; onDone: () => void }) {
+  const tx = useTx();
+  const pathLabel = usePathLabel();
+  const { colors } = useTheme();
+  const slides = useMemo(() => blueprintSlides(result), [result]);
+  const [i, setI] = useState(0);
+  const slide = slides[i];
+  const last = i + 1 === slides.length;
+  const typeList = (types: string[]) => joinList(types.map((x) => tx(`results.type.${x}`)), tx('results.and'));
+  const valueLine = (values: string[]) => (values.length ? [valuesLine(tx, values)] : []);
+  const [kicker, title, lines]: [string | null, string, string[]] =
+    slide.kind === 'intro'
+      ? [
+          null,
+          tx('results.blueprint.intro'),
+          [
+            ...(slide.weeks ? [tx('results.blueprint.weeks', { weeks: slide.weeks })] : []),
+            tx('results.blueprint.sure', { level: tx(`results.confidence.${slide.confidence}`) }),
+          ],
+        ]
+      : slide.kind === 'who'
+        ? [
+            tx('results.blueprint.whoTitle'),
+            tx(`results.archetype.${slide.types[0]}`),
+            [tx('results.blueprint.whoBody', { types: typeList(slide.types) }), ...valueLine(slide.values)],
+          ]
+        : slide.kind === 'paths'
+          ? [null, tx('results.blueprint.pathsTitle'), slide.ranked.map((c) => `${pathLabel(c.stream_id)}: ${tx(`results.band.${c.fit_band}`)}`)]
+          : slide.kind === 'plan_b'
+            ? [null, tx('results.blueprint.planBTitle'), [tx('results.blueprint.planBBody'), ...slide.ids.map(pathLabel)]]
+            : [null, tx('results.blueprint.nextTitle'), [tx('results.blueprint.nextBody'), tx('results.blueprint.disclaimer')]];
+  const spoken = [kicker, title, ...lines].filter(Boolean).join('. ');
+  useEffect(() => AccessibilityInfo.announceForAccessibility(spoken), [spoken]); // a screen reader hears each new slide
+
+  return (
+    <View style={styles.column}>
+      <AppText color="muted">
+        {tx('results.blueprint.label')} · {tx('results.blueprint.progress', { n: i + 1, total: slides.length })}
+      </AppText>
+      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={styles.titleRow}>
+          <View style={styles.grow}>
+            {kicker ? <AppText color="secondaryText">{kicker}</AppText> : null}
+            <AppText variant="title" accessibilityRole="header">
+              {title}
+            </AppText>
+          </View>
+          <ListenButton id={`blueprint:${i}`} text={spoken} />
+        </View>
+        {lines.map((line) => (
+          <AppText key={line}>{line}</AppText>
+        ))}
+      </View>
+      <View style={styles.actions}>
+        {i > 0 ? <Button kind="text" label={tx('results.blueprint.back')} onPress={() => setI(i - 1)} /> : null}
+        <View style={styles.action}>
+          <Button label={tx(last ? 'results.blueprint.report' : 'results.blueprint.next')} onPress={() => (last ? onDone() : setI(i + 1))} />
+        </View>
+      </View>
+      {!last ? <Button kind="text" label={tx('results.blueprint.skip')} onPress={onDone} /> : null}
+    </View>
+  );
+}
+
+/** "My situation" (FR-104): one line on what it means for these paths, and who to ask. */
+function SituationNote({ situation }: { situation: string }) {
+  const tx = useTx();
+  return (
+    <AppText color="secondaryText">
+      {tx(`profile.situationNote.${situation}`, { defaultValue: '' })}
+    </AppText>
+  );
+}
+
+function Decision({ ranked }: { ranked: PathCard[] }) {
+  const { t } = useTranslation();
+  const decision = ranked[0] ? decisionFor(STREAMS, ranked[0].stream_id) : null;
+  return decision ? <AppText variant="title">{t(`results.mode.${decision}`)}</AppText> : null;
+}
+
+/** `resultId` is null for the offline result: "Why this?" reads the server's evidence. */
+function Card({ card, rank, resultId }: { card: PathCard; rank: number; resultId: string | null }) {
   const { t } = useTranslation();
   const say = useSay();
   const pathLabel = usePathLabel();
   const { colors } = useTheme();
   const [why, setWhy] = useState<Evidence | null | 'open'>(null);
   const dots = bandDots(card.fit_band);
+  const and = t('results.and');
+  // Class 8: where the Matric group leads; class 11-12: what the field needs and its entry tests (FR-50).
+  const preview = cardPreview(STREAMS, card.stream_id);
+  const extras = [
+    preview.leadsTo.length ? t('results.leadsTo', { names: joinList(preview.leadsTo, and) }) : null,
+    preview.needs.length ? t('results.needs', { needs: preview.needs.join('; ') }) : null,
+    preview.tests.length ? t('results.entryTests', { tests: joinList(preview.tests, and) }) : null,
+  ].filter((x): x is string => x !== null);
   // Read aloud (FR-96): the path, its fit, the reasons and the doors, as sentences.
   const spoken = [
     `${rank}. ${pathLabel(card.stream_id)}.`,
     `${t(`results.band.${card.fit_band}`)}.`,
     ...card.reasons.map((r) => reasonPhrase(r)).flatMap((p) => (p ? [`${say(p)}.`] : [])),
+    ...extras.map((x) => `${x}.`),
     ...card.doors.map((d) => `${pathLabel(d.to)}: ${say(doorPhrases(d)[0])}.`),
     ...card.plan_b.map((id) => `${t('results.planB', { name: pathLabel(id) })}.`),
   ].join(' ');
@@ -131,6 +267,7 @@ function Card({ card, rank, resultId }: { card: PathCard; rank: number; resultId
       setWhy(null);
       return;
     }
+    if (!resultId) return;
     setWhy('open');
     void fetchEvidence(resultId).then((e) => setWhy((w) => (w ? (e ?? 'open') : w)));
   };
@@ -163,6 +300,12 @@ function Card({ card, rank, resultId }: { card: PathCard; rank: number; resultId
         return phrase ? <AppText key={i}>{`• ${say(phrase)}`}</AppText> : null;
       })}
 
+      {extras.map((x) => (
+        <AppText key={x} color="secondaryText">
+          {x}
+        </AppText>
+      ))}
+
       {card.doors.length > 0 ? (
         <View style={styles.column}>
           <AppText variant="label" color="muted">
@@ -191,9 +334,11 @@ function Card({ card, rank, resultId }: { card: PathCard; rank: number; resultId
       ))}
 
       <View style={styles.actions}>
-        <View style={styles.action}>
-          <Button kind="text" label={why ? t('results.hideWhy') : t('results.why')} onPress={toggleWhy} />
-        </View>
+        {resultId ? (
+          <View style={styles.action}>
+            <Button kind="text" label={why ? t('results.hideWhy') : t('results.why')} onPress={toggleWhy} />
+          </View>
+        ) : null}
         <View style={styles.action}>
           <Button
             kind="text"
@@ -203,6 +348,54 @@ function Card({ card, rank, resultId }: { card: PathCard; rank: number; resultId
         </View>
       </View>
       {why && why !== 'open' ? <WhyPanel evidence={why} streamId={card.stream_id} /> : null}
+    </View>
+  );
+}
+
+/** "Is your group right for you?" (FR-99, S-10c): how well the current group or stream fits, the good paths
+ * still open, a better path that is closed (verified rule) or needs checking, and the routes, "stay" first.
+ * Costly routes open by themselves only when the anti-push rule holds; otherwise behind "See other routes". */
+function FitCheck({ fit }: { fit: CurrentFit }) {
+  const { t } = useTranslation();
+  const say = useSay();
+  const { colors } = useTheme();
+  const view = fitView(fit);
+  const [open, setOpen] = useState(view.auto);
+  // A class 8 path is a Matric group (student in class 9-10); otherwise an Intermediate stream.
+  const title = findPath(STREAMS, fit.current_id)?.level === '8' ? t('fit.titleGroup') : t('fit.titleStream');
+  const summary = view.summary.map(say);
+  const routes = view.routes.map((r) => ({ id: r.id, lines: r.phrases.map(say) }));
+  const spoken = [title, ...summary, ...(open ? routes.flatMap((r) => r.lines.map((l) => `${l}.`)) : []), t('fit.talk')]
+    .join(' ');
+
+  return (
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={styles.titleRow}>
+        <AppText variant="heading" accessibilityRole="header" style={styles.grow}>
+          {title}
+        </AppText>
+        <ListenButton id="fit-check" text={spoken} />
+      </View>
+      {summary.map((line) => (
+        <AppText key={line}>{line}</AppText>
+      ))}
+      {open ? (
+        <View style={styles.column}>
+          <AppText variant="label" color="muted">
+            {t('fit.routesTitle')}
+          </AppText>
+          {routes.map((r) => (
+            <View key={r.id} style={[styles.why, { backgroundColor: colors.sunken }]}>
+              <AppText variant="title">{r.lines[0]}</AppText>
+              <AppText variant="caption" color="muted">
+                {r.lines.slice(1).join(' ')}
+              </AppText>
+            </View>
+          ))}
+          <AppText color="secondaryText">{t('fit.talk')}</AppText>
+        </View>
+      ) : null}
+      <Button kind="text" label={open ? t('fit.hideRoutes') : t('fit.seeRoutes')} onPress={() => setOpen(!open)} />
     </View>
   );
 }

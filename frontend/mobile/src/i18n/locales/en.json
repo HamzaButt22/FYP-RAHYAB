@@ -136,7 +136,10 @@
       "next": "Next",
       "later": "Later"
     },
-    "stepLabel": "Game {{n}}: {{name}}. {{state}}."
+    "stepLabel": "Game {{n}}: {{name}}. {{state}}.",
+    "checkInTitle": "Has your class changed?",
+    "checkInBody": "A new school year can mean a new class. Check your class and group.",
+    "checkInAction": "Check my class"
   },
   "library": {
     "title": "Explore",
@@ -185,7 +188,9 @@
     "suitsMirror": "Suits the same people as the Matric group you pick.",
     "askWho": "Not checked yet: ask {{who}}.",
     "openPath": "Open {{name}}",
-    "testRunBy": "Run by {{who}}. {{what}}"
+    "testRunBy": "Run by {{who}}. {{what}}",
+    "careersTitle": "Jobs this path can lead to",
+    "openCareer": "Open the job {{name}}"
   },
   "play": {
     "title": "Play",
@@ -252,6 +257,50 @@
     "removeEndedTitle": "Remove ended links?",
     "removeEndedBody": "Links that are turned off or expired will be taken off your list. They already don't open. Links that still work stay."
   },
+  "profiles": {
+    "title": "Who's playing?",
+    "enterPin": "Enter the PIN for {{name}}",
+    "typed": "{{count}} of {{total}} numbers typed",
+    "deleteDigit": "Delete the last number",
+    "wrong": "That PIN is not right. Tries left: {{count}}.",
+    "locked": "This profile is locked after too many wrong tries. Ask your teacher for a re-link code.",
+    "lockedBadge": "Locked",
+    "forgot": "Forgot your PIN? Ask your teacher.",
+    "play": "Play as {{name}}",
+    "unnamed": "A student",
+    "add": "Add a student",
+    "back": "Back to Who's playing?",
+    "setTitle": "Make a PIN",
+    "setBody": "Pick 4 numbers that only you know. You type them each time you play on this phone.",
+    "confirm": "Type your PIN again",
+    "mismatch": "The two PINs were not the same. Please start again.",
+    "set": "Make a PIN",
+    "change": "Change your PIN",
+    "needPinFirst": "Make a PIN first, so the next student cannot open your profile.",
+    "cancel": "Cancel",
+    "phoneTitle": "Students on this phone",
+    "switch": "Switch student",
+    "signOut": "Sign out of this phone",
+    "signOutBody": "This removes you and your saved games from this phone. To come back here later, ask your teacher for a re-link code.",
+    "signOutConfirm": "Sign out",
+    "signOutOffline": "Connect to the internet first, so your answers are sent before you sign out."
+  },
+  "relink": {
+    "start": "I already have a profile",
+    "useCode": "I have a re-link code",
+    "header": "Move to a new phone",
+    "title": "Bring your profile here",
+    "body": "New phone, or forgot your PIN? Ask your teacher for a re-link code.",
+    "codeLabel": "Re-link code",
+    "codeHint": "8 letters and numbers, like 7KQ2-M4XD",
+    "submit": "Bring my profile here",
+    "note": "Your old phone will be signed out. Your results stay safe. A game you didn't finish on the old phone starts again here.",
+    "errors": {
+      "format": "Re-link codes have 8 letters and numbers, like 7KQ2-M4XD.",
+      "lookalike": "Re-link codes never use O, 0, I or 1. Check that letter.",
+      "notAccepted": "That code didn't work. Codes work once, for one day. Ask your teacher for a new one."
+    }
+  },
   "you": {
     "title": "You",
     "devReset": "Start onboarding again (development build only)",
@@ -286,7 +335,11 @@
     "highContrast": "High contrast",
     "highContrastHint": "Stronger colours that are easier to see.",
     "reduceMotion": "Reduce motion",
-    "reduceMotionHint": "Fewer moving effects. On when your phone's own setting is on."
+    "reduceMotionHint": "Fewer moving effects. On when your phone's own setting is on.",
+    "haptics": "Vibration",
+    "hapticsHint": "A light buzz when you choose something in the games.",
+    "sound": "Sound and music",
+    "soundHint": "Sounds and music in the games."
   },
   "profile": {
     "title": "Your details",
@@ -297,7 +350,7 @@
     "retry": "Try again",
     "classLabel": "Your class",
     "classValue": "Class {{n}}",
-    "classHint": "Your class code sets this.",
+    "classHint": "Moved up a class, or repeating one? Change it here and your paths will update.",
     "boardLabel": "Your board",
     "boardHint": "The board that sets your exams.",
     "boardPlaceholder": "Choose your board",
@@ -315,6 +368,7 @@
     "saving": "Saving…",
     "saved": "Saved. Your next paths will use these details.",
     "notForYourClass": "This group is not for your class. Please choose again.",
+    "notOnYourBoard": "Your board does not have this group. Check your board, or choose again.",
     "promptTitle": "Which group are you in?",
     "promptBody": "Your group changes which paths are open to you.",
     "promptAction": "Add your group",
@@ -333,7 +387,12 @@
       "matric_science_bio": "Science (Biology)",
       "matric_science_cs": "Science (Computer Science)",
       "matric_humanities": "Humanities / Arts",
-      "matric_technical": "Matric Technical"
+      "matric_technical": "Matric Technical",
+      "matric_tech_health": "Matric-Tech (Health Sciences)",
+      "matric_tech_agriculture": "Matric-Tech (Agriculture Sciences)",
+      "matric_tech_fashion": "Matric-Tech (Fashion Designing)",
+      "matric_tech_computer": "Matric-Tech (Computer Science)",
+      "matric_tech_trade": "Matric-Tech (a trade with General Science)"
     },
     "situations": {
       "repeating_class": "I am repeating this class",
@@ -359,6 +418,15 @@
         "english": "English",
         "urdu": "Urdu"
       }
+    },
+    "situationNote": {
+      "repeating_class": "Repeating a class does not count against you. Your paths follow the class you are in now.",
+      "private_candidate": "You can still take any of these paths. Ask your board how private candidates register for exams.",
+      "returning_learner": "It is not too late to come back. Ask your board or a nearby school how to sit the exams.",
+      "changed_board": "Your paths use your new board. Check that your board is right in Your details.",
+      "o_a_level": "To study in Pakistan after A Level, IBCC must first count your O and A Levels as Matric and Intermediate.",
+      "dae": "Choose DAE as your stream in Your details, so your paths show where your diploma leads.",
+      "madrassa_or_foreign": "First ask IBCC if your certificate counts as Matric or Intermediate. Then these paths apply to you."
     }
   },
   "consent": {
@@ -383,7 +451,17 @@
   },
   "results": {
     "title": "Your paths",
+    "mode": {
+      "matric": "Which Matric group could suit you",
+      "inter": "Which Intermediate stream could suit you",
+      "university": "What you could study after class 12",
+      "alevel": "Which A Level subjects could suit you"
+    },
+    "leadsTo": "Leads to: {{names}}",
+    "needs": "You need: {{needs}}",
+    "entryTests": "Entry tests: {{tests}}",
     "provisional": "A first look: the game is not finished yet, so these paths are a starting point, not an answer.",
+    "local": "No internet, so your phone worked these out on its own. They may change when you are online again.",
     "loading": "Working out your paths…",
     "confidenceLabel": "How sure we are: {{level}}",
     "confidence": {
@@ -453,7 +531,73 @@
       "logic": "logic",
       "planning": "planning",
       "verbal": "word"
+    },
+    "blueprint": {
+      "label": "Your Blueprint",
+      "progress": "{{n}} of {{total}}",
+      "intro": "Your letter is open.",
+      "weeks": "Based on {{weeks}} weeks of play.",
+      "sure": "How sure we are: {{level}}.",
+      "whoTitle": "Who you are becoming",
+      "whoBody": "You often chose {{types}}.",
+      "pathsTitle": "Paths that suit you",
+      "planBTitle": "Plan B",
+      "planBBody": "If a door closes, these are good paths to try next.",
+      "nextTitle": "What next?",
+      "nextBody": "Talk these paths over with your family and your teacher.",
+      "disclaimer": "These are starting points from your play, not limits.",
+      "next": "Next",
+      "back": "Back",
+      "skip": "Skip to your paths",
+      "report": "See all your paths"
+    },
+    "archetype": {
+      "R": "Hands-on maker",
+      "I": "Curious investigator",
+      "A": "Creator",
+      "S": "Helper",
+      "E": "Leader and starter",
+      "C": "Organiser"
+    },
+    "valuesLine": "When we asked what matters to you, you chose {{values}} every time.",
+    "value": {
+      "achievement": "seeing results from your work",
+      "independence": "working your own way",
+      "recognition": "respect and moving up",
+      "relationships": "helping people",
+      "support": "a fair and kind place to work",
+      "working_conditions": "steady pay and good conditions"
     }
+  },
+  "fit": {
+    "titleGroup": "Is your Matric group right for you?",
+    "titleStream": "Is your Intermediate stream right for you?",
+    "current": "How well {{current}} fits you: {{band}}.",
+    "open": "Good next steps: {{paths}}.",
+    "closed": "{{path}} could suit you better, but it is closed from where you are.",
+    "check": "{{path}} could suit you better. Ask your school if you can take it.",
+    "talk": "Talk with your family and teacher before you change anything.",
+    "routesTitle": "Your options",
+    "seeRoutes": "See other routes",
+    "hideRoutes": "Hide the routes",
+    "years": "Extra school years: {{n}}.",
+    "exams": "Extra exams: {{n}}.",
+    "noCost": "No extra years or exams.",
+    "who": "Decided by {{who}}.",
+    "decider": {
+      "family": "your family",
+      "school": "your school",
+      "board": "the board",
+      "college": "the college"
+    }
+  },
+  "route": {
+    "stay": "Stay and do well where you are",
+    "switch_group_window": "Switch your Matric group early in class 9",
+    "retake_class_9": "Take class 9 again in another group",
+    "additional_subject": "Pass the missing subject as an extra subject",
+    "switch_stream_window": "Switch your Intermediate stream early in class 11",
+    "alternative_route": "Reach a similar field from where you are"
   },
   "stream": {
     "pre_medical": "FSc Pre-Medical",
@@ -465,7 +609,11 @@
     "dae": "DAE (Associate Engineering diploma)",
     "tech_vocational": "Technical and vocational certificate",
     "a_level": "A Level subjects (after O Level)",
-    "nursing_diploma_early": "Nursing and allied health after Matric"
+    "nursing_diploma_early": "Nursing and allied health after Matric",
+    "a_level_medical": "A Level: Biology, Chemistry, Physics",
+    "a_level_engineering": "A Level: Mathematics, Physics, Chemistry",
+    "a_level_computing": "A Level: Physics, Computer Science, Mathematics",
+    "a_level_humanities": "A Level: any 3 academic subjects"
   },
   "listen": {
     "start": "Read aloud",
@@ -541,5 +689,13 @@
     "backHome": "Back to home",
     "blank": "This diary page is still blank",
     "blankBody": "Finish this week, and Hudhud will fill it in."
+  },
+  "career": {
+    "title": "Job",
+    "notFound": "We could not find this job.",
+    "typesLabel": "Suits people who enjoy {{types}}.",
+    "routeTitle": "How to get there in Pakistan",
+    "routeBody": "These paths lead here. Open one to see what it needs first and its entry tests.",
+    "license": "Licence: {{url}}"
   }
 }

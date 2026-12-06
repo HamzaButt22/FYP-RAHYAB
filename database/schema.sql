@@ -66,6 +66,7 @@ CREATE TABLE student (
                                                       -- optional, subject -> 0..100 (keys and range checked in the API)
   created_at      timestamptz NOT NULL DEFAULT now(),
   last_active_at  timestamptz NOT NULL DEFAULT now(),
+  class_checked_at timestamptz,                       -- last class check-in (FR-101); null: never, the join date counts
   -- Taken off the class list by an admin or teacher (admin.py student-remove); restorable (student-restore).
   archived_at     timestamptz,
   archived_reason text CHECK (archived_reason IN ('left', 'stranger', 'misuse', 'other')),
@@ -591,6 +592,7 @@ GRANT SELECT, INSERT ON consent, raw_event, quarantine, trait_estimate, recommen
 GRANT INSERT ON email_outbox TO api_rw;                -- the API queues staff emails; only the jobs worker reads them
 GRANT UPDATE (withdrawn_at) ON consent TO api_rw;     -- withdrawal is the only change to a consent row
 GRANT INSERT ON research_demographics TO api_rw;       -- write-only for the API
+GRANT SELECT, INSERT, UPDATE ON panel_label TO api_rw;  -- the counsellor panel's labels (FR-79)
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO api_rw, jobs;
 
 -- guardian_rw: the guardian table only.

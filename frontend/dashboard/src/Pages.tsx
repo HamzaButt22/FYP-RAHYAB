@@ -10,6 +10,7 @@ import {
   ApiError,
   dash,
   daysSince,
+  PANEL_ROLES,
   percent,
   routeHash,
   type ClassSummary,
@@ -22,7 +23,7 @@ import { Status, useLoad } from './load';
 import { useSession } from './session';
 
 // ----------------------------------------------------------------------------------------- shell
-export function Shell({ active, children }: { active: 'classes' | 'school'; children: ReactNode }) {
+export function Shell({ active, children }: { active: 'classes' | 'school' | 'panel' | 'research'; children: ReactNode }) {
   const { t } = useI18n();
   const { me, signOut } = useSession();
   return (
@@ -32,13 +33,28 @@ export function Shell({ active, children }: { active: 'classes' | 'school'; chil
           <img src={logo} alt="" aria-hidden="true" width={26} height={26} />
           <span className="brand-word">rahyaab</span>
         </div>
-        <a
-          className={active === 'classes' ? 'nav on' : 'nav'}
-          href={routeHash({ page: 'classes' })}
-          aria-current={active === 'classes' ? 'page' : undefined}
-        >
-          {t('nav.classes')}
-        </a>
+        {me.role === 'researcher' ? (
+          <a className="nav on" href={routeHash({ page: 'research' })} aria-current="page">
+            {t('nav.research')}
+          </a>
+        ) : (
+          <a
+            className={active === 'classes' ? 'nav on' : 'nav'}
+            href={routeHash({ page: 'classes' })}
+            aria-current={active === 'classes' ? 'page' : undefined}
+          >
+            {t('nav.classes')}
+          </a>
+        )}
+        {PANEL_ROLES.includes(me.role) ? (
+          <a
+            className={active === 'panel' ? 'nav on' : 'nav'}
+            href={routeHash({ page: 'panel' })}
+            aria-current={active === 'panel' ? 'page' : undefined}
+          >
+            {t('nav.panel')}
+          </a>
+        ) : null}
         {me.role === 'school_admin' ? (
           <a
             className={active === 'school' ? 'nav on' : 'nav'}
@@ -95,6 +111,55 @@ function ClassCard({ cls }: { cls: ClassSummary }) {
       <span>{t('dash.startedPct', { pct: percent(cls.started, cls.enrolled) })}</span>
       {cls.open_flags > 0 ? <span className="chip warn">{t('dash.toCheck', { n: cls.open_flags })}</span> : null}
     </a>
+  );
+}
+
+/** FR-12, S-29: a one-time code the student types on a new phone (or after a forgotten PIN). Shown once. */
+function RelinkCode({ studentId, nickname }: { studentId: string; nickname: string }) {
+  const { t } = useI18n();
+  const { me, signedOut } = useSession();
+  const [code, setCode] = useState<{ relink_code: string; expires_at: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function make() {
+    setBusy(true);
+    setFailed(false);
+    try {
+      setCode(await dash.relinkCode(studentId, me.csrf_token));
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) signedOut();
+      else setFailed(true);
+    }
+    setBusy(false);
+  }
+
+  if (code) {
+    return (
+      <div className="card notice printed no-print" role="status">
+        <p>
+          <b>{t('student.relink.title', { name: nickname })}</b>
+        </p>
+        <code className="password" aria-label={code.relink_code.split('').join(' ')}>
+          {code.relink_code}
+        </code>
+        <p className="muted small">
+          {t('student.relink.help', { time: new Date(code.expires_at).toLocaleString('en-GB') })}
+        </p>
+        <button type="button" className="btn secondary" onClick={() => setCode(null)}>
+          {t('student.relink.hide')}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="no-print">
+      <button type="button" className="btn secondary" disabled={busy} onClick={() => void make()}>
+        {t('student.relink.make')}
+      </button>
+      <p className="muted small">{t('student.relink.why')}</p>
+      {failed ? <p role="alert">{t('dash.error')}</p> : null}
+    </div>
   );
 }
 
@@ -347,6 +412,7 @@ export function StudentPage({ studentId, classId }: { studentId: string; classId
           </button>
         </div>
       </header>
+      <RelinkCode studentId={studentId} nickname={row.nickname} />
 
       <section className="card section">
         <h2 className="h2">

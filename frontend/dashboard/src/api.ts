@@ -212,6 +212,12 @@ export const dash = {
     return rows;
   },
   summary: (studentId: string) => api<StudentSummary>(`/dash/students/${encodeURIComponent(studentId)}/summary`),
+  /** FR-12: a one-time code (24 hours) for the student to move to a new phone; shown once. */
+  relinkCode: (studentId: string, csrf: string) =>
+    api<{ relink_code: string; expires_at: string }>(`/dash/students/${encodeURIComponent(studentId)}/relink-code`, {
+      method: 'POST',
+      csrf,
+    }),
   flags: () => api<Flag[]>('/dash/flags'),
   resolveFlag: (flagId: string, csrf: string) =>
     api<{ id: string }>(`/dash/flags/${encodeURIComponent(flagId)}`, { method: 'PATCH', body: { resolved: true }, csrf }),
@@ -228,12 +234,35 @@ export const dash = {
   exportUrl: (classId: string) => `${API_URL}/v1/dash/classes/${encodeURIComponent(classId)}/export.csv`,
 };
 
+/** A blinded vignette for the counsellor panel (FR-79): no name, no gender. */
+export interface Vignette {
+  id: string;
+  grade: number;
+  board: string;
+  current_group: string | null;
+  riasec: Record<string, number>;
+  abilities: Record<string, 'developing' | 'solid' | 'strong'>;
+  options: { id: string; name: string }[];
+  ranked_streams: string[] | null;
+  synthetic: boolean;
+}
+
+export const research = {
+  vignettes: () => api<Vignette[]>('/research/vignettes'),
+  label: (vignetteId: string, ranked: string[], csrf: string) =>
+    api<{ vignette_id: string }>('/research/labels', { method: 'POST', body: { vignette_id: vignetteId, ranked_streams: ranked }, csrf }),
+  /** A plain link: the browser sends the session cookie and saves the ZIP (FR-85). */
+  exportUrl: () => `${API_URL}/v1/research/export`,
+};
+
 // ------------------------------------------------------------------------------------------- routes
 export type Route =
   | { page: 'classes' }
   | { page: 'class'; id: string }
   | { page: 'forms'; id: string }
   | { page: 'school' }
+  | { page: 'panel' }
+  | { page: 'research' }
   | { page: 'student'; id: string; classId: string | null };
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
@@ -243,6 +272,8 @@ export function parseRoute(hash: string): Route {
   const cls = new RegExp(`^#/class/(${UUID})$`).exec(hash);
   if (cls) return { page: 'class', id: cls[1] };
   if (hash === '#/school') return { page: 'school' };
+  if (hash === '#/panel') return { page: 'panel' };
+  if (hash === '#/research') return { page: 'research' };
   const forms = new RegExp(`^#/class/(${UUID})/forms$`).exec(hash);
   if (forms) return { page: 'forms', id: forms[1] };
   const student = new RegExp(`^#/student/(${UUID})(?:[?]class=(${UUID}))?$`).exec(hash);
@@ -254,8 +285,27 @@ export function routeHash(route: Route): string {
   if (route.page === 'class') return `#/class/${route.id}`;
   if (route.page === 'forms') return `#/class/${route.id}/forms`;
   if (route.page === 'school') return '#/school';
+  if (route.page === 'panel') return '#/panel';
+  if (route.page === 'research') return '#/research';
   if (route.page === 'student') return `#/student/${route.id}${route.classId ? `?class=${route.classId}` : ''}`;
   return '#/classes';
+}
+
+/** Researchers see only the research page (the API refuses them student pages); the panel page is for
+ * counsellors and teachers, and nobody else sees the research page. */
+export function homeFor(role: string, route: Route): Route {
+  if (role === 'researcher') return { page: 'research' };
+  if (route.page === 'research') return { page: 'classes' };
+  if (route.page === 'panel' && !PANEL_ROLES.includes(role)) return { page: 'classes' };
+  return route;
+}
+
+export const PANEL_ROLES: readonly string[] = ['counsellor', 'teacher'];
+
+/** Why a panel ranking can't be saved yet: a rank left empty, or the same path twice. */
+export function rankProblem(ranked: readonly string[]): 'missing' | 'repeated' | null {
+  if (ranked.some((r) => !r)) return 'missing';
+  return new Set(ranked).size === ranked.length ? null : 'repeated';
 }
 
 /** Whole days since an ISO date, never negative. */

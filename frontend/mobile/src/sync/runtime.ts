@@ -13,7 +13,7 @@ import type { EventSink } from '../game/run';
 import { getAccessToken, type ConsentState } from '../state/session';
 import { KEEP_UNCONSENTED_MS, type OutboxStore } from './outbox';
 import { uuidv7 } from '../game/run';
-import { openLocal, type SqliteKv } from './sqliteOutbox';
+import { openLocal, type SqliteKv, type SqliteOutbox } from './sqliteOutbox';
 import { Syncer, type BatchResult, type SendResult, type SyncOutcome } from './sync';
 
 const EVERY_MS = 15 * 60_000;
@@ -29,7 +29,7 @@ function getLocal(): ReturnType<typeof openLocal> {
   return local;
 }
 
-export async function getOutbox(): Promise<OutboxStore> {
+export async function getOutbox(): Promise<SqliteOutbox> {
   return (await getLocal()).outbox;
 }
 
@@ -75,11 +75,12 @@ export async function syncNow(): Promise<SyncOutcome> {
   return (await getSyncer()).syncNow();
 }
 
-/** Runs the sync while a student is signed in. Put once in the root layout. */
-export function useBackgroundSync(consentState: ConsentState | null): void {
+/** Runs the sync for the profile playing now (FR-07: only its events are sent). Put once in the root layout. */
+export function useBackgroundSync(studentId: string | null, consentState: ConsentState | null): void {
   useEffect(() => {
-    if (consentState === null) return; // nobody signed in
+    if (studentId === null || consentState === null) return; // nobody playing
     let cancelled = false;
+    void getOutbox().then((store) => store.setOwner(studentId));
     const run = async () => {
       if (cancelled) return;
       try {
@@ -103,5 +104,5 @@ export function useBackgroundSync(consentState: ConsentState | null): void {
       clearInterval(timer);
       listener.remove();
     };
-  }, [consentState]);
+  }, [studentId, consentState]);
 }

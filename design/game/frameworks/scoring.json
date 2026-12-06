@@ -1,6 +1,6 @@
 {
-  "version": "1.3.0",
-  "updated": "2026-12-03",
+  "version": "1.4.0",
+  "updated": "2026-12-06",
   "framework": "Scoring settings for models M1-M3 (GDD section 12)",
   "m1_interests": {
     "model": "One joint model: Thurstonian IRT for forced choices and the planner ranking block + graded response model for reaction taps (3 categories), all loading on the same six traits",
@@ -34,7 +34,7 @@
       },
       "renormalise_when_marks_missing": true,
       "marks_subjects": {
-        "_note": "Which entered marks (S-05, FR-08) count for each class 9-10 path's marks_support. Provisional choice of the team (2026-12-03), to be reviewed by the counsellor panel; the marks never close a door on their own.",
+        "_note": "Which entered marks (S-05, FR-08) count for each path's marks_support, in every class (class 8 and 11-12 added 2026-12-06). Provisional choice of the team (2026-12-03), to be reviewed by the counsellor panel; the marks never close a door on their own.",
         "pre_medical": ["biology", "chemistry", "physics"],
         "pre_engineering": ["math", "physics", "chemistry"],
         "ics": ["math", "computer", "physics"],
@@ -44,7 +44,39 @@
         "dae": ["math", "physics"],
         "tech_vocational": ["math"],
         "a_level": ["overall"],
-        "nursing_diploma_early": ["biology", "chemistry"]
+        "nursing_diploma_early": ["biology", "chemistry"],
+        "matric_science_bio": ["math", "biology"],
+        "matric_science_cs": ["math", "computer"],
+        "matric_humanities": ["english", "urdu"],
+        "matric_technical": ["math"],
+        "matric_tech_health": ["math", "biology"],
+        "matric_tech_agriculture": ["math", "biology"],
+        "matric_tech_fashion": ["math", "computer"],
+        "matric_tech_computer": ["math", "computer"],
+        "matric_tech_trade": ["math"],
+        "medicine": ["biology", "chemistry", "physics"],
+        "engineering": ["math", "physics", "chemistry"],
+        "computer_science": ["math", "computer"],
+        "business": ["math", "english"],
+        "natural_sciences": ["math", "physics", "chemistry", "biology"],
+        "arts_design": ["overall"],
+        "social_sciences": ["english", "urdu"],
+        "law": ["english", "urdu"],
+        "education": ["overall", "english"],
+        "media": ["english", "urdu"],
+        "engineering_technology": ["math", "physics"],
+        "nursing_allied": ["biology", "chemistry"],
+        "pharmacy": ["chemistry", "biology"],
+        "agriculture_veterinary": ["biology", "chemistry"],
+        "accounting_professional": ["math", "english"],
+        "armed_forces": ["overall"],
+        "hospitality_tourism": ["english"],
+        "it_skills": ["computer", "math"],
+        "fine_arts_fashion": ["overall"],
+        "a_level_medical": ["biology", "chemistry", "physics"],
+        "a_level_engineering": ["math", "physics", "chemistry"],
+        "a_level_computing": ["math", "computer", "physics"],
+        "a_level_humanities": ["overall"]
       },
       "definitions": {
         "student_riasec_shifted": "theta_plus_k = Phi(theta_k), the standard normal CDF of each interest score, so every value is in (0, 1) and order is kept",
@@ -61,18 +93,9 @@
         "status": "provisional starting value, not yet calibrated: the V1 simulation and the pilot set it (SCIENTIFIC_BASIS.md). It only decides whether interests count at all; whether a result is ranked before the extra week is decided by confidence.interim_rules.rank"
       }
     },
-    "candidates": [
-      "counsellor_rules_ahp",
-      "congruence",
-      "lightgbm_lambdarank_shap"
-    ],
+    "candidates": ["counsellor_rules_ahp", "congruence", "lightgbm_lambdarank_shap"],
     "promotion_rule": "learned ranker replaces congruence only if NDCG@3 improves by >= .05 with CI excluding 0 and fairness checks pass",
-    "excluded_features": [
-      "gender",
-      "district",
-      "school_type",
-      "device"
-    ],
+    "excluded_features": ["gender", "district", "school_type", "device"],
     "tie_break": "Work values are not part of the fit score. If two paths' fit differs by less than 0.02, they are ordered by value match (share of the path's top O*NET work values that are among the student's top 2); otherwise by interest fit. A tie-break never moves a path by more than one place.",
     "fit_bands": {
       "strong": 0.7,
@@ -122,11 +145,7 @@
     "dif_flag": "logistic-regression DIF, delta R^2 >= .035",
     "primary_metric": "difference in STEM top-1 rate between gender groups at matched interest and ability scores (logistic regression), with a 95% CI"
   },
-  "never": [
-    "reaction time as a score",
-    "Big Five in scoring",
-    "LLM ranking"
-  ],
+  "never": ["reaction time as a score", "Big Five in scoring", "LLM ranking"],
   "quality": {
     "too_fast_choice_ms": 300,
     "same_side_share": 0.9,

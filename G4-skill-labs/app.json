@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "Rahyaab Skill Labs",
+    "slug": "g4-skill-labs",
+    "scheme": "rahyaab-labs",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#F6EFE3",
+    "web": {
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

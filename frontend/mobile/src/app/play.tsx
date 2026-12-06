@@ -3,7 +3,9 @@
 // and the next step starts; after a week's last step the week is recorded (week_complete) and the Sunday
 // diary (S-09) opens. Scored choices are also written to the student's journal on this phone, for the diary
 // and the letter. "Take a break" leaves at any time and keeps the place; "?" re-opens the help (FR-16).
-// There is no timer and no right or wrong anywhere (FR-17).
+// There is no timer and no right or wrong anywhere (FR-17). Before the first game with puzzles in a sitting,
+// a 20-second tapping warm-up records the phone's input baseline (FR-21); it is never scored. Before a scored
+// week's last game, that week's value moment asks its dilemmas (FR-92), until each has an answer.
 
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -15,14 +17,20 @@ import { Button } from '@/components/Button';
 import { Header } from '@/components/Header';
 import { Screen } from '@/components/Screen';
 import { journalingSink } from '@/diary/store';
+import { needsCalibration } from '@/game/calibration';
 import { CONTENT_VERSION } from '@/game/content';
 import type { GameModule, GameResult, JsonObject } from '@/game/contract';
 import { GameScreen } from '@/game/GameScreen';
 import { scopeFor } from '@/game/localStore';
 import { ACTIVE_PLAN, loadProgress, moduleStore, saveProgress } from '@/game/progress';
+import { puzzleSink } from '@/results/local';
+import { calibrationBlock } from '@/game/modules/calibrationBlock';
+import { valueMoment } from '@/game/modules/valueMoment';
 import { findModule } from '@/game/registry';
 import { createRun, type Run } from '@/game/run';
+import { loadValuePicks, pendingDilemmas, valueSink, type WorkValuesData } from '@/game/values';
 import { advance, currentStep, type Progress, type Week } from '@/game/weekLoop';
+import workValues from '@/game/work_values.json';
 import { useSettings } from '@/settings/SettingsProvider';
 import { useAppState } from '@/state/AppState';
 import { getKv, getOutbox, outboxSink, SESSION_ID, syncNow } from '@/sync/runtime';
@@ -41,13 +49,26 @@ type Shown =
   | { kind: 'playing'; playing: Playing }
   | { kind: 'problem' };
 
+const WORK_VALUES = workValues as unknown as WorkValuesData;
+
+/** The warm-up ran in this sitting (one app launch, like SESSION_ID). */
+let warmedUp = false;
+
 const goHome = () => (router.canGoBack() ? router.back() : router.replace('/home'));
 
 export default function PlayScreen() {
   const { t } = useTranslation();
   const { session } = useAppState();
   const studentId = session?.studentId ?? '';
-  const { effective } = useSettings();
+  const { settings, effective } = useSettings();
+  // FR-97: what the student set under You, for the games (contract 2.2.0).
+  const shared = {
+    reducedMotion: effective.reduceMotion,
+    haptics: effective.haptics,
+    sound: effective.sound,
+    textScale: settings.textScale,
+    highContrast: settings.highContrast,
+  };
   const reducedMotion = useRef(false); // read when a step starts, without restarting play
   useEffect(() => {
     reducedMotion.current = effective.reduceMotion;
@@ -76,25 +97,37 @@ export default function PlayScreen() {
         if (!cancelled) setView({ kind: 'problem' }); // the plan names a module this build does not have
         return;
       }
+      // FR-21: the warm-up first, as its own run; FR-92: then the week's value moment before its last game;
+      // then this same step starts.
+      const warmUp = needsCalibration(module, warmedUp);
+      const dilemmas =
+        here.isLast && !here.week.practice ? pendingDilemmas(WORK_VALUES, here.week.week, loadValuePicks(kv, studentId)) : [];
+      const before = warmUp ? calibrationBlock : dilemmas.length ? valueMoment : null;
       const run = createRun({
-        module,
+        module: before ?? module,
         context: {
           week: here.week.week,
           practice: here.week.practice,
           a11yMode: false,
           reducedMotion: reducedMotion.current,
-          params: here.step.params,
+          params: before === valueMoment ? { dilemmas: dilemmas as unknown as JsonObject[] } : here.step.params,
           scope: scopeFor(studentId),
         },
         sessionId: SESSION_ID,
         contentVersion: CONTENT_VERSION,
-        sink: journalingSink(outboxSink(outbox), kv, studentId), // the diary and the letter read the choices
+        // the diary and the letter read the choices; the offline result reads them and the puzzles (FR-49)
+        sink: valueSink(journalingSink(puzzleSink(outboxSink(outbox), kv, studentId), kv, studentId), kv, studentId),
         store: moduleStore(kv, studentId),
-        saveKey: here.step.id,
+        saveKey: before ? before.id : here.step.id,
         strict: __DEV__,
         monotonic: () => performance.now(),
         wallClock: () => Date.now(),
         onFinish: (result: GameResult, ended: Run) => {
+          if (before && result.completed) {
+            if (warmUp) warmedUp = true;
+            if (!cancelled) void startNext();
+            return;
+          }
           if (!result.completed) {
             // Left or crashed: the place stays at this step. A full-screen game that the student left on
             // purpose (its own pause menu) asks to go home; a crash keeps its calm message on screen.
@@ -113,7 +146,8 @@ export default function PlayScreen() {
           else void startNext();
         },
       });
-      if (!cancelled) setView({ kind: 'playing', playing: { run, module, week: here.week, params: here.step.params, step: progress.stepIndex + 1 } });
+      const shown = before ?? module;
+      if (!cancelled) setView({ kind: 'playing', playing: { run, module: shown, week: here.week, params: here.step.params, step: progress.stepIndex + 1 } });
     };
 
     void startNext().catch(() => !cancelled && setView({ kind: 'problem' }));
@@ -143,7 +177,7 @@ export default function PlayScreen() {
             week: view.playing.week.week,
             practice: view.playing.week.practice,
             a11yMode: false,
-            reducedMotion: effective.reduceMotion,
+            ...shared,
             params: view.playing.params,
             scope,
           }}
@@ -176,7 +210,7 @@ export default function PlayScreen() {
               week: view.playing.week.week,
               practice: view.playing.week.practice,
               a11yMode: false,
-              reducedMotion: effective.reduceMotion,
+              ...shared,
               params: view.playing.params,
               scope,
             }}

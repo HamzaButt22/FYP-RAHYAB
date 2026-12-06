@@ -11,6 +11,7 @@ import { MelaGame, type MelaHost } from '../mela/MelaGame.tsx';
 import type { SessionEvent } from '../mela/logic/session.ts';
 import { melaToGameEvents } from '../melaBridge.ts';
 import { gamePrefix, stringStore } from '../localStore.ts';
+import { melaSettings } from '../appSettings.ts';
 import { CONTRACT_VERSION, type GameModule, type GameModuleProps } from '../contract.ts';
 import { WithLocalKv } from './localKvGate.tsx';
 
@@ -51,6 +52,7 @@ function MelaModule({ context, host }: GameModuleProps) {
             onEvent,
             onStepComplete: () => finish(true),
             onExit: () => finish(false),
+            appSettings: melaSettings(context),
           }}
         />
       )}

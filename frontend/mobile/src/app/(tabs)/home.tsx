@@ -88,7 +88,15 @@ export default function HomeScreen() {
         </View>
       ) : null}
 
-      {needsGroup(profile) ? (
+      {profile?.check_in_due ? (
+        <View style={[styles.box, card]}>
+          <AppText variant="title" accessibilityRole="header">
+            {t('home.checkInTitle')}
+          </AppText>
+          <AppText color="muted">{t('home.checkInBody')}</AppText>
+          <Button kind="text" label={t('home.checkInAction')} onPress={() => router.push('/profile')} />
+        </View>
+      ) : needsGroup(profile) ? (
         <View style={[styles.box, card]}>
           <AppText variant="title" accessibilityRole="header">
             {t('profile.promptTitle')}

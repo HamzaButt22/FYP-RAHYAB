@@ -83,7 +83,7 @@ test('TC-A11Y-08 axe-core finds no serious problems on sign-in, classes, roster 
   ] as const) {
     await page.goto(`${DASHBOARD}/${hash}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
-    await page.getByRole('table').first().waitFor().catch(() => undefined);
+    await page.locator('table, .class-card').first().waitFor(); // the classes page is cards, the others tables
     problems[name] = await seriousA11yProblems(page);
   }
 
@@ -97,4 +97,31 @@ test('TC-A11Y-08 axe-core finds no serious problems on sign-in, classes, roster 
   await fresh.close();
 
   expect(problems).toEqual({ classes: [], roster: [], forms: [], 'sign-in': [] });
+});
+
+test('TC-RES-01 a teacher ranks blinded profiles on the panel page (FR-79, D-08)', async () => {
+  await page.getByRole('link', { name: 'Panel labelling' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Panel labelling');
+  await expect(page.getByText('These are practice profiles')).toBeVisible(); // the synthetic set says so
+  await expect(page.getByText('Profile 1 of 150')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Profile (no name, no gender)' })).toBeVisible();
+
+  const places = [page.getByLabel('1st choice'), page.getByLabel('2nd choice'), page.getByLabel('3rd choice')];
+  const options = (await places[0].locator('option').allInnerTexts()).slice(1); // after "Choose a path"
+  await places[0].selectOption({ label: options[0] });
+  await places[1].selectOption({ label: options[0] });
+  await places[2].selectOption({ label: options[1] });
+  await page.getByRole('button', { name: 'Save and next' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Choose three different paths.');
+
+  await places[1].selectOption({ label: options[2] });
+  await page.getByRole('button', { name: 'Save and next' }).click();
+  await expect(page.getByText('Profile 2 of 150')).toBeVisible();
+  expect(await seriousA11yProblems(page)).toEqual([]);
+
+  await page.getByRole('button', { name: 'Previous' }).click(); // the saved ranking comes back
+  await expect(places[1]).toHaveValue(/.+/);
+  await expect(page.getByText('Saved. Saving again replaces your ranking.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Profile 2 of 150')).toBeVisible(); // opens at the first profile not ranked
 });

@@ -1,6 +1,8 @@
 """Top-3 recommendation (M3, FR-46, FR-51, FR-53, FR-56): rank, band, explain, add Plan B and doors.
 
-Pipeline for one student (class 9-10 for now; other class modes come in FYP-2):
+Pipeline for one student. Each class ranks its own decision (FR-50): class 8 a Matric group (mode `matric`),
+class 9-10 an Intermediate stream (`inter`), class 11-12 a university field, professional or technical route
+(`university`); the paths are streams.json by_class. The current-group fit check (FR-99) comes separately.
 1. Interest scores from the forced choices (interests.py, provisional) and ability scores when measured
    (abilities.py, provisional: the caller scores the puzzles and passes theta per family; None = unmeasured).
 2. Evidence check (FR-51, FR-52): fewer than WEEKS_FOR_RESULTS completed weeks -> InsufficientEvidence
@@ -30,12 +32,14 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from rahyaab_scoring import abilities, congruence, interests, rules
+from rahyaab_scoring import abilities, congruence, fitcheck, interests, rules
 from rahyaab_scoring.congruence import RIASEC
 
 M3_ID = "m3-congruence-2026.11.1"  # .1: evidence and confidence rules corrected (migration 0010)
-SUPPORTED_GRADES = {9: "9-10", 10: "9-10"}
-MODE_FOR = {"9-10": "matric"}
+SUPPORTED_GRADES = {8: "8", 9: "9-10", 10: "9-10", 11: "11-12", 12: "11-12"}
+# The API's ClassMode (FR-50). Results are append-only (ADR-0005), so results saved before 6 Dec 2026 keep
+# the old label: `matric` on those is class 9-10 (class 8 had no recommender then).
+MODE_FOR = {"8": "matric", "9-10": "inter", "11-12": "university"}
 # Provisional cut-offs from the persona simulation of 18 Nov 2026 (scoring.json confidence.interim_rules):
 # random tapping passes the ranking check about 11% of the time and is "medium" about 1% of the time;
 # consistent players pass about 99%. Re-checked in V1 and set on the pilot.
@@ -59,7 +63,7 @@ class InsufficientEvidence(Exception):
 
 
 class NotSupported(Exception):
-    """A class mode the recommender does not cover yet."""
+    """A class outside 8-12 (the join rules keep them out, FR-04)."""
 
 
 @dataclass(frozen=True)
@@ -69,6 +73,7 @@ class Context:
     current_group: str | None = None
     weeks_played: int = 0
     marks: Mapping[str, float] | None = None
+    situation: str | None = None  # "My situation" (FR-104), a choice from streams.json situations
 
 
 @dataclass(frozen=True)
@@ -190,6 +195,35 @@ def _strong(theta_ability: Mapping[str, float | None], families: Sequence[str]) 
     return [f for f in families if (v := theta_ability.get(f)) is not None and v >= 0]
 
 
+def _current(
+    context: Context,
+    streams: Mapping[str, Any],
+    theta: Mapping[str, float],
+    theta_ability: Mapping[str, float | None],
+    subjects: Any,
+    min_diff: float,
+) -> congruence.Fit | None:
+    """The fit of the student's current Matric group or Intermediate stream, on its own profile (FR-99)."""
+    level = fitcheck.CURRENT_LEVEL.get(context.grade)
+    path = (
+        next((p for p in streams["by_class"][level]["paths"] if p["id"] == context.current_group), None)
+        if level
+        else None
+    )
+    if path is None:
+        return None
+    return congruence.path_fit(
+        path["id"],
+        theta,
+        path["riasec"],
+        theta_ability,
+        path.get("abilities", []),
+        context.marks,
+        subjects(path),
+        min_diff,
+    )
+
+
 def input_hash(payload: Mapping[str, Any]) -> str:
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
@@ -205,7 +239,15 @@ def recommend(
     group = SUPPORTED_GRADES.get(context.grade)
     if group is None:
         raise NotSupported(f"class {context.grade} is not supported yet")
-    paths = streams["by_class"][group]["paths"]
+    # An O Level student (class 8-10) chooses A Level subjects next, not a Matric group or an FSc stream.
+    o_level = group != "11-12" and (context.situation == "o_a_level" or context.current_group == "o_level")
+    if o_level:
+        group = "9-10"
+    paths = [
+        p
+        for p in streams["by_class"][group]["paths"]
+        if rules.offered_on(p, context.board) and rules.for_o_level_student(p, o_level)
+    ]
     theta_ability = dict(theta_ability or {})
     scores = interests.score(choices)
     provisional = True  # interests.MODEL_ID is the interim scorer
@@ -278,6 +320,22 @@ def recommend(
             }
         )
 
+    current_fit = (
+        None
+        if o_level
+        else fitcheck.check(
+            context.grade,
+            context.current_group,
+            context.board,
+            ordered,
+            _current(context, streams, scores.theta, theta_ability, subjects, min_diff),
+            confidence,
+            thin_evidence,
+            streams,
+            scoring,
+        )
+    )
+
     versions = {"irt": interests.MODEL_ID, "m3": M3_ID, "rules": f"streams-{streams['version']}"}
     measured = {k: round(v, 4) for k, v in sorted(theta_ability.items()) if v is not None}
     if measured:
@@ -295,6 +353,10 @@ def recommend(
         "weeks_played": context.weeks_played,
         "ability": measured,
     }
+    if current_fit is not None:
+        features["current_fit"] = current_fit  # FR-99, S-10c
+    if context.situation:
+        features["situation"] = context.situation  # FR-104: the note Results shows with this result
     hash_input = {
         "choices": sorted((interests.canonical_pair(c.pair) or c.pair, c.picked) for c in choices),
         "context": {
@@ -303,6 +365,8 @@ def recommend(
             "group": context.current_group,
             "weeks": context.weeks_played,
             "marks": dict(context.marks or {}),
+            # only when set, so results saved before FR-104 keep their hash
+            **({"situation": context.situation} if context.situation else {}),
         },
         "ability": {k: v for k, v in sorted(theta_ability.items())},
         "versions": versions,
@@ -310,7 +374,7 @@ def recommend(
     }
     applied = sorted({g for pr in door_rules.values() for g in pr.rules_applied})
     return Result(
-        mode=MODE_FOR[group],
+        mode="alevel" if o_level else MODE_FOR[group],
         ranked=cards,
         confidence=confidence,
         provisional=provisional,

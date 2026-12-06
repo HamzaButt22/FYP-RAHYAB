@@ -161,6 +161,6 @@ This file is not in the repository, so cloud (EAS) and Linux builds keep their d
 |---|---|---|
 | Filled university templates (`docs/university/*.docx`) | They contain phone numbers | From the team's private drive |
 | Research paper PDFs | Copyright | The citations and notes are in `docs/research/`; download the papers from the publishers |
-| O*NET 31.0 CSV files | Large, and only needed to re-derive path profiles | onetcenter.org (CC BY 4.0); `tools/onet_profiles.py` explains which files |
+| O*NET 31.0 CSV files | Large, and only needed to re-derive path profiles or the career pages | onetcenter.org (CC BY 4.0); `tools/onet_profiles.py` explains which files; `tools/careers.py` uses the same two |
 | `.env` files and keys | Secrets | `python tools/dev.py up` creates local ones; production secrets live in GitHub environments |
 | AI-assistant settings files | Personal | Each developer's own |

@@ -17,33 +17,51 @@ import {
 
 const FILE = 'outbox.db';
 const KEY_NAME = 'outbox.key';
-const SCHEMA_VERSION = 2; // 2: the kv table (week progress and modules' saved state, FR-15)
+// 2: the kv table (week progress and modules' saved state, FR-15); 3: outbox.student_id (shared phones, FR-07)
+const SCHEMA_VERSION = 3;
 
 type Row = { payload: string };
 
 export class SqliteOutbox implements OutboxStore {
   private readonly db: SQLiteDatabase;
+  /** The profile playing now (FR-07). Events are written for it and only its events are sent, with its own
+   * token: on a shared phone one student's answers never go up under another's sign-in. */
+  private owner: string | null = null;
 
   constructor(db: SQLiteDatabase) {
     this.db = db;
   }
 
+  /** Who is playing now (null: nobody, so nothing is sent). Events queued before shared phones (no owner)
+   * belong to the one student who was signed in then, the first owner set. */
+  setOwner(studentId: string | null): void {
+    this.owner = studentId;
+    if (studentId) this.db.runSync('UPDATE outbox SET student_id = ? WHERE student_id IS NULL', studentId);
+  }
+
+  /** Signing out (FR-07): this profile's events go, sent or not. */
+  deleteFor(studentId: string): void {
+    this.db.runSync('DELETE FROM outbox WHERE student_id = ?', studentId);
+  }
+
   add(event: Envelope, now: number): void {
     this.db.runSync(
-      'INSERT OR IGNORE INTO outbox (event_id, run_id, seq, payload, state, queued_at) VALUES (?, ?, ?, ?, ?, ?)',
+      'INSERT OR IGNORE INTO outbox (event_id, run_id, seq, payload, state, queued_at, student_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
       event.event_id,
       event.run_id,
       event.seq,
       JSON.stringify(event),
       'queued',
-      now
+      now,
+      this.owner
     );
   }
 
   queued(limit: number): Envelope[] {
     return this.db
       .getAllSync<Row>(
-        "SELECT payload FROM outbox WHERE state = 'queued' ORDER BY queued_at, seq LIMIT ?",
+        "SELECT payload FROM outbox WHERE state = 'queued' AND student_id = ? ORDER BY queued_at, seq LIMIT ?",
+        this.owner,
         limit
       )
       .map((r) => JSON.parse(r.payload) as Envelope);
@@ -85,14 +103,20 @@ export class SqliteOutbox implements OutboxStore {
     });
   }
 
-  dropQueuedBefore(before: number): number {
-    return this.db.runSync("DELETE FROM outbox WHERE state = 'queued' AND queued_at < ?", before).changes;
+  /** `studentId`: another profile on the phone whose family has not agreed yet (FR-05); default who plays now. */
+  dropQueuedBefore(before: number, studentId: string | null = this.owner): number {
+    return this.db.runSync(
+      "DELETE FROM outbox WHERE state = 'queued' AND queued_at < ? AND student_id = ?",
+      before,
+      studentId
+    ).changes;
   }
 
   counts(): Record<OutboxState, number> {
     const out: Record<OutboxState, number> = { queued: 0, acked: 0, rejected: 0, expired: 0 };
     for (const r of this.db.getAllSync<{ state: OutboxState; n: number }>(
-      'SELECT state, count(*) AS n FROM outbox GROUP BY state'
+      'SELECT state, count(*) AS n FROM outbox WHERE student_id = ? GROUP BY state',
+      this.owner
     )) {
       out[r.state] = r.n;
     }
@@ -212,6 +236,9 @@ export async function openLocal(): Promise<{ outbox: SqliteOutbox; kv: SqliteKv 
   }
   if (version < 2) {
     db.execSync('CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);');
+  }
+  if (version < 3) {
+    db.execSync('ALTER TABLE outbox ADD COLUMN student_id TEXT;');
   }
   db.execSync(`PRAGMA user_version = ${SCHEMA_VERSION};`);
   return { outbox: new SqliteOutbox(db), kv: new SqliteKv(db) };

@@ -1,0 +1,2859 @@
+{
+ "version": "0.1.0-synthetic",
+ "status": "synthetic: a pipeline test, not evidence (tools/vignettes.py); replaced by the research set built from the 145k RIASEC dataset and consented pilot profiles before the panel starts",
+ "synthetic": true,
+ "items": [
+  {
+   "id": "v001",
+   "grade": 9,
+   "board": "KPK",
+   "current_group": "matric_science_bio",
+   "riasec": {
+    "R": 15,
+    "I": 20,
+    "A": 70,
+    "S": 51,
+    "E": 86,
+    "C": 14
+   },
+   "abilities": {
+    "spatial": "strong",
+    "logic": "solid"
+   }
+  },
+  {
+   "id": "v002",
+   "grade": 9,
+   "board": "KPK",
+   "current_group": "matric_technical",
+   "riasec": {
+    "R": 44,
+    "I": 57,
+    "A": 60,
+    "S": 79,
+    "E": 11,
+    "C": 21
+   },
+   "abilities": {
+    "verbal": "strong",
+    "numerical": "strong"
+   }
+  },
+  {
+   "id": "v003",
+   "grade": 11,
+   "board": "AJK",
+   "current_group": "general_science",
+   "riasec": {
+    "R": 84,
+    "I": 11,
+    "A": 45,
+    "S": 12,
+    "E": 20,
+    "C": 66
+   },
+   "abilities": {
+    "verbal": "solid",
+    "numerical": "solid"
+   }
+  },
+  {
+   "id": "v004",
+   "grade": 9,
+   "board": "FBISE",
+   "current_group": null,
+   "riasec": {
+    "R": 90,
+    "I": 28,
+    "A": 8,
+    "S": 14,
+    "E": 75,
+    "C": 18
+   },
+   "abilities": {
+    "numerical": "strong",
+    "verbal": "strong",
+    "spatial": "developing",
+    "planning": "strong"
+   }
+  },
+  {
+   "id": "v005",
+   "grade": 12,
+   "board": "BALOCHISTAN",
+   "current_group": null,
+   "riasec": {
+    "R": 94,
+    "I": 48,
+    "A": 55,
+    "S": 40,
+    "E": 28,
+    "C": 56
+   },
+   "abilities": {
+    "spatial": "strong",
+    "verbal": "strong",
+    "planning": "strong"
+   }
+  },
+  {
+   "id": "v006",
+   "grade": 9,
+   "board": "KPK",
+   "current_group": null,
+   "riasec": {
+    "R": 36,
+    "I": 19,
+    "A": 18,
+    "S": 78,
+    "E": 56,
+    "C": 70
+   },
+   "abilities": {
+    "planning": "developing",
+    "abstract": "strong",
+    "verbal": "developing",
+    "logic": "solid"
+   }
+  },
+  {
+   "id": "v007",
+   "grade": 12,
+   "board": "PUNJAB",
+   "current_group": "nursing_diploma_early",
+   "riasec": {
+    "R": 9,
+    "I": 16,
+    "A": 57,
+    "S": 91,
+    "E": 85,
+    "C": 49
+   },
+   "abilities": {
+    "numerical": "solid",
+    "logic": "solid"
+   }
+  },
+  {
+   "id": "v008",
+   "grade": 9,
+   "board": "PUNJAB",
+   "current_group": "matric_science_bio",
+   "riasec": {
+    "R": 21,
+    "I": 20,
+    "A": 66,
+    "S": 11,
+    "E": 7,
+    "C": 92
+   },
+   "abilities": {
+    "verbal": "strong",
+    "spatial": "solid"
+   }
+  },
+  {
+   "id": "v009",
+   "grade": 10,
+   "board": "AJK",
+   "current_group": "matric_humanities",
+   "riasec": {
+    "R": 25,
+    "I": 29,
+    "A": 89,
+    "S": 22,
+    "E": 56,
+    "C": 74
+   },
+   "abilities": {
+    "abstract": "strong",
+    "numerical": "developing",
+    "planning": "developing"
+   }
+  },
+  {
+   "id": "v010",
+   "grade": 9,
+   "board": "BALOCHISTAN",
+   "current_group": null,
+   "riasec": {
+    "R": 93,
+    "I": 59,
+    "A": 53,
+    "S": 88,
+    "E": 27,
+    "C": 39
+   },
+   "abilities": {
+    "logic": "strong",
+    "verbal": "solid",
+    "spatial": "developing",
+    "abstract": "strong"
+   }
+  },
+  {
+   "id": "v011",
+   "grade": 11,
+   "board": "AJK",
+   "current_group": "general_science",
+   "riasec": {
+    "R": 40,
+    "I": 24,
+    "A": 44,
+    "S": 60,
+    "E": 13,
+    "C": 59
+   },
+   "abilities": {
+    "abstract": "strong",
+    "numerical": "solid"
+   }
+  },
+  {
+   "id": "v012",
+   "grade": 12,
+   "board": "AJK",
+   "current_group": "pre_engineering",
+   "riasec": {
+    "R": 85,
+    "I": 17,
+    "A": 58,
+    "S": 26,
+    "E": 30,
+    "C": 24
+   },
+   "abilities": {
+    "verbal": "solid",
+    "abstract": "developing"
+   }
+  },
+  {
+   "id": "v013",
+   "grade": 10,
+   "board": "SINDH",
+   "current_group": null,
+   "riasec": {
+    "R": 57,
+    "I": 59,
+    "A": 35,
+    "S": 78,
+    "E": 88,
+    "C": 11
+   },
+   "abilities": {
+    "planning": "developing",
+    "verbal": "developing",
+    "abstract": "solid",
+    "logic": "strong"
+   }
+  },
+  {
+   "id": "v014",
+   "grade": 9,
+   "board": "AJK",
+   "current_group": "matric_humanities",
+   "riasec": {
+    "R": 31,
+    "I": 63,
+    "A": 89,
+    "S": 8,
+    "E": 41,
+    "C": 8
+   },
+   "abilities": {
+    "spatial": "strong",
+    "numerical": "solid"
+   }
+  },
+  {
+   "id": "v015",
+   "grade": 12,
+   "board": "SINDH",
+   "current_group": "a_level_medical",
+   "riasec": {
+    "R": 31,
+    "I": 69,
+    "A": 25,
+    "S": 15,
+    "E": 75,
+    "C": 32
+   },
+   "abilities": {
+    "verbal": "solid",
+    "logic": "solid",
+    "planning": "strong"
+   }
+  },
+  {
+   "id": "v016",
+   "grade": 9,
+   "board": "FBISE",
+   "current_group": null,
+   "riasec": {
+    "R": 42,
+    "I": 76,
+    "A": 6,
+    "S": 85,
+    "E": 15,
+    "C": 45
+   },
+   "abilities": {
+    "planning": "solid",
+    "abstract": "developing"
+   }
+  },
+  {
+   "id": "v017",
+   "grade": 9,
+   "board": "BALOCHISTAN",
+   "current_group": "matric_science_cs",
+   "riasec": {
+    "R": 59,
+    "I": 52,
+    "A": 38,
+    "S": 58,
+    "E": 67,
+    "C": 54
+   },
+   "abilities": {
+    "logic": "strong",
+    "abstract": "developing",
+    "planning": "strong"
+   }
+  },
+  {
+   "id": "v018",
+   "grade": 8,
+   "board": "SINDH",
+   "current_group": null,
+   "riasec": {
+    "R": 73,
+    "I": 44,
+    "A": 30,
+    "S": 39,
+    "E": 77,
+    "C": 28
+   },
+   "abilities": {
+    "logic": "solid",
+    "numerical": "solid",
+    "verbal": "strong",
+    "spatial": "solid"
+   }
+  },
+  {
+   "id": "v019",
+   "grade": 9,
+   "board": "AJK",
+   "current_group": "matric_tech_trade",
+   "riasec": {
+    "R": 57,
+    "I": 43,
+    "A": 41,
+    "S": 64,
+    "E": 37,
+    "C": 12
+   },
+   "abilities": {
+    "planning": "solid",
+    "logic": "solid",
+    "verbal": "solid",
+    "abstract": "solid"
+   }
+  },
+  {
+   "id": "v020",
+   "grade": 10,
+   "board": "BALOCHISTAN",
+   "current_group": "matric_humanities",
+   "riasec": {
+    "R": 68,
+    "I": 52,
+    "A": 48,
+    "S": 29,
+    "E": 89,
+    "C": 10
+   },
+   "abilities": {
+    "abstract": "strong",
+    "verbal": "strong",
+    "numerical": "strong"
+   }
+  },
+  {
+   "id": "v021",
+   "grade": 9,
+   "board": "KPK",
+   "current_group": "matric_humanities",
+   "riasec": {
+    "R": 15,
+    "I": 64,
+    "A": 21,
+    "S": 15,
+    "E": 5,
+    "C": 76
+   },
+   "abilities": {
+    "verbal": "strong",
+    "numerical": "strong",
+    "planning": "developing"
+   }
+  },
+  {
+   "id": "v022",
+   "grade": 8,
+   "board": "SINDH",
+   "current_group": null,
+   "riasec": {
+    "R": 21,
+    "I": 25,
+    "A": 66,
+    "S": 57,
+    "E": 23,
+    "C": 87
+   },
+   "abilities": {
+    "verbal": "strong",
+    "planning": "strong",
+    "numerical": "strong"
+   }
+  },
+  {
+   "id": "v023",
+   "grade": 8,
+   "board": "FBISE",
+   "current_group": null,
+   "riasec": {
+    "R": 32,
+    "I": 93,
+    "A": 13,
+    "S": 13,
+    "E": 14,
+    "C": 83
+   },
+   "abilities": {
+    "abstract": "solid",
+    "logic": "strong"
+   }
+  },
+  {
+   "id": "v024",
+   "grade": 8,
+   "board": "SINDH",
+   "current_group": null,
+   "riasec": {
+    "R": 35,
+    "I": 45,
+    "A": 90,
+    "S": 19,
+    "E": 66,
+    "C": 48
+   },
+   "abilities": {
+    "planning": "developing",
+    "verbal": "developing",
+    "spatial": "developing",
+    "logic": "solid"
+   }
+  },
+  {
+   "id": "v025",
+   "grade": 10,
+   "board": "PUNJAB",
+   "current_group": "matric_tech_computer",
+   "riasec": {
+    "R": 92,
+    "I": 29,
+    "A": 27,
+    "S": 68,
+    "E": 43,
+    "C": 37
+   },
+   "abilities": {
+    "planning": "developing",
+    "spatial": "strong",
+    "logic": "developing"
+   }
+  },
+  {
+   "id": "v026",
+   "grade": 8,
+   "board": "AJK",
+   "current_group": null,
+   "riasec": {
+    "R": 21,
+    "I": 92,
+    "A": 84,
+    "S": 11,
+    "E": 16,
+    "C": 33
+   },
+   "abilities": {
+    "verbal": "strong",
+    "numerical": "solid"
+   }
+  },
+  {
+   "id": "v027",
+   "grade": 12,
+   "board": "KPK",
+   "current_group": "a_level_humanities",
+   "riasec": {
+    "R": 56,
+    "I": 60,
+    "A": 78,
+    "S": 20,
+    "E": 55,
+    "C": 32
+   },
+   "abilities": {
+    "abstract": "developing",
+    "planning": "developing",
+    "logic": "solid"
+   }
+  },
+  {
+   "id": "v028",
+   "grade": 9,
+   "board": "BALOCHISTAN",
+   "current_group": null,
+   "riasec": {
+    "R": 7,
+    "I": 64,
+    "A": 22,
+    "S": 27,
+    "E": 59,
+    "C": 88
+   },
+   "abilities": {
+    "abstract": "strong",
+    "spatial": "solid"
+   }
+  },
+  {
+   "id": "v029",
+   "grade": 9,
+   "board": "PUNJAB",
+   "current_group": "matric_tech_computer",
+   "riasec": {
+    "R": 75,
+    "I": 70,
+    "A": 56,
+    "S": 27,
+    "E": 28,
+    "C": 46
+   },
+   "abilities": {
+    "planning": "solid",
+    "spatial": "developing",
+    "numerical": "solid",
+    "logic": "developing"
+   }
+  },
+  {
+   "id": "v030",
+   "grade": 10,
+   "board": "FBISE",
+   "current_group": "matric_tech_trade",
+   "riasec": {
+    "R": 29,
+    "I": 95,
+    "A": 52,
+    "S": 25,
+    "E": 20,
+    "C": 93
+   },
+   "abilities": {
+    "spatial": "developing",
+    "planning": "solid"
+   }
+  },
+  {
+   "id": "v031",
+   "grade": 9,
+   "board": "SINDH",
+   "current_group": "matric_technical",
+   "riasec": {
+    "R": 5,
+    "I": 67,
+    "A": 36,
+    "S": 52,
+    "E": 35,
+    "C": 66
+   },
+   "abilities": {
+    "spatial": "strong",
+    "verbal": "strong",
+    "numerical": "solid",
+    "logic": "strong"
+   }
+  },
+  {
+   "id": "v032",
+   "grade": 10,
+   "board": "KPK",
+   "current_group": "matric_humanities",
+   "riasec": {
+    "R": 31,
+    "I": 58,
+    "A": 43,
+    "S": 89,
+    "E": 84,
+    "C": 9
+   },
+   "abilities": {
+    "numerical": "solid",
+    "abstract": "developing",
+    "verbal": "developing",
+    "logic": "solid"
+   }
+  },
+  {
+   "id": "v033",
+   "grade": 11,
+   "board": "AJK",
+   "current_group": null,
+   "riasec": {
+    "R": 42,
+    "I": 25,
+    "A": 48,
+    "S": 82,
+    "E": 88,
+    "C": 6
+   },
+   "abilities": {
+    "logic": "developing",
+    "abstract": "strong"
+   }
+  },
+  {
+   "id": "v034",
+   "grade": 9,
+   "board": "KPK",
+   "current_group": "matric_science_cs",
+   "riasec": {
+    "R": 28,
+    "I": 27,
+    "A": 68,
+    "S": 33,
+    "E": 92,
+    "C": 15
+   },
+   "abilities": {
+    "verbal": "developing",
+    "numerical": "solid"
+   }
+  },
+  {
+   "id": "v035",
+   "grade": 8,
+   "board": "KPK",
+   "current_group": null,
+   "riasec": {
+    "R": 57,
+    "I": 45,
+    "A": 80,
+    "S": 91,
+    "E": 26,
+    "C": 45
+   },
+   "abilities": {
+    "planning": "developing",
+    "numerical": "developing"
+   }
+  },
+  {
+   "id": "v036",
+   "grade": 10,
+   "board": "PUNJAB",
+   "current_group": "matric_science_bio",
+   "riasec": {
+    "R": 52,
+    "I": 10,
+    "A": 34,
+    "S": 66,
+    "E": 62,
+    "C": 34
+   },
+   "abilities": {
+    "planning": "developing",
+    "verbal": "strong",
+    "logic": "developing"
+   }
+  },
+  {
+   "id": "v037",
+   "grade": 9,
+   "board": "AJK",
+   "current_group": "matric_humanities",
+   "riasec": {
+    "R": 89,
+    "I": 19,
+    "A": 32,
+    "S": 63,
+    "E": 53,
+    "C": 43
+   },
+   "abilities": {
+    "planning": "developing",
+    "numerical": "strong",
+    "abstract": "developing",
+    "logic": "solid"
+   }
+  },
+  {
+   "id": "v038",
+   "grade": 9,
+   "board": "BALOCHISTAN",
+   "current_group": "matric_technical",
+   "riasec": {
+    "R": 30,
+    "I": 72,
+    "A": 40,
+    "S": 50,
+    "E": 66,
+    "C": 20
+   },
+   "abilities": {
+    "abstract": "solid",
+    "logic": "developing",
+    "numerical": "developing",
+    "verbal": "strong"
+   }
+  },
+  {
+   "id": "v039",
+   "grade": 12,
+   "board": "PUNJAB",
+   "current_group": "a_level_medical",
+   "riasec": {
+    "R": 15,
+    "I": 88,
+    "A": 20,
+    "S": 60,
+    "E": 39,
+    "C": 95
+   },
+   "abilities": {
+    "logic": "strong",
+    "abstract": "developing",
+    "numerical": "strong"
+   }
+  },
+  {
+   "id": "v040",
+   "grade": 10,
+   "board": "SINDH",
+   "current_group": "matric_science_bio",
+   "riasec": {
+    "R": 14,
+    "I": 5,
+    "A": 70,
+    "S": 86,
+    "E": 47,
+    "C": 41
+   },
+   "abilities": {
+    "numerical": "strong",
+    "abstract": "solid",
+    "spatial": "developing"
+   }
+  },
+  {
+   "id": "v041",
+   "grade": 8,
+   "board": "PUNJAB",
+   "current_group": null,
+   "riasec": {
+    "R": 80,
+    "I": 35,
+    "A": 80,
+    "S": 25,
+    "E": 42,
+    "C": 11
+   },
+   "abilities": {
+    "planning": "developing",
+    "spatial": "strong"
+   }
+  },
+  {
+   "id": "v042",
+   "grade": 9,
+   "board": "BALOCHISTAN",
+   "current_group": "matric_science_cs",
+   "riasec": {
+    "R": 60,
+    "I": 25,
+    "A": 64,
+    "S": 47,
+    "E": 73,
+    "C": 22
+   },
+   "abilities": {
+    "numerical": "solid",
+    "planning": "developing",
+    "logic": "developing"
+   }
+  },
+  {
+   "id": "v043",
+   "grade": 8,
+   "board": "KPK",
+   "current_group": null,
+   "riasec": {
+    "R": 27,
+    "I": 41,
+    "A": 39,
+    "S": 89,
+    "E": 69,
+    "C": 31
+   },
+   "abilities": {
+    "planning": "strong",
+    "numerical": "developing",
+    "abstract": "developing",
+    "logic": "solid"
+   }
+  },
+  {
+   "id": "v044",
+   "grade": 9,
+   "board": "KPK",
+   "current_group": "matric_humanities",
+   "riasec": {
+    "R": 30,
+    "I": 92,
+    "A": 14,
+    "S": 85,
+    "E": 47,
+    "C": 25
+   },
+   "abilities": {
+    "planning": "strong",
+    "verbal": "developing",
+    "spatial": "solid",
+    "logic": "developing"
+   }
+  },
+  {
+   "id": "v045",
+   "grade": 10,
+   "board": "BALOCHISTAN",
+   "current_group": "matric_technical",
+   "riasec": {
+    "R": 85,
+    "I": 28,
+    "A": 5,
+    "S": 47,
+    "E": 60,
+    "C": 22
+   },
+   "abilities": {
+    "planning": "developing",
+    "abstract": "strong",
+    "spatial": "solid"
+   }
+  },
+  {
+   "id": "v046",
+   "grade": 12,
+   "board": "AJK",
+   "current_group": "pre_medical",
+   "riasec": {
+    "R": 11,
+    "I": 23,
+    "A": 74,
+    "S": 28,
+    "E": 86,
+    "C": 57
+   },
+   "abilities": {
+    "logic": "developing",
+    "abstract": "strong",
+    "numerical": "strong"
+   }
+  },
+  {
+   "id": "v047",
+   "grade": 11,
+   "board": "FBISE",
+   "current_group": "a_level",
+   "riasec": {
+    "R": 13,
+    "I": 9,
+    "A": 70,
+    "S": 48,
+    "E": 15,
+    "C": 95
+   },
+   "abilities": {
+    "spatial": "solid",
+    "planning": "strong"
+   }
+  },
+  {
+   "id": "v048",
+   "grade": 9,
+   "board": "SINDH",
+   "current_group": null,
+   "riasec": {
+    "R": 59,
+    "I": 76,
+    "A": 59,
+    "S": 7,
+    "E": 46,
+    "C": 33
+   },
+   "abilities": {
+    "abstract": "strong",
+    "planning": "solid",
+    "verbal": "solid"
+   }
+  },
+  {
+   "id": "v049",
+   "grade": 12,
+   "board": "PUNJAB",
+   "current_group": "a_level_engineering",
+   "riasec": {
+    "R": 88,
+    "I": 32,
+    "A": 27,
+    "S": 34,
+    "E": 86,
+    "C": 59
+   },
+   "abilities": {
+    "abstract": "strong",
+    "logic": "solid"
+   }
+  },
+  {
+   "id": "v050",
+   "grade": 8,
+   "board": "BALOCHISTAN",
+   "current_group": null,
+   "riasec": {
+    "R": 50,
+    "I": 84,
+    "A": 22,
+    "S": 49,
+    "E": 47,
+    "C": 78
+   },
+   "abilities": {
+    "verbal": "solid",
+    "logic": "developing"
+   }
+  },
+  {
+   "id": "v051",
+   "grade": 10,
+   "board": "BALOCHISTAN",
+   "current_group": "matric_science_bio",
+   "riasec": {
+    "R": 41,
+    "I": 38,
+    "A": 60,
+    "S": 43,
+    "E": 35,
+    "C": 62
+   },
+   "abilities": {
+    "numerical": "strong",
+    "verbal": "solid"
+   }
+  },
+  {
+   "id": "v052",
+   "grade": 10,
+   "board": "AJK",
+   "current_group": "matric_science_bio",
+   "riasec": {
+    "R": 71,
+    "I": 8,
+    "A": 13,
+    "S": 44,
+    "E": 80,
+    "C": 10
+   },
+   "abilities": {
+    "planning": "strong",
+    "verbal": "solid",
+    "spatial": "strong",
+    "abstract": "strong"
+   }
+  },
+  {
+   "id": "v053",
+   "grade": 8,
+   "board": "BALOCHISTAN",
+   "current_group": null,
+   "riasec": {
+    "R": 46,
+    "I": 60,
+    "A": 20,
+    "S": 72,
+    "E": 14,
+    "C": 73
+   },
+   "abilities": {
+    "verbal": "developing",
+    "planning": "strong",
+    "abstract": "developing",
+    "logic": "developing"
+   }
+  },
+  {
+   "id": "v054",
+   "grade": 12,
+   "board": "SINDH",
+   "current_group": "tech_vocational",
+   "riasec": {
+    "R": 19,
+    "I": 56,
+    "A": 59,
+    "S": 56,
+    "E": 44,
+    "C": 13
+   },
+   "abilities": {
+    "spatial": "developing",
+    "numerical": "solid",
+    "logic": "solid"
+   }
+  },
+  {
+   "id": "v055",
+   "grade": 11,
+   "board": "SINDH",
+   "current_group": "a_level_medical",
+   "riasec": {
+    "R": 94,
+    "I": 42,
+    "A": 12,
+    "S": 53,
+    "E": 66,
+    "C": 15
+   },
+   "abilities": {
+    "numerical": "developing",
+    "abstract": "solid",
+    "verbal": "solid"
+   }
+  },
+  {
+   "id": "v056",
+   "grade": 10,
+   "board": "SINDH",
+   "current_group": "matric_science_bio",
+   "riasec": {
+    "R": 62,
+    "I": 58,
+    "A": 57,
+    "S": 31,
+    "E": 54,
+    "C": 55
+   },
+   "abilities": {
+    "verbal": "strong",
+    "planning": "solid",
+    "logic": "strong"
+   }
+  },
+  {
+   "id": "v057",
+   "grade": 9,
+   "board": "SINDH",
+   "current_group": "matric_humanities",
+   "riasec": {
+    "R": 8,
+    "I": 78,
+    "A": 7,
+    "S": 56,
+    "E": 82,
+    "C": 21
+   },
+   "abilities": {
+    "numerical": "strong",
+    "verbal": "strong",
+    "abstract": "developing",
+    "planning": "strong"
+   }
+  },
+  {
+   "id": "v058",
+   "grade": 8,
+   "board": "PUNJAB",
+   "current_group": null,
+   "riasec": {
+    "R": 93,
+    "I": 94,
+    "A": 26,
+    "S": 19,
+    "E": 10,
+    "C": 42
+   },
+   "abilities": {
+    "planning": "strong",
+    "verbal": "developing",
+    "spatial": "developing",
+    "numerical": "solid"
+   }
+  },
+  {
+   "id": "v059",
+   "grade": 8,
+   "board": "AJK",
+   "current_group": null,
+   "riasec": {
+    "R": 55,
+    "I": 77,
+    "A": 10,
+    "S": 70,
+    "E": 8,
+    "C": 37
+   },
+   "abilities": {
+    "numerical": "developing",
+    "planning": "strong"
+   }
+  },
+  {
+   "id": "v060",
+   "grade": 8,
+   "board": "PUNJAB",
+   "current_group": null,
+   "riasec": {
+    "R": 85,
+    "I": 39,
+    "A": 39,
+    "S": 5,
+    "E": 76,
+    "C": 13
+   },
+   "abilities": {
+    "abstract": "developing",
+    "planning": "developing",
+    "logic": "solid",
+    "verbal": "strong"
+   }
+  },
+  {
+   "id": "v061",
+   "grade": 9,
+   "board": "BALOCHISTAN",
+   "current_group": "matric_science_cs",
+   "riasec": {
+    "R": 55,
+    "I": 81,
+    "A": 17,
+    "S": 41,
+    "E": 26,
+    "C": 46
+   },
+   "abilities": {
+    "verbal": "developing",
+    "abstract": "solid",
+    "planning": "solid"
+   }
+  },
+  {
+   "id": "v062",
+   "grade": 12,
+   "board": "FBISE",
+   "current_group": "fa_humanities",
+   "riasec": {
+    "R": 41,
+    "I": 59,
+    "A": 15,
+    "S": 19,
+    "E": 15,
+    "C": 63
+   },
+   "abilities": {
+    "planning": "developing",
+    "verbal": "solid",
+    "abstract": "strong",
+    "numerical": "solid"
+   }
+  },
+  {
+   "id": "v063",
+   "grade": 8,
+   "board": "BALOCHISTAN",
+   "current_group": null,
+   "riasec": {
+    "R": 28,
+    "I": 38,
+    "A": 52,
+    "S": 65,
+    "E": 68,
+    "C": 40
+   },
+   "abilities": {
+    "logic": "developing",
+    "numerical": "developing",
+    "spatial": "strong",
+    "planning": "strong"
+   }
+  },
+  {
+   "id": "v064",
+   "grade": 9,
+   "board": "SINDH",
+   "current_group": "matric_humanities",
+   "riasec": {
+    "R": 13,
+    "I": 28,
+    "A": 81,
+    "S": 36,
+    "E": 70,
+    "C": 30
+   },
+   "abilities": {
+    "spatial": "developing",
+    "logic": "developing"
+   }
+  },
+  {
+   "id": "v065",
+   "grade": 12,
+   "board": "SINDH",
+   "current_group": "pre_engineering",
+   "riasec": {
+    "R": 68,
+    "I": 58,
+    "A": 22,
+    "S": 76,
+    "E": 27,
+    "C": 22
+   },
+   "abilities": {
+    "verbal": "strong",
+    "abstract": "solid"
+   }
+  },
+  {
+   "id": "v066",
+   "grade": 9,
+   "board": "FBISE",
+   "current_group": "matric_tech_trade",
+   "riasec": {
+    "R": 61,
+    "I": 68,
+    "A": 7,
+    "S": 8,
+    "E": 32,
+    "C": 45
+   },
+   "abilities": {
+    "spatial": "solid",
+    "numerical": "strong",
+    "logic": "strong",
+    "abstract": "strong"
+   }
+  },
+  {
+   "id": "v067",
+   "grade": 8,
+   "board": "AJK",
+   "current_group": null,
+   "riasec": {
+    "R": 56,
+    "I": 84,
+    "A": 20,
+    "S": 38,
+    "E": 19,
+    "C": 74
+   },
+   "abilities": {
+    "logic": "developing",
+    "planning": "solid"
+   }
+  },
+  {
+   "id": "v068",
+   "grade": 8,
+   "board": "KPK",
+   "current_group": null,
+   "riasec": {
+    "R": 6,
+    "I": 41,
+    "A": 90,
+    "S": 19,
+    "E": 76,
+    "C": 32
+   },
+   "abilities": {
+    "logic": "solid",
+    "numerical": "developing",
+    "planning": "solid",
+    "verbal": "solid"
+   }
+  },
+  {
+   "id": "v069",
+   "grade": 8,
+   "board": "SINDH",
+   "current_group": null,
+   "riasec": {
+    "R": 28,
+    "I": 84,
+    "A": 57,
+    "S": 17,
+    "E": 48,
+    "C": 34
+   },
+   "abilities": {
+    "verbal": "strong",
+    "spatial": "strong"
+   }
+  },
+  {
+   "id": "v070",
+   "grade": 12,
+   "board": "BALOCHISTAN",
+   "current_group": "a_level",
+   "riasec": {
+    "R": 26,
+    "I": 59,
+    "A": 6,
+    "S": 81,
+    "E": 73,
+    "C": 29
+   },
+   "abilities": {
+    "verbal": "developing",
+    "abstract": "solid",
+    "planning": "strong",
+    "spatial": "developing"
+   }
+  },
+  {
+   "id": "v071",
+   "grade": 8,
+   "board": "FBISE",
+   "current_group": null,
+   "riasec": {
+    "R": 88,
+    "I": 56,
+    "A": 17,
+    "S": 71,
+    "E": 5,
+    "C": 22
+   },
+   "abilities": {
+    "numerical": "developing",
+    "logic": "developing"
+   }
+  },
+  {
+   "id": "v072",
+   "grade": 9,
+   "board": "KPK",
+   "current_group": "matric_humanities",
+   "riasec": {
+    "R": 5,
+    "I": 68,
+    "A": 52,
+    "S": 91,
+    "E": 27,
+    "C": 58
+   },
+   "abilities": {
+    "verbal": "developing",
+    "planning": "developing"
+   }
+  },
+  {
+   "id": "v073",
+   "grade": 8,
+   "board": "FBISE",
+   "current_group": null,
+   "riasec": {
+    "R": 75,
+    "I": 37,
+    "A": 46,
+    "S": 52,
+    "E": 51,
+    "C": 83
+   },
+   "abilities": {
+    "logic": "developing",
+    "abstract": "strong",
+    "numerical": "developing"
+   }
+  },
+  {
+   "id": "v074",
+   "grade": 11,
+   "board": "SINDH",
+   "current_group": null,
+   "riasec": {
+    "R": 30,
+    "I": 26,
+    "A": 65,
+    "S": 23,
+    "E": 55,
+    "C": 70
+   },
+   "abilities": {
+    "logic": "strong",
+    "planning": "solid"
+   }
+  },
+  {
+   "id": "v075",
+   "grade": 9,
+   "board": "PUNJAB",
+   "current_group": "matric_tech_fashion",
+   "riasec": {
+    "R": 83,
+    "I": 29,
+    "A": 58,
+    "S": 56,
+    "E": 55,
+    "C": 67
+   },
+   "abilities": {
+    "planning": "developing",
+    "abstract": "developing",
+    "logic": "developing",
+    "spatial": "solid"
+   }
+  },
+  {
+   "id": "v076",
+   "grade": 12,
+   "board": "PUNJAB",
+   "current_group": "a_level_computing",
+   "riasec": {
+    "R": 48,
+    "I": 9,
+    "A": 8,
+    "S": 58,
+    "E": 20,
+    "C": 60
+   },
+   "abilities": {
+    "planning": "developing",
+    "logic": "developing"
+   }
+  },
+  {
+   "id": "v077",
+   "grade": 8,
+   "board": "BALOCHISTAN",
+   "current_group": null,
+   "riasec": {
+    "R": 74,
+    "I": 45,
+    "A": 32,
+    "S": 88,
+    "E": 29,
+    "C": 42
+   },
+   "abilities": {
+    "planning": "solid",
+    "numerical": "strong"
+   }
+  },
+  {
+   "id": "v078",
+   "grade": 11,
+   "board": "PUNJAB",
+   "current_group": "tech_vocational",
+   "riasec": {
+    "R": 59,
+    "I": 26,
+    "A": 11,
+    "S": 8,
+    "E": 92,
+    "C": 64
+   },
+   "abilities": {
+    "spatial": "developing",
+    "verbal": "solid",
+    "logic": "developing"
+   }
+  },
+  {
+   "id": "v079",
+   "grade": 11,
+   "board": "AJK",
+   "current_group": "tech_vocational",
+   "riasec": {
+    "R": 58,
+    "I": 61,
+    "A": 57,
+    "S": 55,
+    "E": 41,
+    "C": 52
+   },
+   "abilities": {
+    "numerical": "developing",
+    "logic": "strong",
+    "spatial": "solid"
+   }
+  },
+  {
+   "id": "v080",
+   "grade": 10,
+   "board": "KPK",
+   "current_group": null,
+   "riasec": {
+    "R": 18,
+    "I": 49,
+    "A": 72,
+    "S": 58,
+    "E": 14,
+    "C": 31
+   },
+   "abilities": {
+    "planning": "developing",
+    "verbal": "developing",
+    "spatial": "strong",
+    "abstract": "strong"
+   }
+  },
+  {
+   "id": "v081",
+   "grade": 10,
+   "board": "SINDH",
+   "current_group": "matric_science_bio",
+   "riasec": {
+    "R": 39,
+    "I": 73,
+    "A": 32,
+    "S": 12,
+    "E": 64,
+    "C": 6
+   },
+   "abilities": {
+    "verbal": "solid",
+    "planning": "developing",
+    "spatial": "developing",
+    "abstract": "solid"
+   }
+  },
+  {
+   "id": "v082",
+   "grade": 12,
+   "board": "AJK",
+   "current_group": null,
+   "riasec": {
+    "R": 42,
+    "I": 77,
+    "A": 60,
+    "S": 22,
+    "E": 42,
+    "C": 54
+   },
+   "abilities": {
+    "verbal": "developing",
+    "abstract": "developing",
+    "logic": "solid"
+   }
+  },
+  {
+   "id": "v083",
+   "grade": 8,
+   "board": "SINDH",
+   "current_group": null,
+   "riasec": {
+    "R": 49,
+    "I": 46,
+    "A": 84,
+    "S": 27,
+    "E": 82,
+    "C": 54
+   },
+   "abilities": {
+    "spatial": "solid",
+    "logic": "developing"
+   }
+  },
+  {
+   "id": "v084",
+   "grade": 11,
+   "board": "PUNJAB",
+   "current_group": "ics",
+   "riasec": {
+    "R": 9,
+    "I": 29,
+    "A": 53,
+    "S": 24,
+    "E": 58,
+    "C": 86
+   },
+   "abilities": {
+    "spatial": "developing",
+    "verbal": "developing"
+   }
+  },
+  {
+   "id": "v085",
+   "grade": 12,
+   "board": "PUNJAB",
+   "current_group": "a_level_engineering",
+   "riasec": {
+    "R": 25,
+    "I": 8,
+    "A": 55,
+    "S": 65,
+    "E": 39,
+    "C": 45
+   },
+   "abilities": {
+    "verbal": "developing",
+    "logic": "solid",
+    "numerical": "solid"
+   }
+  },
+  {
+   "id": "v086",
+   "grade": 8,
+   "board": "SINDH",
+   "current_group": null,
+   "riasec": {
+    "R": 24,
+    "I": 12,
+    "A": 95,
+    "S": 47,
+    "E": 95,
+    "C": 33
+   },
+   "abilities": {
+    "spatial": "strong",
+    "abstract": "developing",
+    "numerical": "strong"
+   }
+  },
+  {
+   "id": "v087",
+   "grade": 11,
+   "board": "PUNJAB",
+   "current_group": "dae",
+   "riasec": {
+    "R": 41,
+    "I": 18,
+    "A": 22,
+    "S": 63,
+    "E": 48,
+    "C": 64
+   },
+   "abilities": {
+    "spatial": "solid",
+    "logic": "solid"
+   }
+  },
+  {
+   "id": "v088",
+   "grade": 10,
+   "board": "AJK",
+   "current_group": "matric_humanities",
+   "riasec": {
+    "R": 41,
+    "I": 95,
+    "A": 17,
+    "S": 29,
+    "E": 88,
+    "C": 32
+   },
+   "abilities": {
+    "spatial": "solid",
+    "planning": "solid",
+    "verbal": "solid"
+   }
+  },
+  {
+   "id": "v089",
+   "grade": 11,
+   "board": "SINDH",
+   "current_group": "pre_engineering",
+   "riasec": {
+    "R": 76,
+    "I": 82,
+    "A": 13,
+    "S": 54,
+    "E": 59,
+    "C": 56
+   },
+   "abilities": {
+    "spatial": "developing",
+    "verbal": "developing",
+    "logic": "strong",
+    "planning": "solid"
+   }
+  },
+  {
+   "id": "v090",
+   "grade": 10,
+   "board": "BALOCHISTAN",
+   "current_group": null,
+   "riasec": {
+    "R": 90,
+    "I": 10,
+    "A": 14,
+    "S": 44,
+    "E": 30,
+    "C": 67
+   },
+   "abilities": {
+    "numerical": "strong",
+    "planning": "developing",
+    "verbal": "developing",
+    "logic": "developing"
+   }
+  },
+  {
+   "id": "v091",
+   "grade": 12,
+   "board": "FBISE",
+   "current_group": "nursing_diploma_early",
+   "riasec": {
+    "R": 33,
+    "I": 52,
+    "A": 34,
+    "S": 53,
+    "E": 57,
+    "C": 78
+   },
+   "abilities": {
+    "numerical": "strong",
+    "spatial": "strong",
+    "verbal": "strong"
+   }
+  },
+  {
+   "id": "v092",
+   "grade": 8,
+   "board": "PUNJAB",
+   "current_group": null,
+   "riasec": {
+    "R": 20,
+    "I": 55,
+    "A": 52,
+    "S": 60,
+    "E": 58,
+    "C": 53
+   },
+   "abilities": {
+    "abstract": "developing",
+    "planning": "strong"
+   }
+  },
+  {
+   "id": "v093",
+   "grade": 11,
+   "board": "FBISE",
+   "current_group": "general_science",
+   "riasec": {
+    "R": 57,
+    "I": 21,
+    "A": 57,
+    "S": 69,
+    "E": 37,
+    "C": 92
+   },
+   "abilities": {
+    "logic": "solid",
+    "numerical": "strong",
+    "spatial": "solid"
+   }
+  },
+  {
+   "id": "v094",
+   "grade": 12,
+   "board": "BALOCHISTAN",
+   "current_group": "a_level_engineering",
+   "riasec": {
+    "R": 24,
+    "I": 18,
+    "A": 58,
+    "S": 41,
+    "E": 19,
+    "C": 66
+   },
+   "abilities": {
+    "logic": "solid",
+    "numerical": "solid",
+    "planning": "strong",
+    "verbal": "developing"
+   }
+  },
+  {
+   "id": "v095",
+   "grade": 12,
+   "board": "FBISE",
+   "current_group": "general_science",
+   "riasec": {
+    "R": 12,
+    "I": 6,
+    "A": 43,
+    "S": 50,
+    "E": 92,
+    "C": 82
+   },
+   "abilities": {
+    "verbal": "solid",
+    "logic": "solid",
+    "spatial": "solid"
+   }
+  },
+  {
+   "id": "v096",
+   "grade": 11,
+   "board": "BALOCHISTAN",
+   "current_group": null,
+   "riasec": {
+    "R": 44,
+    "I": 48,
+    "A": 70,
+    "S": 91,
+    "E": 59,
+    "C": 31
+   },
+   "abilities": {
+    "abstract": "developing",
+    "logic": "developing",
+    "spatial": "solid",
+    "planning": "solid"
+   }
+  },
+  {
+   "id": "v097",
+   "grade": 9,
+   "board": "AJK",
+   "current_group": null,
+   "riasec": {
+    "R": 93,
+    "I": 7,
+    "A": 60,
+    "S": 11,
+    "E": 89,
+    "C": 46
+   },
+   "abilities": {
+    "logic": "developing",
+    "verbal": "developing"
+   }
+  },
+  {
+   "id": "v098",
+   "grade": 8,
+   "board": "KPK",
+   "current_group": null,
+   "riasec": {
+    "R": 10,
+    "I": 11,
+    "A": 91,
+    "S": 26,
+    "E": 16,
+    "C": 85
+   },
+   "abilities": {
+    "logic": "developing",
+    "spatial": "strong"
+   }
+  },
+  {
+   "id": "v099",
+   "grade": 8,
+   "board": "PUNJAB",
+   "current_group": null,
+   "riasec": {
+    "R": 88,
+    "I": 93,
+    "A": 54,
+    "S": 31,
+    "E": 35,
+    "C": 32
+   },
+   "abilities": {
+    "numerical": "developing",
+    "spatial": "strong",
+    "verbal": "strong"
+   }
+  },
+  {
+   "id": "v100",
+   "grade": 10,
+   "board": "AJK",
+   "current_group": "matric_tech_trade",
+   "riasec": {
+    "R": 16,
+    "I": 9,
+    "A": 70,
+    "S": 34,
+    "E": 19,
+    "C": 66
+   },
+   "abilities": {
+    "spatial": "solid",
+    "abstract": "solid",
+    "verbal": "developing"
+   }
+  },
+  {
+   "id": "v101",
+   "grade": 8,
+   "board": "KPK",
+   "current_group": null,
+   "riasec": {
+    "R": 41,
+    "I": 40,
+    "A": 32,
+    "S": 83,
+    "E": 9,
+    "C": 79
+   },
+   "abilities": {
+    "verbal": "solid",
+    "spatial": "strong"
+   }
+  },
+  {
+   "id": "v102",
+   "grade": 9,
+   "board": "SINDH",
+   "current_group": "matric_humanities",
+   "riasec": {
+    "R": 8,
+    "I": 92,
+    "A": 16,
+    "S": 12,
+    "E": 60,
+    "C": 95
+   },
+   "abilities": {
+    "logic": "strong",
+    "abstract": "solid",
+    "planning": "strong",
+    "spatial": "developing"
+   }
+  },
+  {
+   "id": "v103",
+   "grade": 8,
+   "board": "KPK",
+   "current_group": null,
+   "riasec": {
+    "R": 18,
+    "I": 91,
+    "A": 49,
+    "S": 27,
+    "E": 53,
+    "C": 62
+   },
+   "abilities": {
+    "logic": "developing",
+    "spatial": "solid",
+    "planning": "developing",
+    "verbal": "developing"
+   }
+  },
+  {
+   "id": "v104",
+   "grade": 12,
+   "board": "KPK",
+   "current_group": "a_level",
+   "riasec": {
+    "R": 19,
+    "I": 34,
+    "A": 79,
+    "S": 18,
+    "E": 20,
+    "C": 55
+   },
+   "abilities": {
+    "logic": "strong",
+    "spatial": "solid",
+    "numerical": "developing",
+    "verbal": "strong"
+   }
+  },
+  {
+   "id": "v105",
+   "grade": 12,
+   "board": "SINDH",
+   "current_group": "pre_engineering",
+   "riasec": {
+    "R": 46,
+    "I": 8,
+    "A": 44,
+    "S": 79,
+    "E": 65,
+    "C": 8
+   },
+   "abilities": {
+    "numerical": "strong",
+    "planning": "developing"
+   }
+  },
+  {
+   "id": "v106",
+   "grade": 9,
+   "board": "PUNJAB",
+   "current_group": "matric_science_bio",
+   "riasec": {
+    "R": 33,
+    "I": 71,
+    "A": 35,
+    "S": 80,
+    "E": 43,
+    "C": 26
+   },
+   "abilities": {
+    "verbal": "solid",
+    "numerical": "strong",
+    "planning": "strong"
+   }
+  },
+  {
+   "id": "v107",
+   "grade": 8,
+   "board": "SINDH",
+   "current_group": null,
+   "riasec": {
+    "R": 6,
+    "I": 90,
+    "A": 57,
+    "S": 12,
+    "E": 10,
+    "C": 92
+   },
+   "abilities": {
+    "logic": "strong",
+    "abstract": "strong",
+    "planning": "strong"
+   }
+  },
+  {
+   "id": "v108",
+   "grade": 9,
+   "board": "PUNJAB",
+   "current_group": "matric_humanities",
+   "riasec": {
+    "R": 25,
+    "I": 19,
+    "A": 7,
+    "S": 51,
+    "E": 80,
+    "C": 89
+   },
+   "abilities": {
+    "numerical": "strong",
+    "planning": "strong",
+    "abstract": "solid"
+   }
+  },
+  {
+   "id": "v109",
+   "grade": 10,
+   "board": "SINDH",
+   "current_group": null,
+   "riasec": {
+    "R": 22,
+    "I": 43,
+    "A": 14,
+    "S": 55,
+    "E": 62,
+    "C": 90
+   },
+   "abilities": {
+    "spatial": "strong",
+    "logic": "solid",
+    "planning": "developing",
+    "numerical": "solid"
+   }
+  },
+  {
+   "id": "v110",
+   "grade": 12,
+   "board": "KPK",
+   "current_group": "fa_humanities",
+   "riasec": {
+    "R": 47,
+    "I": 22,
+    "A": 42,
+    "S": 94,
+    "E": 69,
+    "C": 43
+   },
+   "abilities": {
+    "verbal": "strong",
+    "planning": "developing"
+   }
+  },
+  {
+   "id": "v111",
+   "grade": 11,
+   "board": "FBISE",
+   "current_group": null,
+   "riasec": {
+    "R": 59,
+    "I": 27,
+    "A": 29,
+    "S": 33,
+    "E": 44,
+    "C": 63
+   },
+   "abilities": {
+    "abstract": "developing",
+    "verbal": "strong"
+   }
+  },
+  {
+   "id": "v112",
+   "grade": 12,
+   "board": "SINDH",
+   "current_group": "general_science",
+   "riasec": {
+    "R": 28,
+    "I": 67,
+    "A": 49,
+    "S": 79,
+    "E": 15,
+    "C": 31
+   },
+   "abilities": {
+    "logic": "developing",
+    "abstract": "developing",
+    "planning": "developing"
+   }
+  },
+  {
+   "id": "v113",
+   "grade": 10,
+   "board": "SINDH",
+   "current_group": "matric_science_bio",
+   "riasec": {
+    "R": 37,
+    "I": 41,
+    "A": 80,
+    "S": 58,
+    "E": 7,
+    "C": 53
+   },
+   "abilities": {
+    "verbal": "solid",
+    "planning": "developing"
+   }
+  },
+  {
+   "id": "v114",
+   "grade": 12,
+   "board": "AJK",
+   "current_group": null,
+   "riasec": {
+    "R": 55,
+    "I": 25,
+    "A": 88,
+    "S": 25,
+    "E": 11,
+    "C": 50
+   },
+   "abilities": {
+    "abstract": "solid",
+    "verbal": "solid",
+    "logic": "developing",
+    "numerical": "strong"
+   }
+  },
+  {
+   "id": "v115",
+   "grade": 10,
+   "board": "FBISE",
+   "current_group": "matric_science_cs",
+   "riasec": {
+    "R": 52,
+    "I": 52,
+    "A": 77,
+    "S": 9,
+    "E": 90,
+    "C": 54
+   },
+   "abilities": {
+    "abstract": "solid",
+    "logic": "solid"
+   }
+  },
+  {
+   "id": "v116",
+   "grade": 12,
+   "board": "PUNJAB",
+   "current_group": "a_level_medical",
+   "riasec": {
+    "R": 62,
+    "I": 29,
+    "A": 33,
+    "S": 60,
+    "E": 53,
+    "C": 41
+   },
+   "abilities": {
+    "planning": "solid",
+    "spatial": "strong",
+    "verbal": "solid"
+   }
+  },
+  {
+   "id": "v117",
+   "grade": 11,
+   "board": "PUNJAB",
+   "current_group": "a_level",
+   "riasec": {
+    "R": 60,
+    "I": 49,
+    "A": 30,
+    "S": 48,
+    "E": 10,
+    "C": 83
+   },
+   "abilities": {
+    "numerical": "developing",
+    "spatial": "solid",
+    "planning": "strong"
+   }
+  },
+  {
+   "id": "v118",
+   "grade": 11,
+   "board": "AJK",
+   "current_group": "ics",
+   "riasec": {
+    "R": 45,
+    "I": 5,
+    "A": 66,
+    "S": 51,
+    "E": 79,
+    "C": 35
+   },
+   "abilities": {
+    "numerical": "developing",
+    "logic": "solid",
+    "verbal": "developing",
+    "abstract": "solid"
+   }
+  },
+  {
+   "id": "v119",
+   "grade": 10,
+   "board": "PUNJAB",
+   "current_group": "matric_science_bio",
+   "riasec": {
+    "R": 65,
+    "I": 83,
+    "A": 23,
+    "S": 34,
+    "E": 23,
+    "C": 46
+   },
+   "abilities": {
+    "logic": "developing",
+    "numerical": "solid"
+   }
+  },
+  {
+   "id": "v120",
+   "grade": 11,
+   "board": "BALOCHISTAN",
+   "current_group": "a_level_humanities",
+   "riasec": {
+    "R": 35,
+    "I": 35,
+    "A": 31,
+    "S": 14,
+    "E": 75,
+    "C": 71
+   },
+   "abilities": {
+    "verbal": "strong",
+    "spatial": "developing",
+    "numerical": "solid"
+   }
+  },
+  {
+   "id": "v121",
+   "grade": 12,
+   "board": "SINDH",
+   "current_group": null,
+   "riasec": {
+    "R": 55,
+    "I": 22,
+    "A": 58,
+    "S": 9,
+    "E": 73,
+    "C": 38
+   },
+   "abilities": {
+    "logic": "developing",
+    "spatial": "strong",
+    "abstract": "developing"
+   }
+  },
+  {
+   "id": "v122",
+   "grade": 8,
+   "board": "AJK",
+   "current_group": null,
+   "riasec": {
+    "R": 39,
+    "I": 92,
+    "A": 41,
+    "S": 25,
+    "E": 16,
+    "C": 66
+   },
+   "abilities": {
+    "spatial": "solid",
+    "abstract": "developing",
+    "verbal": "solid",
+    "planning": "developing"
+   }
+  },
+  {
+   "id": "v123",
+   "grade": 9,
+   "board": "BALOCHISTAN",
+   "current_group": "matric_technical",
+   "riasec": {
+    "R": 86,
+    "I": 50,
+    "A": 54,
+    "S": 84,
+    "E": 32,
+    "C": 10
+   },
+   "abilities": {
+    "verbal": "developing",
+    "abstract": "strong"
+   }
+  },
+  {
+   "id": "v124",
+   "grade": 10,
+   "board": "PUNJAB",
+   "current_group": "matric_tech_health",
+   "riasec": {
+    "R": 40,
+    "I": 37,
+    "A": 80,
+    "S": 94,
+    "E": 53,
+    "C": 32
+   },
+   "abilities": {
+    "verbal": "strong",
+    "logic": "solid",
+    "planning": "developing",
+    "abstract": "solid"
+   }
+  },
+  {
+   "id": "v125",
+   "grade": 9,
+   "board": "KPK",
+   "current_group": "matric_science_cs",
+   "riasec": {
+    "R": 20,
+    "I": 86,
+    "A": 38,
+    "S": 54,
+    "E": 25,
+    "C": 63
+   },
+   "abilities": {
+    "logic": "strong",
+    "abstract": "developing",
+    "verbal": "developing",
+    "numerical": "developing"
+   }
+  },
+  {
+   "id": "v126",
+   "grade": 11,
+   "board": "AJK",
+   "current_group": "dae",
+   "riasec": {
+    "R": 54,
+    "I": 43,
+    "A": 89,
+    "S": 50,
+    "E": 55,
+    "C": 48
+   },
+   "abilities": {
+    "abstract": "strong",
+    "planning": "developing",
+    "numerical": "solid"
+   }
+  },
+  {
+   "id": "v127",
+   "grade": 11,
+   "board": "AJK",
+   "current_group": null,
+   "riasec": {
+    "R": 16,
+    "I": 18,
+    "A": 11,
+    "S": 58,
+    "E": 43,
+    "C": 70
+   },
+   "abilities": {
+    "spatial": "developing",
+    "abstract": "developing",
+    "numerical": "strong",
+    "planning": "developing"
+   }
+  },
+  {
+   "id": "v128",
+   "grade": 11,
+   "board": "SINDH",
+   "current_group": "fa_humanities",
+   "riasec": {
+    "R": 50,
+    "I": 83,
+    "A": 56,
+    "S": 72,
+    "E": 50,
+    "C": 12
+   },
+   "abilities": {
+    "logic": "developing",
+    "abstract": "strong",
+    "spatial": "strong"
+   }
+  },
+  {
+   "id": "v129",
+   "grade": 12,
+   "board": "BALOCHISTAN",
+   "current_group": null,
+   "riasec": {
+    "R": 92,
+    "I": 22,
+    "A": 91,
+    "S": 19,
+    "E": 22,
+    "C": 5
+   },
+   "abilities": {
+    "abstract": "developing",
+    "spatial": "strong",
+    "planning": "strong",
+    "verbal": "strong"
+   }
+  },
+  {
+   "id": "v130",
+   "grade": 12,
+   "board": "AJK",
+   "current_group": "fa_humanities",
+   "riasec": {
+    "R": 9,
+    "I": 90,
+    "A": 41,
+    "S": 34,
+    "E": 64,
+    "C": 14
+   },
+   "abilities": {
+    "abstract": "strong",
+    "verbal": "strong",
+    "planning": "developing",
+    "numerical": "strong"
+   }
+  },
+  {
+   "id": "v131",
+   "grade": 9,
+   "board": "BALOCHISTAN",
+   "current_group": null,
+   "riasec": {
+    "R": 65,
+    "I": 54,
+    "A": 28,
+    "S": 26,
+    "E": 26,
+    "C": 86
+   },
+   "abilities": {
+    "spatial": "solid",
+    "numerical": "solid"
+   }
+  },
+  {
+   "id": "v132",
+   "grade": 9,
+   "board": "KPK",
+   "current_group": "matric_technical",
+   "riasec": {
+    "R": 33,
+    "I": 29,
+    "A": 90,
+    "S": 8,
+    "E": 76,
+    "C": 56
+   },
+   "abilities": {
+    "verbal": "strong",
+    "numerical": "strong"
+   }
+  },
+  {
+   "id": "v133",
+   "grade": 12,
+   "board": "SINDH",
+   "current_group": "dae",
+   "riasec": {
+    "R": 80,
+    "I": 74,
+    "A": 40,
+    "S": 47,
+    "E": 46,
+    "C": 19
+   },
+   "abilities": {
+    "logic": "developing",
+    "numerical": "developing",
+    "verbal": "solid",
+    "spatial": "developing"
+   }
+  },
+  {
+   "id": "v134",
+   "grade": 9,
+   "board": "KPK",
+   "current_group": "matric_humanities",
+   "riasec": {
+    "R": 55,
+    "I": 54,
+    "A": 73,
+    "S": 48,
+    "E": 40,
+    "C": 79
+   },
+   "abilities": {
+    "spatial": "developing",
+    "verbal": "strong"
+   }
+  },
+  {
+   "id": "v135",
+   "grade": 11,
+   "board": "KPK",
+   "current_group": null,
+   "riasec": {
+    "R": 37,
+    "I": 90,
+    "A": 92,
+    "S": 48,
+    "E": 24,
+    "C": 20
+   },
+   "abilities": {
+    "planning": "developing",
+    "verbal": "developing",
+    "abstract": "strong"
+   }
+  },
+  {
+   "id": "v136",
+   "grade": 9,
+   "board": "PUNJAB",
+   "current_group": null,
+   "riasec": {
+    "R": 27,
+    "I": 57,
+    "A": 93,
+    "S": 33,
+    "E": 26,
+    "C": 18
+   },
+   "abilities": {
+    "planning": "developing",
+    "verbal": "developing",
+    "spatial": "solid",
+    "numerical": "developing"
+   }
+  },
+  {
+   "id": "v137",
+   "grade": 12,
+   "board": "PUNJAB",
+   "current_group": "pre_engineering",
+   "riasec": {
+    "R": 69,
+    "I": 64,
+    "A": 54,
+    "S": 37,
+    "E": 56,
+    "C": 54
+   },
+   "abilities": {
+    "verbal": "solid",
+    "spatial": "strong",
+    "numerical": "strong"
+   }
+  },
+  {
+   "id": "v138",
+   "grade": 11,
+   "board": "PUNJAB",
+   "current_group": "nursing_diploma_early",
+   "riasec": {
+    "R": 55,
+    "I": 40,
+    "A": 25,
+    "S": 84,
+    "E": 20,
+    "C": 11
+   },
+   "abilities": {
+    "logic": "strong",
+    "verbal": "strong",
+    "abstract": "solid",
+    "spatial": "strong"
+   }
+  },
+  {
+   "id": "v139",
+   "grade": 8,
+   "board": "PUNJAB",
+   "current_group": null,
+   "riasec": {
+    "R": 58,
+    "I": 59,
+    "A": 12,
+    "S": 64,
+    "E": 48,
+    "C": 18
+   },
+   "abilities": {
+    "numerical": "solid",
+    "abstract": "strong",
+    "verbal": "solid"
+   }
+  },
+  {
+   "id": "v140",
+   "grade": 10,
+   "board": "KPK",
+   "current_group": "matric_science_cs",
+   "riasec": {
+    "R": 56,
+    "I": 17,
+    "A": 42,
+    "S": 57,
+    "E": 84,
+    "C": 63
+   },
+   "abilities": {
+    "spatial": "developing",
+    "planning": "developing",
+    "logic": "developing"
+   }
+  },
+  {
+   "id": "v141",
+   "grade": 9,
+   "board": "SINDH",
+   "current_group": "matric_science_cs",
+   "riasec": {
+    "R": 30,
+    "I": 75,
+    "A": 58,
+    "S": 38,
+    "E": 9,
+    "C": 55
+   },
+   "abilities": {
+    "spatial": "strong",
+    "abstract": "developing",
+    "planning": "developing"
+   }
+  },
+  {
+   "id": "v142",
+   "grade": 11,
+   "board": "AJK",
+   "current_group": "icom",
+   "riasec": {
+    "R": 7,
+    "I": 48,
+    "A": 38,
+    "S": 56,
+    "E": 69,
+    "C": 62
+   },
+   "abilities": {
+    "planning": "developing",
+    "numerical": "strong",
+    "logic": "solid"
+   }
+  },
+  {
+   "id": "v143",
+   "grade": 11,
+   "board": "AJK",
+   "current_group": null,
+   "riasec": {
+    "R": 31,
+    "I": 55,
+    "A": 90,
+    "S": 43,
+    "E": 56,
+    "C": 27
+   },
+   "abilities": {
+    "numerical": "solid",
+    "planning": "strong",
+    "spatial": "solid",
+    "abstract": "solid"
+   }
+  },
+  {
+   "id": "v144",
+   "grade": 11,
+   "board": "AJK",
+   "current_group": "ics",
+   "riasec": {
+    "R": 20,
+    "I": 76,
+    "A": 18,
+    "S": 66,
+    "E": 34,
+    "C": 31
+   },
+   "abilities": {
+    "numerical": "solid",
+    "logic": "developing",
+    "abstract": "strong",
+    "planning": "strong"
+   }
+  },
+  {
+   "id": "v145",
+   "grade": 10,
+   "board": "FBISE",
+   "current_group": null,
+   "riasec": {
+    "R": 94,
+    "I": 38,
+    "A": 59,
+    "S": 50,
+    "E": 73,
+    "C": 44
+   },
+   "abilities": {
+    "logic": "strong",
+    "numerical": "strong",
+    "verbal": "strong",
+    "spatial": "strong"
+   }
+  },
+  {
+   "id": "v146",
+   "grade": 11,
+   "board": "AJK",
+   "current_group": null,
+   "riasec": {
+    "R": 87,
+    "I": 42,
+    "A": 52,
+    "S": 77,
+    "E": 31,
+    "C": 42
+   },
+   "abilities": {
+    "abstract": "developing",
+    "verbal": "strong",
+    "numerical": "developing",
+    "logic": "solid"
+   }
+  },
+  {
+   "id": "v147",
+   "grade": 8,
+   "board": "KPK",
+   "current_group": null,
+   "riasec": {
+    "R": 80,
+    "I": 48,
+    "A": 82,
+    "S": 33,
+    "E": 31,
+    "C": 21
+   },
+   "abilities": {
+    "planning": "solid",
+    "logic": "solid",
+    "numerical": "strong",
+    "spatial": "solid"
+   }
+  },
+  {
+   "id": "v148",
+   "grade": 12,
+   "board": "FBISE",
+   "current_group": "a_level",
+   "riasec": {
+    "R": 85,
+    "I": 59,
+    "A": 36,
+    "S": 30,
+    "E": 34,
+    "C": 54
+   },
+   "abilities": {
+    "planning": "strong",
+    "verbal": "strong",
+    "spatial": "solid"
+   }
+  },
+  {
+   "id": "v149",
+   "grade": 11,
+   "board": "FBISE",
+   "current_group": "nursing_diploma_early",
+   "riasec": {
+    "R": 28,
+    "I": 55,
+    "A": 48,
+    "S": 74,
+    "E": 22,
+    "C": 17
+   },
+   "abilities": {
+    "abstract": "strong",
+    "spatial": "solid",
+    "planning": "developing"
+   }
+  },
+  {
+   "id": "v150",
+   "grade": 11,
+   "board": "SINDH",
+   "current_group": "ics",
+   "riasec": {
+    "R": 94,
+    "I": 39,
+    "A": 66,
+    "S": 27,
+    "E": 58,
+    "C": 19
+   },
+   "abilities": {
+    "abstract": "strong",
+    "logic": "solid"
+   }
+  }
+ ]
+}
