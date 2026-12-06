@@ -9,6 +9,7 @@ import { eventProblems } from './rules.ts';
 import { MemorySink, MemoryStore, createRun } from './run.ts';
 import { SAMPLE_PLAN } from './samplePlan.ts';
 import {
+  weekRows,
   advance,
   currentStep,
   fitProgress,
@@ -147,4 +148,19 @@ test('each step keeps its own saved progress', () => {
   a.host.save({ seen: 1 });
   assert.deepEqual(newRun(new MemorySink(), store, 'w1s1').saved, { seen: 1 });
   assert.equal(newRun(new MemorySink(), store, 'w1s2').saved, null);
+});
+
+test("TC-GAME-12 Home lists this week's games: done, next and later; after the last week all are done", () => {
+  let p = startProgress(SAMPLE_PLAN);
+  const first = weekRows(SAMPLE_PLAN, p);
+  assert.ok(first);
+  assert.deepEqual(first.rows.map((r) => r.state), ['next', ...first.rows.slice(1).map(() => 'later')]);
+  p = advance(SAMPLE_PLAN, p).progress;
+  const again = weekRows(SAMPLE_PLAN, p);
+  if (again && again.week === first.week) assert.equal(again.rows[0].state, 'done');
+  while (currentStep(SAMPLE_PLAN, p)) p = advance(SAMPLE_PLAN, p).progress;
+  const end = weekRows(SAMPLE_PLAN, p);
+  assert.ok(end);
+  assert.equal(end.week.week, SAMPLE_PLAN.weeks[SAMPLE_PLAN.weeks.length - 1].week);
+  assert.ok(end.rows.every((r) => r.state === 'done'));
 });

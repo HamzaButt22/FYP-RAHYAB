@@ -65,7 +65,7 @@ The listing is English only (ADR-0016). Urdu captions and the Urdu listing were 
 2. Re-export: `python design/screens/tools/render_png.py S-07`.
 3. **Updating Figma:** edit the layers there, or re-import with `../figma/rahyaab-screens-light.html` and `../figma/rahyaab-screens-dark.html` (see `../figma/README.md`).
 
-**Sample content:** names, schools and results are invented. "Ayesha_10" is a nickname, as the app never asks for a real name.
+**Sample content:** names, schools and results are invented. "Kite_10" is a nickname, as the app never asks for a real name.
 
 **Placeholders:** the scene illustration (S-08b) and the avatar (S-06) are placeholder shapes until the illustration and Rive work is done.
 

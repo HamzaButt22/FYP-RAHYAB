@@ -28,6 +28,23 @@ def main() -> int:
             problems.append(f"gate {gid}: a {gate['verification']} gate needs source and source_url")
         if "last_verified" not in gate:
             problems.append(f"gate {gid}: last_verified is missing")
+        if gate.get("verification") == "unverified" and gate.get("last_verified") and not gate.get("check_with"):
+            problems.append(f"gate {gid}: an unverified gate needs check_with (who the app tells students to ask)")
+
+    # Entry tests (test_info): each name a path lists is explained once, with the same honesty rules.
+    tests = streams.get("test_info", {}).get("items", {})
+    for name, info in tests.items():
+        if info.get("verification") not in LEVELS or not info.get("last_verified"):
+            problems.append(f"test {name}: needs verification and last_verified")
+        elif info["verification"] == "unverified" and not info.get("check_with"):
+            problems.append(f"test {name}: an unverified test needs check_with")
+        elif info["verification"] != "unverified" and not (info.get("source_url") and info.get("source_name")):
+            problems.append(f"test {name}: a {info['verification']} test needs source_name and source_url")
+    for group in streams["by_class"].values():
+        for path in group["paths"] + group.get("library_paths", []):
+            for name in path.get("tests", []):
+                if name not in tests:
+                    problems.append(f"path {path['id']}: test {name!r} has no test_info entry")
 
     for item in streams["routes"]["items"]:
         entries = list(item.get("by_board", {}).items()) or [(item.get("id", "?"), item)]
@@ -38,13 +55,15 @@ def main() -> int:
                 problems.append(f"route {item.get('id')} / {name}: a {entry['verification']} rule needs source and source_url")
 
     for group in streams["by_class"].values():
-        for path in group["paths"]:
+        # library_paths (such as O Level) are shown in Explore only: never scored, so no RIASEC profile.
+        for path in group["paths"] + group.get("library_paths", []):
             pid = path["id"]
-            profile = path.get("riasec", {})
-            if set(profile) != set("RIASEC") or not all(0.0 <= v <= 1.0 for v in profile.values()):
-                problems.append(f"path {pid}: riasec needs R, I, A, S, E, C in [0, 1]")
-            if pid not in occupations:
-                problems.append(f"path {pid}: no occupation list in path_occupations.json")
+            if path in group["paths"]:
+                profile = path.get("riasec", {})
+                if set(profile) != set("RIASEC") or not all(0.0 <= v <= 1.0 for v in profile.values()):
+                    problems.append(f"path {pid}: riasec needs R, I, A, S, E, C in [0, 1]")
+                if pid not in occupations:
+                    problems.append(f"path {pid}: no occupation list in path_occupations.json")
             # Stream library facts (FR-60): every fact shown to students needs a source and a check date.
             boards = {"FBISE", "PUNJAB", "SINDH", "KPK", "BALOCHISTAN", "AJK", "CAMBRIDGE", "OTHER"}
             for board, entry in (path.get("subjects_by_board") or {}).items():

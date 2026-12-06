@@ -117,6 +117,7 @@ Feature: Read aloud (FR-96)
 | TC-GAME-09 | Letter readability | Mean SE moves 0.60 → 0.45 → 0.55 | Readable share goes 0.62 → 0.85 → 0.69, and can go down | FR-94 | T-UNIT | A | 1 |
 | TC-GAME-10 | Break nudge | Play for 20 minutes without stopping | Break suggestion shown once | NFR-63 | T-E2E | A | 2 |
 | TC-GAME-11 | Value moment | Play the value moment | `value_choice` logged; no effect on the top-1 ranking in golden tests | FR-92 | T-UNIT | A | 2 |
+| TC-GAME-12 | This week on Home | Open Home at the start of a week, after one game, and after the last week | Each game of the week with its banner and "Next", "Done" or "Later" (icon and word, not colour alone); after the last week, "Your games" with all done | FR-13 | T-UNIT | A | 2 |
 
 ### 2.3 Telemetry and sync (RFC-0002)
 
@@ -162,6 +163,7 @@ Feature: Read aloud (FR-96)
 | TC-SHARE-11 | Share with family in the app (S-14) | Open the Family tab with no result, without consent, offline, after 20 links today, with a server error, then with a result and consent | "Play first", "Your family's OK first" (with a link to S-04), "No internet", "Try again tomorrow", "Something went wrong" (each from an `errors[]` or problem code, never server text); with both, "Make a link" shows the link once with Copy and Send | FR-66, NFR-42 | T-UNIT | A | 1 |
 | TC-SHARE-12 | The student's list of links | List links that are active, expired and turned off | Each shows its state, days left (active only) and how many times it was opened; active links first and only they can be turned off | FR-66 | T-UNIT | A | 1 |
 | TC-SHARE-13 | One name for each path | Compare the path and Plan B names on the results screen (S-10b), the stream page (S-13) and the parent page (P-01) | Every surface uses the same name from `streams.json` | FR-67 | T-UNIT | A | 1 |
+| TC-SHARE-14 | Remove ended links | One active, one turned-off and one expired link; another student's turned-off link; tap "Remove ended links" | `DELETE /share-links/ended` removes 2; only the active link is listed and still opens; the other student's list is unchanged; again removes 0; no token gives `401` | FR-66 | T-INT | A | 2 |
 
 ### 2.6 Dashboard and admin
 
@@ -277,6 +279,8 @@ Feature: Read aloud (FR-96)
 | TC-SCORE-14 | Random tapping | 300 plays of the 30-slot schedule, every answer a coin flip | At most 15% ranked before the extra week; after it, at most 3% "medium" and at most 3% "strong" (was 100%, 98% and 70%) | FR-51, NFR-60 | T-UNIT | A | 1 |
 | TC-SCORE-15 | Clear student is fairly sure | A student who answers every pair consistently, one type always first | Confidence "medium", top band "strong"; an extra-week result on thin evidence shows only "worth a look" | FR-43, FR-51 | T-UNIT | A | 1 |
 | TC-SCORE-12 | Shape, not level | Raise every interest score by the same amount | The interest match does not change; an artistic-social profile ranks FA Humanities first, a realistic one ranks technical paths first | FR-44 | T-UNIT | A | 1 |
+| TC-SCORE-16 | Puzzles count in the result | Play logic and number puzzles in scored weeks (one student mostly right, one mostly wrong), and puzzles in accessible mode; compute | `tasks_measured` lists the families played, `model_versions.m2` set, ability estimates stored in `trait_estimate`; the strong student's ability terms are all higher; accessible-mode puzzles never scored; fewer than 4 puzzles in a family = not measured; only the first try at each puzzle counts; weak puzzles never give an "ability support" reason; a strong family is named in the reason ("Your shape and space puzzles went well") | FR-44, FR-56, FR-98 | T-UNIT, T-INT | A | 1 |
+| TC-SCORE-17 | Optional marks | Enter marks on S-05 (0-100, up to 2 decimals), change them, clear them; send 101, -1, text, true, an unknown subject; compute after entering good science marks | Saved, replaced as a set, cleared by an empty set; each bad value `422` with a `marks.*` field error; the next result has a `marks` contribution for paths whose subjects are entered (scoring.json `marks_subjects`), a "your marks" reason only at 60% or more, and marks never close a door | FR-08, FR-44, FR-45 | T-UNIT, T-INT | A | 1 |
 | TC-LIC-03 | Store purchase (post-MVP) | Valid, forged and refunded store purchase tokens | Only the valid one creates an `individual` licence; a refund ends it | FR-108 | T-INT | C | post-MVP |
 | TC-EDGE-08 | Over-age learner | Age 22, class 9 | Allowed; older-learner routes shown (private candidate, open schooling, technical); age stored as a band only | FR-100, FR-104 | T-UNIT | A | 1 |
 | TC-EDGE-09 | Unusual combination check | Class 9 with birth year 1999 | Soft question "Is that right?"; both answers work; no error | FR-100 | T-E2E | A | 2 |

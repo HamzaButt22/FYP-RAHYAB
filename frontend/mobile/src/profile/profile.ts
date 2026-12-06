@@ -24,12 +24,31 @@ export interface Profile {
   district: string | null;
   age_band: string;
   situation: Situation | null;
+  /** Optional percentages the student entered (FR-08), or null. */
+  marks: Marks | null;
   /** The current-group ids this student's class can choose from (empty for class 8). */
   groups: string[];
 }
 
+/** The marks a student may enter, in this order on screen (the API and scorer use the same keys). */
+export const MARKS_SUBJECTS = ['overall', 'math', 'physics', 'chemistry', 'biology', 'computer', 'english', 'urdu'] as const;
+export type Subject = (typeof MARKS_SUBJECTS)[number];
+export type Marks = Partial<Record<Subject, number>>;
+
 /** The fields the screen edits. */
-export type Details = Pick<Profile, 'board' | 'current_group' | 'situation'>;
+export type Details = Pick<Profile, 'board' | 'current_group' | 'situation' | 'marks'>;
+
+/** A typed mark: empty is no mark (null); otherwise a number 0-100 with at most 2 decimals, or 'invalid'. */
+export function parseMark(text: string): number | null | 'invalid' {
+  const s = text.trim();
+  if (!s) return null;
+  if (!/^\d{1,3}(\.\d{1,2})?$/.test(s)) return 'invalid';
+  const n = Number(s);
+  return n >= 0 && n <= 100 ? n : 'invalid';
+}
+
+const sameMarks = (a: Marks | null, b: Marks | null) =>
+  JSON.stringify(Object.entries(a ?? {}).sort()) === JSON.stringify(Object.entries(b ?? {}).sort());
 
 /** What kind of group a class chooses from: none yet (class 8), a Matric group, or an Intermediate stream. */
 export function groupKind(grade: number): 'none' | 'matric' | 'intermediate' {
@@ -49,6 +68,7 @@ export function changedFields(before: Details, after: Details): Partial<Details>
   for (const key of ['board', 'current_group', 'situation'] as const) {
     if (before[key] !== after[key]) (out as Record<string, unknown>)[key] = after[key];
   }
+  if (!sameMarks(before.marks, after.marks)) out.marks = after.marks && Object.keys(after.marks).length ? after.marks : null;
   return out;
 }
 

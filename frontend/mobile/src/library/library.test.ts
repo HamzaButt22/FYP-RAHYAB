@@ -9,12 +9,14 @@ import {
   LEVELS,
   doorsFor,
   findPath,
+  gatesFor,
   levelForGrade,
   missingFacts,
   nextSteps,
   pathName,
   pathsAt,
   similarPaths,
+  testsFor,
   topTypes,
   type StreamsData,
 } from './library.ts';
@@ -52,7 +54,7 @@ test('each class opens on the choice it makes next', () => {
   assert.equal(levelForGrade(10), '9-10');
   assert.equal(levelForGrade(11), '11-12');
   assert.equal(levelForGrade(null), '9-10');
-  assert.equal(pathsAt(data, '8').length, 4);
+  assert.equal(pathsAt(data, '8').length, 5); // 4 Matric groups and O Level (library only)
   assert.ok(LEVELS.every((l) => pathsAt(data, l).length > 0));
 });
 
@@ -87,7 +89,7 @@ test('doors carry their state, and a door resting only on unverified rules says 
     doors.map((d) => [d.to, d.state, d.checkWithSchool]),
     [['engineering', 'open', false], ['medicine', 'closed', false]],
   );
-  assert.equal(doorsFor(data, 'a_level')[0].checkWithSchool, true); // IBCC equivalence is unverified
+  assert.equal(doorsFor(data, 'a_level')[0].checkWithSchool, false); // IBCC equivalence read on ibcc.edu.pk (v1.5.0)
   assert.deepEqual(doorsFor(data, 'general_science'), []);
 });
 
@@ -106,7 +108,8 @@ test('every label the library screens show exists in en.json', () => {
     'library.notesTitle', 'library.similarTitle', 'library.verify', 'library.missing', 'library.source',
     'library.subjectsTitle', 'library.costTitle', 'library.costPerYear', 'library.costTotal', 'library.costNote',
     ...['subjects', 'duration', 'cost'].map((f) => `library.facts.${f}`),
-    'library.notFound', 'results.checkWithBoard',
+    'library.notFound', 'results.checkWithBoard', 'library.suitsMirror', 'library.checked', 'library.askAbout',
+    'library.askWho', 'library.testRunBy', 'library.openPath',
     ...LEVELS.map((l) => `library.levels.${l}`),
     ...LEVELS.map((l) => `library.levelHints.${l}`),
     ...['open', 'extra_step', 'closed'].map((s) => `results.doorState.${s}`),
@@ -125,4 +128,38 @@ test('the page names only the FR-60 facts that are still missing from the data',
     }),
     [],
   );
+});
+
+test('O Level is in Explore after class 8 but has no interest profile, so it is never compared or scored', () => {
+  const o = findPath(data, 'o_level');
+  assert.equal(o?.level, '8');
+  assert.deepEqual(topTypes(o!.path), []);
+  assert.deepEqual(similarPaths(data, 'o_level'), []);
+  assert.ok(similarPaths(data, 'matric_science_bio').every((p) => p.id !== 'o_level'));
+  assert.ok(nextSteps(data, o!.path).some((s) => s.kind === 'path' && s.id === 'a_level'));
+});
+
+test('entry rules: the gates of every path have a date, and each one names a source or who to ask', () => {
+  for (const level of LEVELS) {
+    for (const p of pathsAt(data, level)) {
+      for (const g of gatesFor(data, p.id)) {
+        assert.ok(g.last_verified, g.id);
+        assert.ok(g.verification === 'unverified' ? g.check_with : g.source_name, g.id);
+      }
+    }
+  }
+  const medicine = gatesFor(data, 'medicine').map((g) => g.id);
+  assert.ok(medicine.includes('mbbs_marks'));
+  assert.equal(gatesFor(data, 'armed_forces').at(-1)?.verification, 'unverified'); // verified rules come first
+});
+
+test('every entry test a path lists is explained once', () => {
+  for (const level of LEVELS) {
+    for (const p of pathsAt(data, level)) {
+      for (const t of testsFor(data, p)) assert.ok(t.info, `${p.id}: ${t.name} has no test_info`);
+    }
+  }
+  const [mdcat] = testsFor(data, findPath(data, 'medicine')!.path);
+  assert.equal(mdcat.name, 'MDCAT');
+  assert.match(mdcat.info!.run_by, /PM&DC/);
 });

@@ -80,3 +80,38 @@ def test_only_the_editable_fields_with_known_values_are_accepted(api: TestClient
 def test_the_profile_needs_a_signed_in_student(api: TestClient) -> None:
     assert api.get(URL).status_code == 401
     assert api.patch(URL, json={"board": "FBISE"}, headers=MERGE).status_code == 401
+
+
+def test_tc_score_17_a_student_can_add_change_and_clear_their_marks(api: TestClient, world: World) -> None:
+    headers = join(api, world, grade=10)
+    r = patch(api, headers, {"marks": {"math": 81, "physics": 77.5, "overall": 79}})
+    assert r.status_code == 200, r.text
+    assert r.json()["marks"] == {"math": 81, "physics": 77.5, "overall": 79}
+    assert patch(api, headers, {"marks": {"biology": 90}}).json()["marks"] == {"biology": 90}  # replaces
+    assert patch(api, headers, {"marks": {}}).json()["marks"] is None  # an empty set clears them
+    assert patch(api, headers, {"marks": None}).json()["marks"] is None
+
+
+def test_tc_score_17_marks_are_checked_on_the_server(api: TestClient, world: World) -> None:
+    headers = join(api, world, grade=10)
+    for bad in (
+        {"math": 101},
+        {"math": -1},
+        {"math": "90"},
+        {"math": True},
+        {"astrology": 50},
+        {"math": None},
+    ):
+        r = patch(api, headers, {"marks": bad})
+        assert r.status_code == 422, bad
+        assert r.json()["errors"][0]["field"].startswith("marks"), r.text
+
+
+def test_tc_score_17_the_profile_and_the_scorer_know_the_same_subjects() -> None:
+    from typing import get_args
+
+    from rahyaab_scoring import congruence
+
+    from rahyaab_api.routers import profile
+
+    assert set(get_args(profile.Subject)) == set(congruence.MARKS_SUBJECTS)

@@ -1,6 +1,7 @@
 // S-07 Home (FR-13, FR-52): this week's game (PlayCard: banner, name, place in the week, time left, one
-// Start/Continue button), the letter preview (how readable it is, S-21) with the last diary page (S-09), and
-// the paths, locked with a progress bar until four scored weeks are done. Until the family's consent slip is
+// Start/Continue button), the week's games with their banners and states (WeekList), the letter preview (how
+// readable it is, S-21) with the last diary page (S-09), and the paths, locked with a progress bar until four
+// scored weeks are done. Until the family's consent slip is
 // claimed, a banner says that nothing is saved yet and links to S-04 (FR-05).
 
 import { router, useFocusEffect } from 'expo-router';
@@ -13,6 +14,7 @@ import { Button } from '@/components/Button';
 import { Columns } from '@/components/Columns';
 import { EmptyState } from '@/components/EmptyState';
 import { PlayCard } from '@/components/PlayCard';
+import { WeekList } from '@/components/WeekList';
 import { Screen } from '@/components/Screen';
 import { ReadabilityBar } from '@/components/ReadabilityBar';
 import { letterShare, scoreInterests, type Journal } from '@/diary/journal';
@@ -26,6 +28,7 @@ import {
   minutesLeftThisWeek,
   resultsUnlocked,
   scoredWeeksDone,
+  weekRows,
   type Progress,
 } from '@/game/weekLoop';
 import { useAppState } from '@/state/AppState';
@@ -67,6 +70,7 @@ export default function HomeScreen() {
   const done = progress ? scoredWeeksDone(ACTIVE_PLAN, progress) : 0;
   const share = journal ? letterShare(scoreInterests(journal.choices).meanSe) : 0;
   const lastWeek = progress?.completedWeeks[progress.completedWeeks.length - 1];
+  const thisWeek = progress ? weekRows(ACTIVE_PLAN, progress) : null;
 
   return (
     <Screen edges={['top']} wide>
@@ -108,6 +112,18 @@ export default function HomeScreen() {
             />
           ) : null}
           {progress && !here ? <EmptyState title={t('home.allDone')} body={t('home.allDoneBody')} /> : null}
+          {thisWeek ? (
+            <WeekList
+              title={
+                here
+                  ? thisWeek.week.week === 0
+                    ? t('home.prologue')
+                    : t('home.weekTitle', { n: thisWeek.week.week })
+                  : t('home.yourGames')
+              }
+              rows={thisWeek.rows.map((r) => ({ id: r.step.id, module: r.step.module, state: r.state }))}
+            />
+          ) : null}
         </>
         <>
           {progress ? (
@@ -156,9 +172,6 @@ export default function HomeScreen() {
             </View>
           ) : null}
 
-          {__DEV__ ? (
-            <Button kind="text" label={t('home.gameLab')} onPress={() => router.push('/game-lab')} />
-          ) : null}
         </>
       </Columns>
     </Screen>

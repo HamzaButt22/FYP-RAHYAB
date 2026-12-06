@@ -46,6 +46,7 @@ MEDIUM_MIN_AGREEMENT = 0.7
 BAND_ORDER = ("worth_a_look", "good", "strong")
 WEEKS_FOR_RESULTS = 4  # FR-52: the paths open after week 4 (the app's weekLoop.ts WEEKS_FOR_RESULTS)
 ABILITY_REASON_MIN = 0.5  # "your task results support it" only at or above an average ability term
+GOOD_MARKS = 0.6  # a "your marks support it" reason needs the path's subjects to average 60% or more
 
 
 class InsufficientEvidence(Exception):
@@ -137,6 +138,8 @@ def _reasons(
     path_profile: Mapping[str, float],
     contributions: Mapping[str, float],
     doors: Sequence[rules.Door],
+    strong_families: Sequence[str] = (),
+    good_marks: bool = False,
 ) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     top_student = sorted(RIASEC, key=lambda t: (-student[t], RIASEC.index(t)))[:3]
@@ -148,7 +151,9 @@ def _reasons(
         # average result is a reason "for" the path; weak puzzle results lower the fit but never claim support.
         total_w = sum(congruence.WEIGHTS[k] for k in contributions)
         if contributions["ability"] * total_w / congruence.WEIGHTS["ability"] >= ABILITY_REASON_MIN:
-            out.append({"code": "ability_support"})
+            out.append({"code": "ability_support", "families": list(strong_families)})
+    if "marks" in contributions and good_marks:
+        out.append({"code": "marks_support"})
     open_doors = [d.to for d in doors if d.state == "open"]
     if open_doors:
         out.append({"code": "keeps_doors_open", "doors": open_doors})
@@ -175,6 +180,14 @@ def _plan_b(
 
     best = max(others, key=lambda pid: (similarity(pid), -ranked_all.index(pid)))
     return [best]
+
+
+def _strong(theta_ability: Mapping[str, float | None], families: Sequence[str]) -> list[str]:
+    """The path's families at or above an average result (theta >= 0 on the Rasch scale).
+
+    When the reason's threshold is met (mean Phi(theta) >= 0.5) at least one family is here, so the reason
+    always names one."""
+    return [f for f in families if (v := theta_ability.get(f)) is not None and v >= 0]
 
 
 def input_hash(payload: Mapping[str, Any]) -> str:
@@ -209,6 +222,12 @@ def recommend(
 
     m3 = scoring["m3_recommender"]
     min_diff = float(m3["congruence"]["min_differentiation"]["value"])
+    marks_subjects = m3["congruence"].get("marks_subjects", {})
+
+    def subjects(p: Mapping[str, Any]) -> list[str]:
+        found = p.get("subjects") or marks_subjects.get(p["id"], [])
+        return [x for x in found if isinstance(x, str)]
+
     differentiated = differentiation >= min_diff
     fits = [
         congruence.path_fit(
@@ -218,7 +237,7 @@ def recommend(
             theta_ability,
             p.get("abilities", []),
             context.marks,
-            p.get("subjects", []),
+            subjects(p),
             min_diff,
         )
         for p in paths
@@ -229,6 +248,7 @@ def recommend(
     ordered = congruence.rank(fits, top=len(fits))
     top = ordered[:3]
     profiles = {p["id"]: p["riasec"] for p in paths}
+    by_id = {p["id"]: p for p in paths}
     door_rules = rules.all_doors([f.path_id for f in top], streams, context.current_group)
     student_phi = dict(zip(RIASEC, congruence.student_profile(scores.theta), strict=True))
     bands = m3["fit_bands"]
@@ -244,14 +264,23 @@ def recommend(
                 "stream_id": f.path_id,
                 "fit": round(f.fit, 4),
                 "fit_band": _capped(fit_band(f.fit, bands), confidence, thin_evidence),
-                "reasons": _reasons(student_phi, profiles[f.path_id], f.contributions, doors),
+                "reasons": _reasons(
+                    student_phi,
+                    profiles[f.path_id],
+                    f.contributions,
+                    doors,
+                    _strong(theta_ability, by_id[f.path_id].get("abilities", [])),
+                    (congruence.marks_support(context.marks, subjects(by_id[f.path_id])) or 0.0)
+                    >= GOOD_MARKS,
+                ),
                 "doors": [d.as_json() for d in doors],
                 "plan_b": _plan_b(f.path_id, [x.path_id for x in top], ranked_ids, profiles),
             }
         )
 
     versions = {"irt": interests.MODEL_ID, "m3": M3_ID, "rules": f"streams-{streams['version']}"}
-    if any(v is not None for v in theta_ability.values()):
+    measured = {k: round(v, 4) for k, v in sorted(theta_ability.items()) if v is not None}
+    if measured:
         versions["m2"] = abilities.MODEL_ID  # only when puzzles counted, so older results keep their hash
     features = {
         "theta": {t: round(scores.theta[t], 4) for t in RIASEC},
@@ -264,6 +293,7 @@ def recommend(
         "repeated_pairs": scores.repeated_pairs,
         "agreement": None if scores.agreement is None else round(scores.agreement, 4),
         "weeks_played": context.weeks_played,
+        "ability": measured,
     }
     hash_input = {
         "choices": sorted((interests.canonical_pair(c.pair) or c.pair, c.picked) for c in choices),

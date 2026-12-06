@@ -230,3 +230,36 @@ def test_tc_sec_13_the_template_escapes_what_students_typed() -> None:
         provisional=True,
     )
     assert "<script>alert" not in html and "&lt;script&gt;" in html and "&lt;b&gt;x" in html
+
+
+def test_tc_share_14_a_student_removes_their_ended_links_and_keeps_active_ones(
+    api: TestClient, world: World, pack: str
+) -> None:
+    s, result = with_result(api, world, pack)
+    active, turned_off, expired = (make_link(api, s, result["id"]) for _ in range(3))
+    assert api.delete(f"{LINKS}/{turned_off['id']}", headers=s.headers).status_code == 204
+    world.admin.connect().execution_options(isolation_level="AUTOCOMMIT").execute(
+        text("UPDATE share_link SET expires_at = now() - interval '1 second' WHERE id = :i"),
+        {"i": expired["id"]},
+    )
+    other, other_result = with_result(api, world, pack, prefer="SEACIR")
+    theirs = make_link(api, other, other_result["id"])
+    api.delete(f"{LINKS}/{theirs['id']}", headers=other.headers)
+
+    r = api.delete(f"{LINKS}/ended", headers=s.headers)
+    assert r.status_code == 200 and r.json() == {"removed": 2}
+    assert [x["id"] for x in api.get(LINKS, headers=s.headers).json()] == [active["id"]]
+    assert api.get(f"/p/{token_of(active)}").status_code == 200  # the active link still works
+    assert len(api.get(LINKS, headers=other.headers).json()) == 1  # nobody else's links are touched
+    assert api.delete(f"{LINKS}/ended", headers=s.headers).json() == {"removed": 0}
+    assert api.delete(f"{LINKS}/ended").status_code == 401
+
+
+def test_tc_score_16_the_parent_page_words_the_puzzle_and_marks_reasons() -> None:
+    say = parent._reason
+    assert say("Kite_10", {"code": "ability_support", "families": ["spatial", "numerical"]}, {}) == (
+        "Kite_10's shape and space and number puzzles went well."
+    )
+    assert say("Kite_10", {"code": "ability_support"}, {}) == ""  # never a claim without the puzzles
+    marks = say("Kite_10", {"code": "marks_support"}, {})
+    assert marks == "Kite_10's marks in the subjects it needs are good."

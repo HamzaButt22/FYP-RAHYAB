@@ -12,7 +12,7 @@ object "class9B : SchoolClass" as class9B {
   section = "B"
 }
 object "ayesha : Student" as ayesha {
-  nickname = "Ayesha_10"
+  nickname = "Kite_10"
   grade = 9
   currentGroup = "Science (Computer)"
   ageBand = "13-15"

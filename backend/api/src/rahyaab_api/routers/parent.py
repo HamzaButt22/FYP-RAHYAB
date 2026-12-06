@@ -103,6 +103,17 @@ def _costs() -> dict[str, dict[str, Any]]:
     }
 
 
+# The app's words for the puzzle families (en.json results.family).
+FAMILY_WORDS = {
+    "spatial": "shape and space",
+    "abstract": "pattern",
+    "numerical": "number",
+    "logic": "logic",
+    "planning": "planning",
+    "verbal": "word",
+}
+
+
 def _join(words: list[str]) -> str:
     return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
 
@@ -113,7 +124,10 @@ def _reason(nickname: str, reason: dict[str, Any], names: dict[str, str]) -> str
     if code == "interest_match" and types:
         return f"{nickname}'s choices lean towards {_join(types)}, and so does this path."
     if code == "ability_support":
-        return f"{nickname}'s task results support it."
+        families = [FAMILY_WORDS[f] for f in reason.get("families", []) if f in FAMILY_WORDS]
+        return f"{nickname}'s {_join(families)} puzzles went well." if families else ""
+    if code == "marks_support":
+        return f"{nickname}'s marks in the subjects it needs are good."
     if code == "keeps_doors_open" and reason.get("doors"):
         return f"It keeps {_join([names.get(d, d) for d in reason['doors']])} open."
     if code == "path_strength" and types:

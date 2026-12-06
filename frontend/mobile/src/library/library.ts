@@ -12,7 +12,8 @@ export type DoorState = 'open' | 'extra_step' | 'closed';
 export interface LibraryPath {
   id: string;
   name: string;
-  riasec: Record<InterestType, number>;
+  /** Missing on library-only entries (such as O Level), which are never scored. */
+  riasec?: Record<InterestType, number>;
   tests?: string[];
   requires?: string[];
   opens?: string[];
@@ -41,10 +42,36 @@ export function missingFacts(path: LibraryPath): Fact[] {
   return out;
 }
 
+export type Verification = 'primary' | 'reported' | 'unverified';
+
+/** An entry rule (marks, subjects) with its source. An unverified one names who to ask instead (`check_with`). */
+export interface Gate {
+  id: string;
+  rule: string;
+  applies_to: string[];
+  verification: Verification;
+  last_verified: string | null;
+  source_name?: string;
+  check_with?: string;
+}
+
+/** What one entry-test name means: who runs it and what it is for. */
+export interface TestInfo {
+  full_name?: string;
+  run_by: string;
+  for: string;
+  verification: Verification;
+  last_verified: string;
+  source_name?: string;
+  check_with?: string;
+}
+
 export interface StreamsData {
   version: string;
-  by_class: Record<Level, { decision: string; paths: LibraryPath[] }>;
-  gates: { id: string; verification: 'primary' | 'reported' | 'unverified' }[];
+  /** `library_paths` are shown in Explore only (never scored), such as O Level after class 8. */
+  by_class: Record<Level, { decision: string; paths: LibraryPath[]; library_paths?: LibraryPath[] }>;
+  gates: Gate[];
+  test_info?: { items: Record<string, TestInfo> };
   doors: {
     destinations: Record<string, { label_key: string }>;
     by_path: Record<string, { to: string; state: DoorState; gates: string[]; route?: string }[]>;
@@ -62,12 +89,12 @@ export function levelForGrade(grade: number | null | undefined): Level {
 }
 
 export function pathsAt(data: StreamsData, level: Level): LibraryPath[] {
-  return data.by_class[level].paths;
+  return [...data.by_class[level].paths, ...(data.by_class[level].library_paths ?? [])];
 }
 
 export function findPath(data: StreamsData, id: string): { path: LibraryPath; level: Level } | null {
   for (const level of LEVELS) {
-    const path = data.by_class[level].paths.find((p) => p.id === id);
+    const path = pathsAt(data, level).find((p) => p.id === id);
     if (path) return { path, level };
   }
   return null;
@@ -81,7 +108,8 @@ export function pathName(data: StreamsData, id: string): string | null {
 
 /** The interest types a path suits most, strongest first. */
 export function topTypes(path: LibraryPath, n = 3): InterestType[] {
-  return [...TYPES].sort((a, b) => path.riasec[b] - path.riasec[a]).slice(0, n);
+  const r = path.riasec;
+  return r ? [...TYPES].sort((a, b) => r[b] - r[a]).slice(0, n) : [];
 }
 
 function pearson(a: Record<InterestType, number>, b: Record<InterestType, number>): number {
@@ -103,10 +131,11 @@ function pearson(a: Record<InterestType, number>, b: Record<InterestType, number
 /** Other paths at the same level with the most similar interest profile: worth comparing. */
 export function similarPaths(data: StreamsData, id: string, n = 2): LibraryPath[] {
   const found = findPath(data, id);
-  if (!found) return [];
+  const mine = found?.path.riasec;
+  if (!found || !mine) return [];
   return pathsAt(data, found.level)
-    .filter((p) => p.id !== id)
-    .map((p) => ({ p, r: pearson(found.path.riasec, p.riasec) }))
+    .filter((p) => p.id !== id && p.riasec)
+    .map((p) => ({ p, r: pearson(mine, p.riasec!) }))
     .sort((a, b) => b.r - a.r)
     .slice(0, n)
     .map((x) => x.p);
@@ -136,4 +165,15 @@ export function doorsFor(
     // A door resting only on unverified rules is never stated as a rule (streams.json doors description).
     checkWithSchool: d.gates.length > 0 && d.gates.every((g) => verification.get(g) === 'unverified'),
   }));
+}
+
+/** The entry rules for this path, verified ones first (an unverified one is shown as "ask <check_with>"). */
+export function gatesFor(data: StreamsData, id: string): Gate[] {
+  const rank: Record<Verification, number> = { primary: 0, reported: 1, unverified: 2 };
+  return data.gates.filter((g) => g.applies_to?.includes(id)).sort((a, b) => rank[a.verification] - rank[b.verification]);
+}
+
+/** Each entry test the path lists, with what it means when streams.json explains it. */
+export function testsFor(data: StreamsData, path: LibraryPath): { name: string; info: TestInfo | null }[] {
+  return (path.tests ?? []).map((name) => ({ name, info: data.test_info?.items[name] ?? null }));
 }

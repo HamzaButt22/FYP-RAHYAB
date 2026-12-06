@@ -1,4 +1,5 @@
-// S-13 Stream detail (FR-60, FR-65): who a path suits, what it needs first, entry tests, where it can lead
+// S-13 Stream detail (FR-60, FR-65): who a path suits, what it needs first (with each entry rule's source and
+// check date), entry tests explained, where it can lead
 // (with doors and their state), examples, length and notes when the data has them, and similar paths to
 // compare. Only facts in streams.json are shown; what is not there yet is named as "being checked".
 
@@ -12,7 +13,7 @@ import { ListenButton } from '@/components/ListenButton';
 import { Screen } from '@/components/Screen';
 import { joinList } from '@/i18n/joinList';
 import { STREAMS } from '@/library/data';
-import { doorsFor, findPath, missingFacts, nextSteps, similarPaths, topTypes } from '@/library/library';
+import { doorsFor, findPath, gatesFor, missingFacts, nextSteps, similarPaths, testsFor, topTypes } from '@/library/library';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 
@@ -40,7 +41,16 @@ export default function StreamScreen() {
 
   const { path } = found;
   const and = tx('results.and');
-  const suits = tx('library.suits', { list: joinList(topTypes(path).map((t) => tx(`results.type.${t}`)), and) });
+  const types = topTypes(path);
+  // A library-only path (O Level) has no interest profile: it suits whoever the Matric group it mirrors suits.
+  const suits = types.length
+    ? tx('library.suits', { list: joinList(types.map((t) => tx(`results.type.${t}`)), and) })
+    : tx('library.suitsMirror');
+  const gates = gatesFor(STREAMS, path.id);
+  const tests = testsFor(STREAMS, path);
+  // An unverified rule is never stated as a rule (streams.json verification_policy): it says who to ask.
+  const ruleText = (g: (typeof gates)[number]) =>
+    g.verification === 'unverified' ? tx('library.askAbout', { topic: g.rule, who: g.check_with }) : g.rule;
   const steps = nextSteps(STREAMS, path);
   const doors = doorsFor(STREAMS, path.id);
   const similar = similarPaths(STREAMS, path.id);
@@ -49,6 +59,7 @@ export default function StreamScreen() {
     path.name,
     suits,
     path.requires?.length ? `${tx('library.needsTitle')}: ${path.requires.join(', ')}.` : '',
+    ...gates.map(ruleText),
     path.tests?.length ? `${tx('library.testsTitle')}: ${path.tests.join(', ')}.` : '',
     path.notes ?? '',
   ]
@@ -71,15 +82,39 @@ export default function StreamScreen() {
         <AppText>{suits}</AppText>
       </Section>
 
-      {path.requires?.length ? (
+      {path.requires?.length || gates.length ? (
         <Section title={tx('library.needsTitle')}>
-          <AppText>{path.requires.join(', ')}</AppText>
+          {path.requires?.length ? <AppText>{path.requires.join(', ')}</AppText> : null}
+          {gates.map((g) => (
+            <View key={g.id} style={[styles.rule, { borderColor: colors.border }]}>
+              <AppText>{ruleText(g)}</AppText>
+              {g.verification !== 'unverified' ? (
+                <AppText variant="caption" color="muted">
+                  {tx('library.checked', { date: g.last_verified, source: g.source_name })}
+                </AppText>
+              ) : null}
+            </View>
+          ))}
         </Section>
       ) : null}
 
-      {path.tests?.length ? (
+      {tests.length ? (
         <Section title={tx('library.testsTitle')}>
-          <AppText>{path.tests.join(', ')}</AppText>
+          {tests.map(({ name, info }) => (
+            <View key={name} style={[styles.rule, { borderColor: colors.border }]}>
+              <AppText variant="label">{info?.full_name ? `${name} (${info.full_name})` : name}</AppText>
+              {info ? (
+                <>
+                  <AppText>{tx('library.testRunBy', { who: info.run_by, what: info.for })}</AppText>
+                  <AppText variant="caption" color="muted">
+                    {info.verification === 'unverified'
+                      ? tx('library.askWho', { who: info.check_with })
+                      : tx('library.checked', { date: info.last_verified, source: info.source_name })}
+                  </AppText>
+                </>
+              ) : null}
+            </View>
+          ))}
         </Section>
       ) : null}
 
@@ -87,7 +122,12 @@ export default function StreamScreen() {
         <Section title={tx('library.leadsTitle')}>
           {steps.map((s) =>
             s.kind === 'path' ? (
-              <Pressable key={s.id} accessibilityRole="link" onPress={() => router.push({ pathname: '/stream/[id]', params: { id: s.id } })}>
+              <Pressable
+                key={s.id}
+                accessibilityRole="link"
+                accessibilityLabel={tx('library.openPath', { name: s.name })}
+                onPress={() => router.push({ pathname: '/stream/[id]', params: { id: s.id } })}
+              >
                 <AppText color="primaryText">{`• ${s.name}`}</AppText>
               </Pressable>
             ) : (
@@ -166,6 +206,7 @@ export default function StreamScreen() {
             <Pressable
               key={p.id}
               accessibilityRole="button"
+              accessibilityLabel={tx('library.openPath', { name: p.name })}
               onPress={() => router.push({ pathname: '/stream/[id]', params: { id: p.id } })}
               style={({ pressed }) => [styles.similar, card, pressed && { backgroundColor: colors.sunken }]}
             >
@@ -175,9 +216,11 @@ export default function StreamScreen() {
         </Section>
       ) : null}
 
-      <AppText variant="caption" color="muted">
-        {tx('library.source')}
-      </AppText>
+      {types.length ? (
+        <AppText variant="caption" color="muted">
+          {tx('library.source')}
+        </AppText>
+      ) : null}
     </Screen>
   );
 }
@@ -197,6 +240,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
   grow: { flex: 1 },
   section: { gap: space[1] },
+  rule: { borderLeftWidth: 2, paddingLeft: space[2], gap: space[1] },
   note: { borderRadius: radius.md, padding: space[3] },
   similar: { borderWidth: 1, borderRadius: radius.lg, padding: space[3] },
 });

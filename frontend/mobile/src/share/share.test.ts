@@ -126,3 +126,10 @@ test('TC-SHARE-11 the preview lists the top paths and each Plan B once, not repe
     planB: ['dae', 'fa_humanities'],
   });
 });
+
+test('TC-SHARE-14 removing ended links has its own words in en.json', () => {
+  const en = JSON.parse(readFileSync(new URL('../i18n/locales/en.json', import.meta.url), 'utf8'));
+  for (const k of ['removeEnded', 'removeEndedHint', 'removeEndedTitle', 'removeEndedBody']) {
+    assert.equal(typeof en.family[k], 'string', k);
+  }
+});

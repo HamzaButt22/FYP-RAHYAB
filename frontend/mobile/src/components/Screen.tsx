@@ -31,7 +31,7 @@ export function Screen({ children, footer, centered = false, edges = ['top', 'bo
         contentContainerStyle={[styles.scroll, centered && styles.centered]}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={[frame, styles.column]}>{children}</View>
+        <View style={[frame, styles.column, !centered && styles.grow]}>{children}</View>
       </ScrollView>
       {footer ? <View style={[frame, styles.column, styles.footer]}>{footer}</View> : null}
     </SafeAreaView>
@@ -43,5 +43,6 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1, alignItems: 'center', paddingVertical: space[5] },
   centered: { justifyContent: 'center' },
   column: { alignSelf: 'center', gap: space[4] },
+  grow: { flexGrow: 1 }, // lets a screen centre a message in the space left (Middle, below)
   footer: { paddingBottom: space[4], paddingTop: space[2] },
 });

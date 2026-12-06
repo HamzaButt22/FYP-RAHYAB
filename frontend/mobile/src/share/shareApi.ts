@@ -1,5 +1,5 @@
 // The calls behind S-14 (docs/api/openapi.yaml: GET /results/latest, GET/POST /share-links,
-// DELETE /share-links/{linkId}). Each returns data or one ShareProblem the screen can word.
+// DELETE /share-links/{linkId}, DELETE /share-links/ended). Each returns data or one ShareProblem the screen can word.
 
 import { deleteJson, getJson, postJson, type ApiResult } from '../api/client';
 import { getAccessToken } from '../state/session';
@@ -32,4 +32,9 @@ export function createLink(resultId: string): Promise<Outcome<NewLink>> {
 
 export function turnOffLink(linkId: string): Promise<Outcome<null>> {
   return call((accessToken) => deleteJson(`/share-links/${encodeURIComponent(linkId)}`, { accessToken }));
+}
+
+/** Deletes the student's turned-off and expired links from their list (TC-SHARE-14); active links stay. */
+export function removeEndedLinks(): Promise<Outcome<{ removed: number }>> {
+  return call((accessToken) => deleteJson<{ removed: number }>('/share-links/ended', { accessToken }));
 }

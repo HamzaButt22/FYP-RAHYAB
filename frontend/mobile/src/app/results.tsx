@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Columns } from '@/components/Columns';
+import { EmptyState } from '@/components/EmptyState';
 import { Header } from '@/components/Header';
 import { ListenButton } from '@/components/ListenButton';
 import { joinList } from '@/i18n/joinList';
@@ -75,16 +76,21 @@ export default function ResultsScreen() {
   return (
     <Screen wide>
       <Header title={t('results.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
-      {state === null ? <AppText color="muted">{t('results.loading')}</AppText> : null}
-      {state && state.kind !== 'ready' ? (
-        <View style={styles.column}>
-          <AppText variant="title" accessibilityRole="header">
-            {t(`results.state.${state.kind}`)}
+      {state === null ? (
+        <View style={styles.middle}>
+          <AppText color="muted" align="center">
+            {t('results.loading')}
           </AppText>
-          {state.kind === 'more_play' ? <AppText color="muted">{t('results.state.more_play_body')}</AppText> : null}
-          {state.kind === 'offline' || state.kind === 'error' ? (
-            <Button label={t('results.retry')} onPress={retry} />
-          ) : null}
+        </View>
+      ) : null}
+      {state && state.kind !== 'ready' ? (
+        // No result to show: one message in the middle of the screen, with Hudhud and at most one button.
+        <View style={styles.middle}>
+          <EmptyState
+            title={t(`results.state.${state.kind}`)}
+            body={state.kind === 'more_play' ? t('results.state.more_play_body') : undefined}
+            action={state.kind === 'offline' || state.kind === 'error' ? { label: t('results.retry'), onPress: retry } : undefined}
+          />
         </View>
       ) : null}
       {state?.kind === 'ready' ? (
@@ -233,6 +239,7 @@ function WhyPanel({ evidence, streamId }: { evidence: Evidence; streamId: string
 
 const styles = StyleSheet.create({
   column: { gap: space[2] },
+  middle: { flexGrow: 1, justifyContent: 'center' },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
   grow: { flex: 1 },
   card: { flexGrow: 1, borderWidth: 1, borderRadius: radius.lg, padding: space[4], gap: space[2] },
