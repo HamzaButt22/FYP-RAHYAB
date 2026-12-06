@@ -1716,7 +1716,7 @@ paths:
                     id: { type: string, examples: ['v037'] }
                     grade: { type: integer, minimum: 8, maximum: 12 }
                     board: { type: string }
-                    current_group: { type: [string, 'null'], description: The current group or stream, by name }
+                    current_group: { type: [string, 'null'], description: 'The current group or stream, by name' }
                     riasec:
                       type: object
                       description: Interest scores 0-100 by type (R, I, A, S, E, C)

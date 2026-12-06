@@ -3,6 +3,7 @@
 import json
 import random
 from pathlib import Path
+from urllib.parse import urlparse
 
 import pytest
 
@@ -394,7 +395,8 @@ def test_tc_edge_13_bundles_are_only_for_o_level_students_and_follow_ibcc() -> N
     paths = {p["id"]: p for p in STREAMS["by_class"]["9-10"]["paths"]}
     for pid in A_LEVEL_BUNDLES:
         assert paths[pid]["situations"] == ["o_a_level"]
-        assert paths[pid]["subjects_by_board"]["CAMBRIDGE"]["source_url"].startswith("https://ibcc.edu.pk")
+        source = urlparse(paths[pid]["subjects_by_board"]["CAMBRIDGE"]["source_url"])
+        assert source.scheme == "https" and source.hostname == "ibcc.edu.pk"
     medicine = {d.to: d for d in rules.doors_for("a_level_medical", STREAMS).doors}["medicine"]
     assert medicine.state == "open"
     assert {d.to: d for d in rules.doors_for("a_level_engineering", STREAMS).doors}[
