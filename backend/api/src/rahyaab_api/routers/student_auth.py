@@ -1,9 +1,11 @@
-"""Student sign-in: join with a class code (POST /v1/auth/student/join) and refresh (POST /v1/auth/refresh).
+"""Student sign-in: join with a class code (POST /v1/auth/student/join), move a profile to a phone with a
+teacher's re-link code (POST /v1/auth/student/relink, FR-12) and refresh (POST /v1/auth/refresh).
 
-Contract: docs/api/openapi.yaml `joinWithClassCode` and `refreshTokens`. Rules: FR-03, FR-04, FR-05a,
-FR-100, FR-102, FR-107, NFR-39, NFR-44, NFR-67, NFR-74, ADR-0011 and ADR-0015.
+Contract: docs/api/openapi.yaml `joinWithClassCode`, `relinkDevice` and `refreshTokens`.
+Rules: FR-03, FR-04, FR-05a, FR-12, FR-100, FR-102, FR-107, NFR-39, NFR-44, NFR-67, NFR-74, ADR-0011,
+ADR-0015.
 Tests: tests/test_join_rules.py, test_join_validation.py, test_join_api.py, test_device_keys.py,
-test_refresh_api.py.
+test_refresh_api.py, test_relink_api.py.
 
 Join: order of checks, chosen so that failures reveal and store as little as possible:
 1. Request shape (Pydantic, strict, extra fields forbidden) -> 422 with errors[].
@@ -24,6 +26,11 @@ Age assurance (FR-100, docs/security/AGE_ASSURANCE.md): the student's own birth-
 under-13s and sets a provisional band. Consent is granted only by a recorded paper slip, and the teacher
 copies the age band from the school's admission register when recording it; that band wins. A mismatch
 raises an `age_mismatch` flag for the teacher.
+
+Re-link (FR-12): the code is single use, lasts 24 hours and is made by staff who can see the student
+(dashboard.py issue_relink_code). It gives this phone a new sign-in for the same student, so server-side
+results stay, and revokes every sign-in the student had before (the old phone, or a locked PIN on this one).
+Same limits as join per phone and IP, plus 5 wrong codes per phone per hour; every refusal is the same 404.
 
 Refresh: the old token is single use and the request must be signed with the device key (device_keys.py).
 - Wrong signature (a copied token, TC-SEC-18): the whole token family is revoked.
@@ -67,6 +74,7 @@ DEVICE_LIMIT = Limit("join:dev", 10, 15 * 60)
 IP_LIMIT = Limit("join:ip", 300, 15 * 60)
 CLAIM_WRONG = Limit("claim:wrong", 5, 60 * 60)  # per phone (device key) or student: then that one waits
 CLASS_ALERT = Limit("claim:classwrong", 30, 60 * 60)  # per class: an audit alert, never a block
+RELINK_WRONG = Limit("relink:wrong", 5, 60 * 60)  # per phone (device key)
 REFRESH_IP_LIMIT = Limit("refresh:ip", 300, 60)  # the general ceiling (docs/api/README.md §3)
 
 ConsentState = Literal["pending", "granted", "withdrawn"]
@@ -110,6 +118,13 @@ class JoinRequest(BaseModel):
         if problem:
             raise PydanticCustomError(problem, "nickname is not allowed")
         return cleaned
+
+
+class RelinkRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    relink_code: str = Field(pattern=r"^[A-Z0-9]{4}-[A-Z0-9]{4}$")
+    device: DeviceInfo
 
 
 class TokenPair(BaseModel):
@@ -468,6 +483,87 @@ def _record_slip_consent(conn: Connection, student_id: UUID, slip: Row[tuple[obj
                 "slip": slip.id,
             },
         )
+
+
+# ---------------------------------------------------------------------------------------------- re-link
+@router.post("/student/relink", response_model=TokenPair)
+def relink_device(
+    body: RelinkRequest,
+    request: Request,
+    settings: Annotated[Settings, Depends(app_settings)],
+) -> TokenPair:
+    engine = get_engine(request)
+    key_hash = digest(body.device.public_key)
+    enforce(engine, DEVICE_LIMIT, body.device.public_key)
+    enforce(engine, IP_LIMIT, _client_ip(request))
+    if device_is_blocked(engine, key_hash):
+        raise _device_blocked()
+    wrong, retry_after = peek(engine, f"{RELINK_WRONG.name}:{key_hash}", RELINK_WRONG.window_s)
+    if wrong >= RELINK_WRONG.max_hits:
+        raise too_many(retry_after)
+
+    pair: TokenPair | None = None
+    with engine.begin() as conn:
+        student_id: UUID | None = conn.execute(
+            text(
+                """
+                UPDATE relink_code rc SET used_at = now()
+                FROM student st
+                WHERE rc.code_hash = :h AND rc.used_at IS NULL AND rc.expires_at > now()
+                  AND st.id = rc.student_id AND st.archived_at IS NULL
+                RETURNING rc.student_id
+                """
+            ),
+            {"h": code_hash(body.relink_code, settings.code_pepper)},
+        ).scalar_one_or_none()
+        if student_id is not None:
+            conn.execute(
+                text(
+                    "UPDATE refresh_token SET revoked_at = now() WHERE revoked_at IS NULL AND device_id IN "
+                    "(SELECT id FROM device WHERE student_id = :s)"
+                ),
+                {"s": student_id},
+            )
+            device_id: UUID = conn.execute(
+                text(
+                    """
+                    INSERT INTO device (student_id, device_tier, os_major, public_key, app_version)
+                    VALUES (:s, :tier, :os, :key, :ver) RETURNING id
+                    """
+                ),
+                {
+                    "s": student_id,
+                    "tier": body.device.device_tier,
+                    "os": body.device.os_major,
+                    "key": body.device.public_key,
+                    "ver": body.device.app_version,
+                },
+            ).scalar_one()
+            conn.execute(text("UPDATE student SET last_active_at = now() WHERE id = :s"), {"s": student_id})
+            conn.execute(
+                text(
+                    "INSERT INTO audit_log (actor, action, object) "
+                    "VALUES ('system:relink', 'student.relinked', :o)"
+                ),
+                {"o": f"student:{student_id}"},
+            )
+            pair = TokenPair(
+                access_token=access_token(settings, student_id, device_id),
+                refresh_token=_store_refresh_token(conn, settings, device_id, family_id=None),
+                expires_in=settings.access_token_minutes * 60,
+                student_id=student_id,
+                consent_state=_consent_state(conn, student_id),
+            )
+
+    if pair is None:
+        hit(engine, f"{RELINK_WRONG.name}:{key_hash}", RELINK_WRONG.window_s)
+        raise ProblemError(
+            404,
+            "code_not_accepted",
+            "That code didn't work",
+            errors=[field_error("relink_code", "not_accepted")],
+        )
+    return pair
 
 
 def _audit(engine: Engine, action: str, obj: str) -> None:

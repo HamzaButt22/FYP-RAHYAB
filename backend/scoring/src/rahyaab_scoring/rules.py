@@ -21,11 +21,17 @@ DoorState = Literal["open", "extra_step", "closed"]
 # Matric groups that include Biology. Unknown or missing group: Biology is not assumed either way.
 # The matric_* ids are the class-8 paths in streams.json, which the profile stores as a class 9-10
 # student's current group (PATCH /me/profile); Matric Technical varies by board, so it stays unknown.
+# Punjab's Matric-Tech Health and Agriculture groups teach Biology (Tech); whether colleges count it as Matric
+# Biology is not verified, so they stay unknown too. Punjab's Fashion Designing and Computer Science groups and
+# the FBISE / AJK trade group have no Biology (their schemes of studies).
 BIOLOGY_GROUPS = frozenset({"matric_science_bio", "science_biology", "biology", "pre_medical", "science"})
 NO_BIOLOGY_GROUPS = frozenset(
     {
         "matric_science_cs",
         "matric_humanities",
+        "matric_tech_fashion",
+        "matric_tech_computer",
+        "matric_tech_trade",
         "science_computer",
         "computer",
         "arts",
@@ -33,6 +39,19 @@ NO_BIOLOGY_GROUPS = frozenset(
         "general",
     }
 )
+
+
+def offered_on(path: Mapping[str, Any], board: str | None) -> bool:
+    """Whether a path is offered on this board: a path with `boards` (such as Punjab's Matric-Tech groups) only
+    there, so it is never suggested or chosen elsewhere or when the board is not known."""
+    boards = path.get("boards")
+    return not boards or board in boards
+
+
+def for_o_level_student(path: Mapping[str, Any], o_level: bool) -> bool:
+    """The A Level bundles (paths kept for the O/A-Level situation, FR-104) are ranked only for O Level
+    students, and an O Level student is ranked only on them."""
+    return ("o_a_level" in path.get("situations", [])) == o_level
 
 
 @dataclass(frozen=True)

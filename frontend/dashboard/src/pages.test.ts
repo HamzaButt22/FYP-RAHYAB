@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bandsFor, daysSince, lastGroup, parseRoute, percent, routeHash, validSection } from './api';
+import { bandsFor, daysSince, homeFor, lastGroup, parseRoute, percent, rankProblem, routeHash, validSection } from './api';
 import { lookup } from './i18n';
 
 const ID = '0b5e8a52-3f0e-4c4b-9d1a-2f6d7e8a9b01';
@@ -16,6 +16,24 @@ describe('dashboard addresses', () => {
     for (const route of [parseRoute(`#/class/${ID}`), parseRoute(`#/student/${ID}?class=${CLASS}`)]) {
       expect(parseRoute(routeHash(route))).toEqual(route);
     }
+  });
+
+  it('has the panel and research pages, and sends each role to a page it may use (FR-79, FR-85)', () => {
+    expect(parseRoute('#/panel')).toEqual({ page: 'panel' });
+    expect(parseRoute('#/research')).toEqual({ page: 'research' });
+    expect(routeHash({ page: 'panel' })).toBe('#/panel');
+    expect(routeHash({ page: 'research' })).toBe('#/research');
+    expect(homeFor('researcher', { page: 'classes' })).toEqual({ page: 'research' }); // no student pages
+    expect(homeFor('researcher', { page: 'panel' })).toEqual({ page: 'research' });
+    expect(homeFor('teacher', { page: 'research' })).toEqual({ page: 'classes' });
+    expect(homeFor('school_admin', { page: 'panel' })).toEqual({ page: 'classes' }); // the panel is counsellors and teachers
+    expect(homeFor('counsellor', { page: 'panel' })).toEqual({ page: 'panel' });
+  });
+
+  it('TC-RES-01 a panel ranking needs three different paths', () => {
+    expect(rankProblem(['a', 'b', 'c'])).toBeNull();
+    expect(rankProblem(['a', '', 'c'])).toBe('missing');
+    expect(rankProblem(['a', 'a', 'c'])).toBe('repeated');
   });
 
   it('falls back to the class list for anything else', () => {

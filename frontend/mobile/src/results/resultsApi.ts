@@ -2,11 +2,48 @@
 // server to compute. The server returns the stored result when nothing changed, so asking again is cheap.
 
 import { getJson, postJson } from '../api/client';
+import { loadJournal } from '../diary/store';
+import { ACTIVE_PLAN, loadProgress } from '../game/progress';
+import { chosenValues, loadValuePicks, type WorkValuesData } from '../game/values';
+import { scoredWeeksDone } from '../game/weekLoop';
+import workValues from '../game/work_values.json';
+import { STREAMS } from '../library/data';
+import { cachedProfile } from '../profile/profileApi';
 import { getAccessToken } from '../state/session';
-import { syncNow } from '../sync/runtime';
+import { getKv, syncNow } from '../sync/runtime';
 import { stateFromProblem, type Evidence, type Recommendation, type ResultState } from './format';
+import { loadAnswers, localResult } from './local';
+import type { ScoringData, StreamsData } from './scorer';
+import scoring from './scoring.json';
 
-export async function computeResult(): Promise<ResultState> {
+/** The server result; offline, a consented student gets the provisional one from this phone (FR-49). */
+export async function computeResult(studentId: string, consented: boolean): Promise<ResultState> {
+  const state = await serverResult();
+  if (state.kind !== 'offline' || !consented) return state;
+  try {
+    const kv = await getKv();
+    const profile = cachedProfile(kv, studentId);
+    if (!profile) return state; // never signed in online on this phone: nothing to rank from
+    const inputs = {
+      profile: {
+        grade: profile.grade,
+        board: profile.board,
+        current_group: profile.current_group,
+        marks: (profile.marks as Record<string, number> | null) ?? null,
+        situation: profile.situation ?? null,
+      },
+      choices: loadJournal(kv, studentId).choices,
+      answers: loadAnswers(kv, studentId),
+      weeks: scoredWeeksDone(ACTIVE_PLAN, loadProgress(kv, studentId)),
+      values: chosenValues(loadValuePicks(kv, studentId), workValues as unknown as WorkValuesData),
+    };
+    return localResult(inputs, STREAMS as unknown as StreamsData, scoring as unknown as ScoringData);
+  } catch {
+    return state;
+  }
+}
+
+async function serverResult(): Promise<ResultState> {
   try {
     await syncNow(); // best effort: a failed upload still lets the server answer from what it has
   } catch {

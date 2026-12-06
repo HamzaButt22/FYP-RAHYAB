@@ -6,12 +6,16 @@ import { test } from 'node:test';
 
 import {
   bandDots,
+  blueprintSlides,
   doorPhrases,
+  fitView,
   reasonPhrase,
   stateFromProblem,
   whyFor,
+  type CurrentFit,
   type Door,
   type Evidence,
+  type Recommendation,
 } from './format.ts';
 
 const en = JSON.parse(readFileSync(new URL('../i18n/locales/en.json', import.meta.url), 'utf8'));
@@ -117,4 +121,100 @@ test('"Why this?" gives the top interests with how often they were picked, and w
   // Results stored before the counts existed: the order only, and no path line for an unknown path.
   const old = whyFor({ ...evidence, evidence: { ...evidence.evidence, interest_profile: undefined } }, 'x');
   assert.deepEqual(old, { counts: null, top: ['S', 'C', 'I'], pathTypes: [] });
+});
+
+const FIT: CurrentFit = {
+  current_id: 'matric_science_cs',
+  fit_band: 'good',
+  open_paths: [{ stream_id: 'pre_engineering', fit_band: 'good' }, { stream_id: 'ics', fit_band: 'good' }],
+  closed_path_id: 'pre_medical',
+  check_path_id: null,
+  show_routes: 'auto',
+  board: 'FBISE',
+  routes: [
+    { id: 'stay', label_key: 'route.stay', cost: { extra_years: 0, extra_exams: 0 }, who_decides: [], verified: false, source_url: null, last_verified: null },
+    { id: 'switch_group_window', label_key: 'route.switch_group_window', cost: { extra_years: 0, extra_exams: 0 }, who_decides: ['school', 'board', 'family'], verified: true, source_url: 'https://www.fbise.edu.pk/Downloads/x.pdf', last_verified: '2026-11-17' },
+    { id: 'retake_class_9', label_key: 'route.retake_class_9', cost: { extra_years: 1, extra_exams: 0 }, who_decides: ['family', 'school', 'board'], verified: false, source_url: null, last_verified: null },
+    { id: 'from_a_newer_server' as never, label_key: 'x', cost: { extra_years: 0, extra_exams: 0 }, who_decides: [], verified: false, source_url: null, last_verified: null },
+  ],
+};
+
+test('TC-EDGE-02 the fit check names the closed path, and every route its cost, who decides and its source', () => {
+  const view = fitView(FIT);
+  assert.equal(view.auto, true);
+  assert.deepEqual(view.summary.map((p) => p.key), ['fit.current', 'fit.open', 'fit.closed']);
+  assert.deepEqual(view.summary[2].paths, { path: ['pre_medical'] });
+  assert.deepEqual(view.routes.map((r) => r.id), ['stay', 'switch_group_window', 'retake_class_9']); // unknown skipped
+  const [stay, swap, retake] = view.routes.map((r) => r.phrases.map((p) => p.key));
+  assert.deepEqual(stay, ['route.stay', 'fit.noCost']); // staying has nothing to check with the board
+  assert.deepEqual(swap, ['route.switch_group_window', 'fit.noCost', 'fit.who', 'library.checked']);
+  assert.equal(view.routes[1].phrases[3].params?.source, 'fbise.edu.pk');
+  assert.deepEqual(retake, ['route.retake_class_9', 'fit.years', 'fit.who', 'results.checkWithBoard']);
+});
+
+test('TC-EDGE-01 a group that fits keeps the routes behind a button; an unverified rule says check with your school', () => {
+  const view = fitView({ ...FIT, closed_path_id: null, check_path_id: 'pre_engineering', show_routes: 'on_request' });
+  assert.equal(view.auto, false);
+  assert.deepEqual(view.summary.map((p) => p.key), ['fit.current', 'fit.open', 'fit.check']);
+});
+
+test('every key the fit check can show exists in en.json', () => {
+  const keys = [
+    'fit.titleGroup', 'fit.titleStream', 'fit.current', 'fit.open', 'fit.closed', 'fit.check', 'fit.years', 'fit.exams',
+    'fit.noCost', 'fit.who', 'fit.talk', 'fit.routesTitle', 'fit.seeRoutes', 'fit.hideRoutes', 'library.checked',
+    ...['family', 'school', 'board', 'college'].map((w) => `fit.decider.${w}`),
+    ...['stay', 'switch_group_window', 'retake_class_9', 'additional_subject', 'switch_stream_window', 'alternative_route']
+      .map((r) => `route.${r}`),
+  ];
+  for (const key of keys) assert.ok(has(en, key), `en.json is missing ${key}`);
+});
+
+test('TC-SCORE-22 the Blueprint opens with 5 slides: weeks used, who you are becoming, paths, Plan B, next', () => {
+  const card = (id: string, planB: string[]) => ({ stream_id: id, fit_band: 'good' as const, reasons: [], doors: [], plan_b: planB });
+  const result: Recommendation = {
+    id: 'r1',
+    mode: 'inter',
+    provisional: true,
+    confidence: 'medium',
+    ranked: [card('ics', ['fa_it', 'pre_eng']), card('pre_eng', ['ics', 'dae']), card('icom', ['dae'])],
+    weeks_played: 4,
+    top_interests: ['I', 'R'],
+    values: ['independence'],
+    created_at: '2026-12-06T00:00:00Z',
+  };
+  const slides = blueprintSlides(result);
+  assert.deepEqual(
+    slides.map((s) => s.kind),
+    ['intro', 'who', 'paths', 'plan_b', 'next']
+  );
+  assert.deepEqual(slides[0], { kind: 'intro', weeks: 4, confidence: 'medium' });
+  assert.deepEqual(slides[1], { kind: 'who', types: ['I', 'R'], values: ['independence'] }); // FR-92: in words
+  assert.deepEqual(slides[3], { kind: 'plan_b', ids: ['fa_it', 'dae'] }); // not a path already in the top 3
+  // An older result without the interest order skips that slide rather than guessing.
+  const older = blueprintSlides({ ...result, top_interests: undefined, weeks_played: undefined });
+  assert.deepEqual(older.map((s) => s.kind), ['intro', 'paths', 'plan_b', 'next']);
+  assert.equal(older[0].kind === 'intro' && older[0].weeks, null);
+  for (const key of [
+    'results.blueprint.label',
+    'results.blueprint.progress',
+    'results.blueprint.intro',
+    'results.blueprint.weeks',
+    'results.blueprint.sure',
+    'results.blueprint.whoTitle',
+    'results.blueprint.whoBody',
+    'results.blueprint.pathsTitle',
+    'results.blueprint.planBTitle',
+    'results.blueprint.planBBody',
+    'results.blueprint.nextTitle',
+    'results.blueprint.nextBody',
+    'results.blueprint.disclaimer',
+    'results.blueprint.next',
+    'results.blueprint.back',
+    'results.blueprint.skip',
+    'results.blueprint.report',
+    ...['R', 'I', 'A', 'S', 'E', 'C'].map((t) => `results.archetype.${t}`),
+    'results.valuesLine',
+    ...['achievement', 'independence', 'recognition', 'relationships', 'support', 'working_conditions'].map((v) => `results.value.${v}`),
+  ])
+    assert.ok(has(en, key), `en.json is missing ${key}`);
 });

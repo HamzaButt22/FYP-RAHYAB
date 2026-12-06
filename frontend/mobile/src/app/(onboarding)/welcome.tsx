@@ -1,5 +1,5 @@
-// S-02 Welcome (FR-02): the promise card. The other two onboarding cards and "I already have a profile"
-// (re-link, FR-12) come with the onboarding screens.
+// S-02 Welcome (FR-02): the promise card, and "I already have a profile" for a student moving to a new phone
+// (S-29, FR-12). The other two onboarding cards come with the onboarding screens.
 
 import { router } from 'expo-router';
 import { Image, StyleSheet, View } from 'react-native';
@@ -10,6 +10,7 @@ import { AppText } from '@/components/AppText';
 import { ReadableText } from '@/components/ReadableText';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
+import { useAppState } from '@/state/AppState';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 
@@ -21,8 +22,20 @@ const HUDHUD = {
 export default function WelcomeScreen() {
   const { t } = useTranslation();
   const { colors, scheme } = useTheme();
+  const { profiles } = useAppState();
   return (
-    <Screen footer={<Button label={t('onboarding.welcome.start')} onPress={() => router.push('/join')} />}>
+    <Screen
+      footer={
+        <>
+          <Button label={t('onboarding.welcome.start')} onPress={() => router.push('/join')} />
+          <Button kind="text" label={t('relink.start')} onPress={() => router.push('/relink')} />
+          {/* Adding a student on a shared phone (FR-07): the way back to the others. */}
+          {profiles.length > 0 ? (
+            <Button kind="text" label={t('profiles.back')} onPress={() => router.replace('/profiles')} />
+          ) : null}
+        </>
+      }
+    >
       <Image
         source={scheme === 'dark' ? HUDHUD.dark : HUDHUD.light}
         style={styles.mascot}

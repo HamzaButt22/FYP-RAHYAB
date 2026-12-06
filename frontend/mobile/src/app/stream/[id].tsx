@@ -1,9 +1,11 @@
 // S-13 Stream detail (FR-60, FR-65): who a path suits, what it needs first (with each entry rule's source and
 // check date), entry tests explained, where it can lead
 // (with doors and their state), examples, length and notes when the data has them, and similar paths to
-// compare. Only facts in streams.json are shown; what is not there yet is named as "being checked".
+// compare, and the jobs it can lead to (FR-61, careers.json). Only facts in streams.json are shown; what is
+// not there yet is named as "being checked".
 
 import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -12,8 +14,22 @@ import { Header } from '@/components/Header';
 import { ListenButton } from '@/components/ListenButton';
 import { Screen } from '@/components/Screen';
 import { joinList } from '@/i18n/joinList';
-import { STREAMS } from '@/library/data';
-import { doorsFor, findPath, gatesFor, missingFacts, nextSteps, similarPaths, testsFor, topTypes } from '@/library/library';
+import { CAREERS, STREAMS } from '@/library/data';
+import {
+  careersFor,
+  doorsFor,
+  findPath,
+  gatesFor,
+  missingFacts,
+  nextSteps,
+  similarPaths,
+  subjectsFor,
+  testsFor,
+  topTypes,
+} from '@/library/library';
+import { cachedProfile } from '@/profile/profileApi';
+import { useAppState } from '@/state/AppState';
+import { getKv } from '@/sync/runtime';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 
@@ -29,6 +45,18 @@ export default function StreamScreen() {
   const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const found = findPath(STREAMS, String(id ?? ''));
+  const { session } = useAppState();
+  const studentId = session?.studentId ?? '';
+  const [board, setBoard] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void getKv()
+      .then((kv) => live && setBoard(cachedProfile(kv, studentId)?.board ?? null))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [studentId]);
 
   if (!found) {
     return (
@@ -54,7 +82,9 @@ export default function StreamScreen() {
   const steps = nextSteps(STREAMS, path);
   const doors = doorsFor(STREAMS, path.id);
   const similar = similarPaths(STREAMS, path.id);
+  const careers = careersFor(CAREERS, path.id);
   const missing = missingFacts(path);
+  const subjects = subjectsFor(path, board); // only the student's board when we know it (shorter page)
   const spoken = [
     path.name,
     suits,
@@ -148,16 +178,32 @@ export default function StreamScreen() {
         </Section>
       ) : null}
 
+      {careers.length ? (
+        <Section title={tx('library.careersTitle')}>
+          {careers.map((c) => (
+            <Pressable
+              key={c.code}
+              accessibilityRole="button"
+              accessibilityLabel={tx('library.openCareer', { name: c.title })}
+              onPress={() => router.push({ pathname: '/career/[code]', params: { code: c.code } })}
+              style={({ pressed }) => [styles.similar, card, pressed && { backgroundColor: colors.sunken }]}
+            >
+              <AppText>{c.title}</AppText>
+            </Pressable>
+          ))}
+        </Section>
+      ) : null}
+
       {path.examples?.length ? (
         <Section title={tx('library.examplesTitle')}>
           <AppText>{path.examples.join(', ')}</AppText>
         </Section>
       ) : null}
 
-      {path.subjects_by_board && Object.keys(path.subjects_by_board).length ? (
+      {subjects.length ? (
         <Section title={tx('library.subjectsTitle')}>
-          {Object.entries(path.subjects_by_board).map(([board, entry]) => (
-            <AppText key={board}>{`${tx(`profile.boards.${board}`, { defaultValue: board })}: ${entry.subjects.join(', ')}`}</AppText>
+          {subjects.map(([b, entry]) => (
+            <AppText key={b}>{`${tx(`profile.boards.${b}`, { defaultValue: b })}: ${entry.subjects.join(', ')}`}</AppText>
           ))}
         </Section>
       ) : null}

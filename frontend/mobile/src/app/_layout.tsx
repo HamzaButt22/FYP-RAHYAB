@@ -1,5 +1,6 @@
 // Root of the app: loads the brand fonts and saved settings behind the splash screen, then sends the
-// student to the right place: onboarding (S-02, S-03), the family slip (S-04) or the main tabs. The
+// student to the right place: "Who's playing?" (S-19), onboarding (S-02, S-03), the family slip (S-04), a PIN
+// when the phone is shared, or the main tabs. The
 // interface is English only (ADR-0016). Each group is locked with Stack.Protected, so a deep link cannot skip joining.
 
 import { BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque';
@@ -25,9 +26,9 @@ import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 SplashScreen.preventAutoHideAsync();
 
 function Navigation() {
-  const { ready, session, onboardingDone } = useAppState();
+  const { ready, session, onboardingDone, needsPin, profiles } = useAppState();
   const { colors, scheme } = useTheme();
-  useBackgroundSync(session?.consentState ?? null);
+  useBackgroundSync(session?.studentId ?? null, session?.consentState ?? null);
   useStopReadingInBackground();
 
   useEffect(() => {
@@ -39,13 +40,17 @@ function Navigation() {
     <>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="index" />
+        <Stack.Protected guard={!session && profiles.length > 0}>
+          <Stack.Screen name="profiles" />
+        </Stack.Protected>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="(onboarding)" />
         </Stack.Protected>
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="consent" />
+          <Stack.Screen name="pin" />
         </Stack.Protected>
-        <Stack.Protected guard={!!session && onboardingDone}>
+        <Stack.Protected guard={!!session && onboardingDone && !needsPin}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="results" />
           <Stack.Screen name="play" />
@@ -53,6 +58,7 @@ function Navigation() {
           <Stack.Screen name="week/[n]/diary" />
           <Stack.Screen name="profile" />
           <Stack.Screen name="stream/[id]" />
+          <Stack.Screen name="career/[code]" />
         </Stack.Protected>
         <Stack.Protected guard={__DEV__}>
           <Stack.Screen name="game-lab" />

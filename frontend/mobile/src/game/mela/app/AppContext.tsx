@@ -25,6 +25,8 @@ export interface MelaHost {
   onStepComplete: (info: { day: number; finished: boolean }) => void;
   /** The student left the game (Back / "Save & leave"); progress is already saved. */
   onExit: () => void;
+  /** The app's accessibility settings (FR-97): the game starts with them over its own saved ones. */
+  appSettings?: Partial<Settings>;
 }
 
 export type ScreenSpec =
@@ -260,7 +262,10 @@ export function AppProvider({ host, children }: { host: MelaHost; children: Reac
     try {
       await savesRef.current.init();
       try {
-        settingsRef.current = sanitizeSettings(savesRef.current.load('settings'));
+        settingsRef.current = sanitizeSettings({
+          ...(savesRef.current.load('settings') as object | null),
+          ...hostRef.current.appSettings,
+        });
       } catch {
         settingsRef.current = { ...DEFAULT_SETTINGS };
       }

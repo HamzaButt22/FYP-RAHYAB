@@ -18,6 +18,10 @@ export interface Settings {
   /** Atkinson Hyperlegible with extra letter and line spacing. */
   readingFont: boolean;
   reduceMotion: ReduceMotion;
+  /** Light vibration on choices, in the games (never the only feedback). */
+  haptics: boolean;
+  /** Sound effects and music, in the games. */
+  sound: boolean;
 }
 
 export const READING_SPEEDS: readonly ReadingSpeed[] = [0.75, 1, 1.25, 1.5];
@@ -31,6 +35,8 @@ export const DEFAULTS: Settings = {
   highContrast: false,
   readingFont: false,
   reduceMotion: 'system',
+  haptics: true,
+  sound: false, // design/specs/accessibility.md §1: music is optional and off until the student turns it on
 };
 
 /** Settings saved by an older or newer app version: unknown values fall back to the default. */
@@ -47,6 +53,8 @@ export function fitSettings(saved: unknown): Settings {
     highContrast: bool('highContrast'),
     readingFont: bool('readingFont'),
     reduceMotion: s.reduceMotion === 'on' ? 'on' : 'system',
+    haptics: bool('haptics'),
+    sound: bool('sound'),
   };
 }
 
@@ -62,6 +70,8 @@ export interface Effective {
   /** The speech rate passed to the phone's text-to-speech (1 = its normal speed). */
   speechRate: number;
   reduceMotion: boolean;
+  haptics: boolean;
+  sound: boolean;
 }
 
 export function effective(settings: Settings, system: SystemState): Effective {
@@ -70,6 +80,8 @@ export function effective(settings: Settings, system: SystemState): Effective {
     autoRead: settings.readAloud && settings.autoRead && !system.screenReader,
     speechRate: settings.readingSpeed,
     reduceMotion: settings.reduceMotion === 'on' || system.reduceMotion,
+    haptics: settings.haptics,
+    sound: settings.sound,
   };
 }
 

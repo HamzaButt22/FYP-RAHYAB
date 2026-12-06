@@ -129,6 +129,12 @@ paths:
       tags: [auth]
       operationId: relinkDevice
       summary: Move a profile to a new phone with a teacher-issued re-link code (FR-12)
+      description: |
+        The code is single use and lasts 24 hours (issueRelinkCode). This phone gets a new sign-in for the same
+        student, so server-side results stay; every earlier sign-in of the student is revoked (the old phone,
+        or this phone after a forgotten PIN, FR-07). Unknown, used, expired, replaced codes and archived
+        students all get the same `404 code_not_accepted`. Limits: the join limits per phone and IP, and 5
+        wrong codes per phone per hour (`429` with Retry-After). Progress kept only on the old phone is lost.
       security: []
       requestBody:
         required: true
@@ -136,6 +142,7 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               required: [relink_code, device]
               properties:
                 relink_code: { type: string, pattern: '^[A-Z0-9]{4}-[A-Z0-9]{4}$' }
@@ -146,7 +153,9 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TokenPair' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /auth/refresh:
@@ -562,13 +571,18 @@ paths:
     patch:
       tags: [profile]
       operationId: updateProfile
-      summary: Update the board, current group or situation
+      summary: Update the class, board, current group, situation or marks
       description: |
-        JSON merge patch; `null` clears a field. **Built so far (1.4.0-draft):** `board`, `current_group` and
-        `situation`. Nickname, grade (class check-in), district and marks are listed in `ProfileUpdate` for
-        later and are refused (422) until they are built. `current_group` must be one of the profile's
-        `groups` for the student's class (class 8: none yet; 9-10: a Matric group; 11-12: an Intermediate
-        stream, from `streams.json`), otherwise 422 with `errors[].code = not_for_your_class`.
+        JSON merge patch; `null` clears a field (never `grade`). **Built so far (1.4.0-draft):** `grade`,
+        `board`, `current_group`, `situation` and `marks`. Nickname and district are listed in `ProfileUpdate`
+        for later and are refused (422) until they are built. Sending `grade` (changed or not) is the class
+        check-in (FR-101): it sets the check-in time, so `check_in_due` turns false; a new class keeps the
+        current group only if that class can have it (class 10 to 11 clears the Matric group), and the next
+        result is ranked for the new class from play less than 12 months old, the old results kept.
+        `current_group` must be one of the profile's `groups` for the student's class (after the patch) (class 8: none yet; 9-10: a Matric group; 11-12: an Intermediate
+        stream, from `streams.json`), otherwise 422 with `errors[].code = not_for_your_class`. A group that only
+        some boards offer (streams.json `boards`, such as Punjab's Matric-Tech groups) also needs that board, after
+        the patch: otherwise 422 with `errors[].code = not_on_your_board` (also when only the board changes).
       requestBody:
         required: true
         content:
@@ -726,11 +740,16 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
         '422':
-          description: '`mode_not_supported`: no recommender for this class yet (class 9-10 only in FYP-1)'
+          description: '`mode_not_supported`: a class outside 8-12 (class 8 ranks Matric groups, 9-10 Intermediate streams, 11-12 university fields; FR-50)'
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503':
+          description: '`model_inactive`: a new result would be made by a scoring version the model registry has not activated (being updated or rolled back, FR-82). Stored results are still returned when the inputs are unchanged.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
 
   /results:
     get:
@@ -1160,6 +1179,9 @@ paths:
       tags: [dashboard]
       operationId: issueRelinkCode
       summary: Issue a single-use re-link code (24 h) so a student can move to a new phone (FR-12)
+      description: |
+        Only for a student the caller can see on the dashboard (both consents in force); others get `404`.
+        A new code replaces any unused one. Shown once and never stored (only a keyed hash); audit-logged.
       security:
         - staffSession: []
           csrfToken: []
@@ -1670,22 +1692,59 @@ paths:
     get:
       tags: [research]
       operationId: listVignettes
-      summary: Blinded vignettes for the counsellor panel (FR-79)
+      summary: Blinded vignettes for the counsellor panel (FR-79, D-08)
+      description: >
+        Counsellors and teachers only (others 403). Each vignette is a profile with no name and no gender
+        (design/game/frameworks/vignettes.json), the paths to rank for its class and board, and the caller's
+        own saved top 3 (null until saved). `synthetic` is true while the set is the pipeline-test set.
+        Sent with Cache-Control no-store.
       security:
         - staffSession: []
       responses:
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '200':
           description: Vignettes
           content:
             application/json:
-              schema: { type: array, items: { type: object, additionalProperties: true } }
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, grade, board, current_group, riasec, abilities, options, ranked_streams, synthetic]
+                  properties:
+                    id: { type: string, examples: ['v037'] }
+                    grade: { type: integer, minimum: 8, maximum: 12 }
+                    board: { type: string }
+                    current_group: { type: [string, 'null'], description: The current group or stream, by name }
+                    riasec:
+                      type: object
+                      description: Interest scores 0-100 by type (R, I, A, S, E, C)
+                      additionalProperties: { type: integer, minimum: 0, maximum: 100 }
+                    abilities:
+                      type: object
+                      description: Ability family -> developing, solid or strong
+                      additionalProperties: { type: string, enum: [developing, solid, strong] }
+                    options:
+                      type: array
+                      items:
+                        type: object
+                        required: [id, name]
+                        properties:
+                          id: { type: string }
+                          name: { type: string }
+                    ranked_streams: { type: [array, 'null'], items: { type: string } }
+                    synthetic: { type: boolean }
 
   /research/labels:
     post:
       tags: [research]
       operationId: submitLabel
       summary: Submit a ranked top-3 for a vignette
+      description: >
+        Counsellors and teachers only. Saving again replaces the rater's earlier top 3 for that vignette.
+        The three paths must differ and be among the vignette's `options` (422 on `ranked_streams`); an
+        unknown vignette is 422 on `vignette_id`.
       security:
         - staffSession: []
           csrfToken: []
@@ -1695,12 +1754,15 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               required: [vignette_id, ranked_streams]
               properties:
-                vignette_id: { type: string }
+                vignette_id: { type: string, maxLength: 20 }
                 ranked_streams: { type: array, minItems: 3, maxItems: 3, items: { type: string } }
       responses:
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
         '201': { description: Saved }
 
   /research/export:
@@ -1708,10 +1770,18 @@ paths:
       tags: [research]
       operationId: researchExport
       summary: De-identified, opted-in export (FR-85); every call is audited
+      description: >
+        Researchers only (others 403). A ZIP with participants.csv, results.csv, traits.csv, labels.csv,
+        agreement.json (Fleiss' kappa on top 1) and README.txt. Only students with research consent and
+        parent (or adult self) consent in force, not archived. Each is a participant code (HMAC of the id
+        under the server's pepper); no ids, nicknames, schools, classes, districts, dates or free text.
+        Class, board and age band are k-anonymous (k = 5: board, then age band, suppressed as "*"; anyone
+        still in a smaller group is left out of every file). Sent with Cache-Control no-store.
       security:
         - staffSession: []
       responses:
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '200':
           description: CSV bundle
           content:
@@ -1838,7 +1908,7 @@ components:
     ClassMode:
       type: string
       enum: [matric, inter, university, alevel]
-      description: 'Class 8 → matric; 9–10 → inter (or alevel for O-Level), with a current-group fit check; 11–12 → university, with a current-stream fit check (FR-50, FR-99)'
+      description: 'Class 8 → matric; 9–10 → inter, with a current-group fit check; 11–12 → university, with a current-stream fit check (FR-50, FR-99). Class 8–10 with the situation o_a_level or the group o_level → alevel: the A Level bundles, no fit check (FR-104)'
 
     DeviceInfo:
       type: object
@@ -1916,6 +1986,9 @@ components:
           type: array
           items: { type: string }
           description: The current-group ids this student's class can choose from (empty for class 8)
+        check_in_due:
+          type: boolean
+          description: 'True 9 months after joining or after the last class check-in: Home asks "Has your class changed?" (FR-101, S-31)'
 
     ProfileUpdate:
       type: object
@@ -2049,7 +2122,23 @@ components:
         archetype: { type: string, examples: ['builder'] }
         ranked: { type: array, minItems: 3, maxItems: 3, items: { $ref: '#/components/schemas/PathCard' } }
         tasks_measured: { type: array, items: { type: string, enum: [SPA, ABS, NUM, LOG, PLN, VRB] } }
-        current_fit: { $ref: '#/components/schemas/CurrentFit' }
+        weeks_played: { type: integer, minimum: 0, description: 'Weeks of play this result used; the Blueprint header says so (FR-52)' }
+        values:
+          description: 'Work values the student picked every time they were offered in the value moments (FR-92), at most two, in work_values.json order; shown as words, never part of the fit'
+          type: array
+          maxItems: 2
+          items: { type: string, enum: [achievement, independence, recognition, relationships, support, working_conditions] }
+        top_interests:
+          description: 'The two strongest interest types, strongest first; an order only, never a score (FR-52 slides)'
+          type: array
+          maxItems: 2
+          items: { type: string, enum: [R, I, A, S, E, C] }
+        current_fit:
+          description: 'null for class 8, or when the group or stream is not known (FR-99, screen S-10c)'
+          oneOf: [{ $ref: '#/components/schemas/CurrentFit' }, { type: 'null' }]
+        situation:
+          description: 'The "My situation" choice this result used, shown as a short note on Results (FR-104)'
+          allOf: [{ $ref: '#/components/schemas/Situation' }]
         model_version: { type: string }
         content_version: { type: string }
         input_hash: { type: string }
@@ -2130,19 +2219,34 @@ components:
 
     CurrentFit:
       type: object
-      description: 'Fit of the current Matric group (class 9-10) or Intermediate stream (class 11-12), with routes (FR-99)'
-      required: [current_id, fit_band, show_routes]
+      description: >-
+        Fit of the current Matric group (class 9-10) or Intermediate stream (class 11-12), with routes (FR-99).
+        A path is closed only by a verified rule (streams.json gates); a path that rests on an unverified rule is
+        check_path_id ("check with your school") and never opens the routes by itself.
+      required: [current_id, fit_band, open_paths, show_routes, routes]
       properties:
         current_id: { type: string, examples: [matric_science_cs] }
-        fit_band: { type: string, enum: [strong, good, worth_a_look, weak] }
-        reasons: { type: array, items: { type: string } }
-        show_routes: { type: string, enum: [auto, on_request], description: 'auto only when the anti-push rule holds (EDGE_CASES.md section 3.3)' }
-        closed_path_id: { type: [string, 'null'] }
-        routes: { type: array, items: { $ref: '#/components/schemas/Route' } }
+        fit: { type: number, minimum: 0, maximum: 1, description: 'Stored for the evidence; the app shows the band only' }
+        fit_band: { type: string, enum: [strong, good, worth_a_look] }
+        open_paths:
+          type: array
+          maxItems: 3
+          description: 'The best-fitting next paths still open from the current group or stream, best first'
+          items:
+            type: object
+            required: [stream_id, fit_band]
+            properties:
+              stream_id: { type: string }
+              fit_band: { type: string, enum: [strong, good, worth_a_look] }
+        closed_path_id: { type: [string, 'null'], description: 'Fits better than every open path, but a verified rule closes it' }
+        check_path_id: { type: [string, 'null'], description: 'Fits better than every open path; whether this group may enter is not verified' }
+        show_routes: { type: string, enum: [auto, on_request], description: 'auto only when the anti-push rule holds (EDGE_CASES.md section 3.3); auto also raises a route_question teacher flag' }
+        board: { type: [string, 'null'], examples: [FBISE] }
+        routes: { type: array, description: 'Routes in this class, stay first', items: { $ref: '#/components/schemas/Route' } }
 
     Route:
       type: object
-      required: [id, label_key, cost]
+      required: [id, label_key, cost, who_decides, verified]
       properties:
         id: { type: string, enum: [stay, switch_group_window, retake_class_9, additional_subject, switch_stream_window, alternative_route] }
         label_key: { type: string }

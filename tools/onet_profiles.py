@@ -97,7 +97,7 @@ def main() -> None:
             derived = result.get(path["id"])
             if derived is None:
                 sys.exit(f"path {path['id']!r} has no occupation list in path_occupations.json")
-            print(f"{path['id']:<26} heuristic {path['riasec']}  ->  O*NET {derived['riasec']}")
+            print(f"{path['id']:<26} heuristic {path.get('riasec', 'none yet')}  ->  O*NET {derived['riasec']}")
             if args.write:
                 path["riasec"] = derived["riasec"]
                 path["riasec_source"] = {

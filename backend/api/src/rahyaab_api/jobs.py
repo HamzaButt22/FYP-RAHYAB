@@ -37,11 +37,13 @@ MAIL_KEEP_DAYS = 3
 NOT_STARTED_DAYS = 7  # joined this long ago and no week started
 STALLED_DAYS = 14  # started, not finished, and nothing played for this long
 HANDLED_QUIET_DAYS = 14  # a flag a teacher marked handled is not raised again for this long
-AUTO_FLAGS = ("not_started", "stalled", "low_confidence")
+AUTO_FLAGS = ("not_started", "stalled", "low_confidence", "route_question")
 
 # Which students have a reason for each automatic flag now. low_confidence ignores provisional results (from
 # the interim m1-counts scorer): its confidence rules are themselves interim (scoring.json
-# confidence.interim_rules), so they do not raise teacher flags until the IRT scorer exists.
+# confidence.interim_rules), so they do not raise teacher flags until the IRT scorer exists. route_question
+# (FR-99, EDGE_CASES 3.3) counts every result: its own anti-push rules already need medium confidence, and
+# a teacher should talk with the student before any re-take or group change.
 _DUE = """
     WITH s AS (
       SELECT st.id, st.created_at,
@@ -56,6 +58,8 @@ _DUE = """
              (SELECT r.confidence FROM recommendation r
               WHERE r.student_id = st.id AND r.model_versions->>'irt' NOT LIKE 'm1-counts%'
               ORDER BY r.created_at DESC LIMIT 1) AS confidence
+             ,(SELECT r.features->'current_fit'->>'show_routes' FROM recommendation r
+              WHERE r.student_id = st.id ORDER BY r.created_at DESC LIMIT 1) AS show_routes
       FROM student st
       WHERE st.archived_at IS NULL
     ), due AS (
@@ -66,6 +70,8 @@ _DUE = """
       WHERE started AND week < 4 AND last_seen < now() - make_interval(days => :st)
       UNION ALL
       SELECT id, 'low_confidence' FROM s WHERE confidence = 'low'
+      UNION ALL
+      SELECT id, 'route_question' FROM s WHERE show_routes = 'auto'
     )
 """
 

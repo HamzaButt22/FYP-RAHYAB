@@ -21,8 +21,9 @@ RUN useradd --uid 10001 --create-home app \
 WORKDIR /app/backend/api
 COPY --from=build /app/backend /app/backend
 COPY database/schema.sql /app/database/schema.sql
-# streams.json and scoring.json: the rules and scoring settings the results use (routers/results.py)
-COPY design/game/frameworks/streams.json design/game/frameworks/scoring.json /app/design/game/frameworks/
+# streams.json and scoring.json: the rules and scoring settings the results use (routers/results.py);
+# vignettes.json: the counsellor panel's profiles (routers/research.py); work_values.json: the value moments
+COPY design/game/frameworks/streams.json design/game/frameworks/scoring.json design/game/frameworks/vignettes.json      design/game/frameworks/work_values.json /app/design/game/frameworks/
 # The design tokens the family page uses for its colours (routers/parent.py, /p/static/tokens.css)
 COPY design/tokens/tokens.css /app/design/tokens/tokens.css
 USER 10001

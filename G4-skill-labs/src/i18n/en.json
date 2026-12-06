@@ -1,0 +1,141 @@
+{
+  "app": {
+    "title": "Rahyaab Skill Labs",
+    "subtitle": "Week 5+ Retention & Learning Demo (Standalone Preview)",
+    "supervisorNote": "Standalone concept demo for supervisor review — simulates life after the 4-week assessment.",
+    "backHome": "Back to Skill Hub",
+    "themeToggle": "Switch theme",
+    "completed": "Lab complete",
+    "nextStep": "Next",
+    "tryAgain": "Try again",
+    "reset": "Reset",
+    "check": "Check answer",
+    "hint": "Show tip"
+  },
+  "hub": {
+    "profileHeading": "1. Pick a student's Week-4 Blueprint",
+    "profileSub": "See how post-assessment games adapt to what the student scored.",
+    "radarHeading": "2. Live Growth Radar",
+    "radarSub": "Playing Skill Labs grows abilities and upgrades Naya Shehar.",
+    "coopHeading": "Class 9B Cooperative Quest",
+    "coopBody": "No individual leaderboards. Your class works together to power the town.",
+    "labsHeading": "3. Post-Assessment Game Labs (Playable)",
+    "townProgress": "Town upgrades unlocked",
+    "pillars": {
+      "tryADay": {
+        "tag": "Pillar A • Epistemic Sims",
+        "title": "Try-a-Day Job & Concept Labs",
+        "desc": "Test-drive real work in Engineering, CS, and Medicine before locking a stream."
+      },
+      "cognitive": {
+        "tag": "Pillar B • CHC Logic & IQ",
+        "title": "Logic, Spatial & Memory Labs",
+        "desc": "Build fluid reasoning, 3D visualization, and working memory for entry tests."
+      },
+      "concepts": {
+        "tag": "Pillar C • Mastery Learning",
+        "title": "Visual Concept Sandboxes",
+        "desc": "Learn tough algebra and chemistry ideas through tactile puzzles, not rote notes."
+      },
+      "lifeSkills": {
+        "tag": "Pillar D • CASEL & Mindset",
+        "title": "Family Talk & Strategy Labs",
+        "desc": "Practice talking with parents about your Blueprint and turning mistakes into growth."
+      }
+    }
+  },
+  "solar": {
+    "title": "Solar Micro-Grid Lab",
+    "badge": "Pre-Engineering / DAE • Ohm's Law & Load",
+    "intro": "Load-shedding just hit the street. Pick the right switches so the clinic, fan, and workshop get safe power without tripping the transformer.",
+    "targetLabel": "Target draw",
+    "currentLabel": "Your draw",
+    "safeLimit": "Max safe limit",
+    "verify": "Flip main breaker",
+    "win": "Grid stable! Notice how adding parallel branches adds current (I = I1 + I2) while voltage stays steady.",
+    "overload": "Breaker tripped! Too much current pulled on the transformer. Switch off a heavy load or rebalance.",
+    "under": "Not enough critical rooms powered yet. Make sure the required loads are switched ON."
+  },
+  "bugHunter": {
+    "title": "Bug Hunter & Logic Router",
+    "badge": "ICS / CS • Conditionals & State",
+    "intro": "A student's school gate program has a bug. Pick the right IF / ELSE rule blocks so every visitor goes to the right place.",
+    "testInput": "Test cases",
+    "runTests": "Run program",
+    "win": "All test cases passed! You fixed the branching logic without breaking edge cases.",
+    "fail": "One or more visitors went to the wrong gate. Check the order of your IF conditions."
+  },
+  "triage": {
+    "title": "Clinic Triage Detective",
+    "badge": "Pre-Med / Allied Health • Homeostasis",
+    "intro": "Help Dr. Amna check patients. Read the vitals, pick the best first check, and choose the right care step.",
+    "vitals": "Vitals",
+    "pickCheck": "1. Pick the first check",
+    "pickCare": "2. Pick the right care step",
+    "win": "Great clinical reasoning! You linked symptoms to body balance before acting.",
+    "wrong": "Not quite the safest first move. Look closely at the vitals and try again."
+  },
+  "logicGrid": {
+    "title": "Boolean & Deduction Vault",
+    "badge": "CHC Fluid Reasoning (Gf) • Entry-Test Logic",
+    "intro": "Read every rule carefully and set the 3 switches (A, B, C) to ON or OFF so every single rule is true at the same time.",
+    "rulesHeading": "Rules",
+    "win": "Exact deduction! Solving combined constraints like this builds the core logic tested in ECAT, NET, and LAT.",
+    "fail": "At least one rule is broken. Check each rule row below to see which one failed."
+  },
+  "spatialNet": {
+    "title": "Spatial Blueprint & Rotation",
+    "badge": "CHC Visual-Spatial (Gv) • Engineering & Design",
+    "intro": "Look at the target L-block shape or unfolded box net. Pick the match that is a true rotation (not a flipped mirror).",
+    "win": "Sharp spatial eye! Mental rotation training directly improves engineering drawing and geometry.",
+    "fail": "Careful — that option is a mirror flip or has a shifted tab. Imagine turning the shape without lifting it off the table."
+  },
+  "dispatchMemory": {
+    "title": "Train Dispatch Memory",
+    "badge": "CHC Working Memory (Gwm) • Focus & Math",
+    "intro": "Watch the platform codes flash in order, answer one quick ticket check, then enter the platforms in the exact order.",
+    "memorize": "Remember this sequence",
+    "distract": "Quick ticket check before dispatch",
+    "recall": "Tap the platforms in order",
+    "win": "Clean dispatch! Holding rules in mind during a distraction trains working memory.",
+    "fail": "Sequence slipped after the check. Notice how chunking numbers in pairs helps recall."
+  },
+  "algebraScale": {
+    "title": "Balance Scale Algebra",
+    "badge": "Mastery Learning • Visual Equations",
+    "intro": "Keep both pans equal! Use the buttons to add or remove the same blocks on BOTH sides until one mystery box (x) is alone.",
+    "leftPan": "Left pan",
+    "rightPan": "Right pan",
+    "win": "Solved! You isolated x = {{value}} by doing the exact same step to both sides of the equals sign.",
+    "hintText": "Tip: First remove extra unit blocks from the side with x, then divide both sides if more than one x remains."
+  },
+  "chemBalance": {
+    "title": "Reaction Recipe Lab",
+    "badge": "Chemistry & Bio Systems • Conservation of Mass",
+    "intro": "Adjust molecule counts on both trays until every atom type matches on the left and right.",
+    "reactants": "Before (Reactants)",
+    "products": "After (Products)",
+    "atoms": "Atom count check",
+    "win": "Balanced! Matter is conserved — every atom going in comes out in a new arrangement.",
+    "fail": "Atoms do not match yet. Check which element is still unequal."
+  },
+  "familyTalk": {
+    "title": "The Family Table Talk",
+    "badge": "CASEL SEL • Parent Communication",
+    "intro": "Abbu wants you to pick Pre-Medical because your cousin did. Your Blueprint points to ICS and Engineering. Guide the talk with calm clarity.",
+    "trust": "Family Trust",
+    "clarity": "Path Clarity",
+    "takeaway": "What worked in this talk",
+    "win": "Strong conversation! You respected their worry, shared real evidence, and offered a safe Plan B.",
+    "retry": "The talk stalled because Trust or Clarity dropped too low. Try acknowledging their care first, then showing data."
+  },
+  "mindsetLab": {
+    "title": "Effort & Strategy Lab",
+    "badge": "Growth Mindset • Deliberate Practice",
+    "intro": "Pick a Safe problem (steady) or a Stretch problem (harder, builds more Growth). If a Stretch problem trips you up, pick a smart strategy shift!",
+    "safeBtn": "Safe Challenge (+2 Growth)",
+    "stretchBtn": "Stretch Challenge (+5 Growth)",
+    "strategyPrompt": "That step was tricky! Pick a strategy shift instead of quitting:",
+    "win": "Mastery unlocked! Switching strategies after a miss is what grows fluid ability."
+  }
+}

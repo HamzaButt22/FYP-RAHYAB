@@ -43,7 +43,52 @@ export interface Recommendation {
   provisional: boolean;
   confidence: Confidence;
   ranked: PathCard[];
+  /** "Is your group right for you?" (FR-99, S-10c); null for class 8 or an unknown group. */
+  current_fit?: CurrentFit | null;
+  /** The "My situation" choice this result used (FR-104), shown as a short note. */
+  situation?: string | null;
   created_at: string;
+  /** Worked out on this phone while offline (FR-49, results/local.ts); the server result replaces it. */
+  local?: boolean;
+  /** Weeks of play used, for the Blueprint header (FR-52). Missing on results stored before 7 Dec 2026. */
+  weeks_played?: number;
+  /** The two strongest interest types, strongest first; an order, never a score. */
+  top_interests?: InterestType[];
+  /** Work values picked every time in the value moments (FR-92): words only, never part of the fit. */
+  values?: string[];
+}
+
+export type RouteId =
+  | 'stay'
+  | 'switch_group_window'
+  | 'retake_class_9'
+  | 'additional_subject'
+  | 'switch_stream_window'
+  | 'alternative_route';
+const ROUTES = new Set<string>([
+  'stay', 'switch_group_window', 'retake_class_9', 'additional_subject', 'switch_stream_window', 'alternative_route',
+]);
+const DECIDERS = new Set<string>(['family', 'school', 'board', 'college']);
+
+export interface Route {
+  id: RouteId;
+  label_key: string;
+  cost: { extra_years: number; extra_exams: number };
+  who_decides: string[];
+  verified: boolean;
+  source_url: string | null;
+  last_verified: string | null;
+}
+
+export interface CurrentFit {
+  current_id: string;
+  fit_band: Band;
+  open_paths: { stream_id: string; fit_band: Band }[];
+  closed_path_id: string | null;
+  check_path_id?: string | null;
+  show_routes: 'auto' | 'on_request';
+  board: string | null;
+  routes: Route[];
 }
 
 export interface RuleSource {
@@ -130,6 +175,46 @@ export function doorPhrases(door: Door): Phrase[] {
   return out;
 }
 
+/** The fit-check section (FR-99, S-10c): what to say about the current group or stream, and each route with
+ * its cost, who decides, and its board rule's date and source (or "check with your board"). Routes a newer
+ * server adds are skipped; `auto` says whether the routes open by themselves (anti-push, EDGE_CASES 3.3). */
+export function fitView(fit: CurrentFit): {
+  summary: Phrase[];
+  routes: { id: RouteId; phrases: Phrase[] }[];
+  auto: boolean;
+} {
+  const summary: Phrase[] = [
+    { key: 'fit.current', paths: { current: [fit.current_id] }, lists: { band: [`results.band.${fit.fit_band}`] } },
+  ];
+  if (fit.open_paths.length) summary.push({ key: 'fit.open', paths: { paths: fit.open_paths.map((p) => p.stream_id) } });
+  if (fit.closed_path_id) summary.push({ key: 'fit.closed', paths: { path: [fit.closed_path_id] } });
+  if (fit.check_path_id) summary.push({ key: 'fit.check', paths: { path: [fit.check_path_id] } });
+  const routes = fit.routes
+    .filter((r) => ROUTES.has(r.id))
+    .map((r) => {
+      const phrases: Phrase[] = [{ key: `route.${r.id}` }];
+      const { extra_years: years, extra_exams: exams } = r.cost;
+      if (years) phrases.push({ key: 'fit.years', params: { n: String(years) } });
+      if (exams) phrases.push({ key: 'fit.exams', params: { n: String(exams) } });
+      if (!years && !exams) phrases.push({ key: 'fit.noCost' });
+      const who = r.who_decides.filter((w) => DECIDERS.has(w));
+      if (who.length) phrases.push({ key: 'fit.who', lists: { who: who.map((w) => `fit.decider.${w}`) } });
+      if (r.verified && r.source_url && r.last_verified) {
+        phrases.push({ key: 'library.checked', params: { date: r.last_verified, source: siteOf(r.source_url) } });
+      } else if (r.id !== 'stay') {
+        phrases.push({ key: 'results.checkWithBoard' });
+      }
+      return { id: r.id, phrases };
+    });
+  return { summary, routes, auto: fit.show_routes === 'auto' };
+}
+
+/** "fbise.edu.pk" from a source link: short enough to read aloud. */
+function siteOf(url: string): string {
+  const host = url.replace(/^[a-z]+:\/\//i, '').split('/')[0];
+  return host.replace(/^www\./, '');
+}
+
 /** Band words with a dot count, so the band never depends on colour alone (FR-53). */
 export function bandDots(band: Band): number {
   return band === 'strong' ? 3 : band === 'good' ? 2 : 1;
@@ -151,4 +236,24 @@ export function stateFromProblem(status: number, code: string, firstErrorCode?: 
   if (status === 422 && code === 'mode_not_supported') return { kind: 'not_supported' };
   if (status === 401) return { kind: 'signed_out' };
   return { kind: 'error' };
+}
+
+/** The Blueprint slides (FR-52, S-10), shown once before the full report. */
+export type Slide =
+  | { kind: 'intro'; weeks: number | null; confidence: Confidence }
+  | { kind: 'who'; types: InterestType[]; values: string[] }
+  | { kind: 'paths'; ranked: PathCard[] }
+  | { kind: 'plan_b'; ids: string[] }
+  | { kind: 'next' };
+
+export function blueprintSlides(r: Recommendation): Slide[] {
+  const top = new Set(r.ranked.map((c) => c.stream_id));
+  const planB = [...new Set(r.ranked.flatMap((c) => c.plan_b))].filter((id) => !top.has(id)).slice(0, 3);
+  return [
+    { kind: 'intro', weeks: r.weeks_played ?? null, confidence: r.confidence },
+    ...(r.top_interests?.length ? [{ kind: 'who' as const, types: r.top_interests, values: r.values ?? [] }] : []),
+    { kind: 'paths', ranked: r.ranked },
+    ...(planB.length ? [{ kind: 'plan_b' as const, ids: planB }] : []),
+    { kind: 'next' },
+  ];
 }

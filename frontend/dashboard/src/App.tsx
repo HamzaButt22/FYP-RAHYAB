@@ -7,13 +7,14 @@
 import { useEffect, useState } from 'react';
 
 import './app.css';
-import { ApiError, parseRoute, staffAuth, tokenFromHash, type Challenge, type Me, type Route } from './api';
+import { ApiError, homeFor, parseRoute, staffAuth, tokenFromHash, type Challenge, type Me, type Route } from './api';
 import { Forgot, ResetPassword, SignIn, TwoStep } from './AuthScreens';
 import { I18nProvider, useI18n } from './i18n';
 import { FormsPage } from './FormsPage';
+import { PanelPage, ResearchPage } from './ResearchPage';
 import { SchoolPage } from './SchoolPage';
 import { ClassesPage, RosterPage, Shell, StudentPage } from './Pages';
-import { SessionProvider } from './session';
+import { SessionProvider, useSession } from './session';
 
 type Screen =
   | { name: 'loading' }
@@ -96,7 +97,9 @@ function Dashboard() {
 
 /** The page the address names; follows Back and Forward. */
 function RoutedPage() {
-  const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash));
+  const { me } = useSession();
+  const [asked, setRoute] = useState<Route>(() => parseRoute(window.location.hash));
+  const route = homeFor(me.role, asked);
   useEffect(() => {
     const follow = () => {
       setRoute(parseRoute(window.location.hash));
@@ -114,8 +117,13 @@ function RoutedPage() {
       <StudentPage key={route.id} studentId={route.id} classId={route.classId} />
     ) : route.page === 'school' ? (
       <SchoolPage />
+    ) : route.page === 'panel' ? (
+      <PanelPage />
+    ) : route.page === 'research' ? (
+      <ResearchPage />
     ) : (
       <ClassesPage />
     );
-  return <Shell active={route.page === 'school' ? 'school' : 'classes'}>{page}</Shell>;
+  const active = route.page === 'school' || route.page === 'panel' || route.page === 'research' ? route.page : 'classes';
+  return <Shell active={active}>{page}</Shell>;
 }

@@ -27,7 +27,7 @@ Every option is off by default except where Android already has a matching setti
 | **Haptics** | Light vibration on choices | On |
 | **Sound and music** | Optional lo-fi music; never carries meaning | Off |
 
-**As built (17 Nov 2026, app `src/settings/`):** Read aloud, Auto-read, Reading speed, Text size, High contrast, Reading font and Reduce motion work and are saved per student on the phone. Text size is four steps (100, 125, 150, 200%) rather than a slider, and the in-app size and Android's font size together stay at or below 200%. Three settings are **not built yet**: Easy read (there is no rewritten easy-read copy to switch to), Haptics, and Sound and music (the app has no vibration or sound yet). Each needs its content or feature first; until then the screen does not show a switch that would do nothing.
+**As built (17 Nov 2026, updated 6 Dec 2026, app `src/settings/`):** Read aloud, Auto-read, Reading speed, Text size, High contrast, Reading font, Reduce motion, Haptics (shown as "Vibration") and Sound and music work and are saved per student on the phone. Text size is four steps (100, 125, 150, 200%) rather than a slider, and the in-app size and Android's font size together stay at or below 200%. The two full games (Apna Mela, Naya Shehar) start with the student's Vibration, Sound and music, Reduce motion and Text size (their nearest size: 100, 115 or 130%), and Apna Mela also with High contrast (game contract 2.2.0, `src/game/appSettings.ts`); each game's own settings menu can still change them while it runs. **Easy read is not built yet:** there is no rewritten easy-read copy to switch to, so the screen does not show a switch that would do nothing.
 
 ## 2. Read aloud (FR-96)
 

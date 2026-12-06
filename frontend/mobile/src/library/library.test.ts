@@ -7,7 +7,11 @@ import { test } from 'node:test';
 
 import {
   LEVELS,
+  careersFor,
+  cardPreview,
+  decisionFor,
   doorsFor,
+  findCareer,
   findPath,
   gatesFor,
   levelForGrade,
@@ -16,8 +20,10 @@ import {
   pathName,
   pathsAt,
   similarPaths,
+  subjectsFor,
   testsFor,
   topTypes,
+  type CareersData,
   type StreamsData,
 } from './library.ts';
 
@@ -54,7 +60,7 @@ test('each class opens on the choice it makes next', () => {
   assert.equal(levelForGrade(10), '9-10');
   assert.equal(levelForGrade(11), '11-12');
   assert.equal(levelForGrade(null), '9-10');
-  assert.equal(pathsAt(data, '8').length, 5); // 4 Matric groups and O Level (library only)
+  assert.equal(pathsAt(data, '8').length, 10); // 9 Matric groups (5 on some boards only) and O Level (library only)
   assert.ok(LEVELS.every((l) => pathsAt(data, l).length > 0));
 });
 
@@ -153,6 +159,15 @@ test('entry rules: the gates of every path have a date, and each one names a sou
   assert.equal(gatesFor(data, 'armed_forces').at(-1)?.verification, 'unverified'); // verified rules come first
 });
 
+test('the Biology rule for MBBS and BDS shows only where Biology matters, not on every group', () => {
+  const where = LEVELS.flatMap((l) => pathsAt(data, l))
+    .filter((p) => gatesFor(data, p.id).some((g) => g.id === 'biology_for_medicine'))
+    .map((p) => p.id);
+  assert.deepEqual(where, ['matric_science_bio', 'pre_medical', 'a_level_medical', 'medicine']);
+  // An IBCC rule for O Level students is not shown on the Matric board groups' pages.
+  assert.deepEqual(gatesFor(data, 'matric_science_cs'), []);
+});
+
 test('every entry test a path lists is explained once', () => {
   for (const level of LEVELS) {
     for (const p of pathsAt(data, level)) {
@@ -162,4 +177,100 @@ test('every entry test a path lists is explained once', () => {
   const [mdcat] = testsFor(data, findPath(data, 'medicine')!.path);
   assert.equal(mdcat.name, 'MDCAT');
   assert.match(mdcat.info!.run_by, /PM&DC/);
+});
+
+test('TC-SCORE-18 a class 8 result card previews the Intermediate paths its Matric group leads to', () => {
+  const bio = cardPreview(data, 'matric_science_bio');
+  assert.ok(bio.leadsTo.includes('FSc Pre-Medical'));
+  assert.deepEqual([bio.needs, bio.tests], [[], []]);
+  for (const p of data.by_class['8'].paths) assert.ok(cardPreview(data, p.id).leadsTo.length > 0, p.id);
+});
+
+test('TC-SCORE-19 a class 11-12 result card shows what the field needs and its entry tests', () => {
+  const medicine = cardPreview(data, 'medicine');
+  assert.ok(medicine.tests.includes('MDCAT') && medicine.needs.length > 0);
+  assert.deepEqual(medicine.leadsTo, []);
+  // Only what the data has: a field without listed needs or tests shows none (never a guess).
+  for (const p of data.by_class['11-12'].paths) assert.deepEqual(cardPreview(data, p.id).tests, p.tests ?? [], p.id);
+});
+
+test('a class 9-10 card adds nothing here: its doors already say where it leads', () => {
+  assert.deepEqual(cardPreview(data, 'pre_medical'), { leadsTo: [], needs: [], tests: [] });
+  assert.deepEqual(cardPreview(data, 'unknown_path'), { leadsTo: [], needs: [], tests: [] });
+  for (const key of ['results.leadsTo', 'results.needs', 'results.entryTests', 'results.mode.matric', 'results.mode.inter', 'results.mode.university']) {
+    assert.ok(has(key), key);
+  }
+});
+
+test('TC-SCORE-20 board-only Matric groups say where they are offered, with their subjects and source', () => {
+  const only = pathsAt(data, '8').filter((p) => p.boards);
+  assert.deepEqual(only.map((p) => [p.id, p.boards]), [
+    ['matric_tech_health', ['PUNJAB']],
+    ['matric_tech_agriculture', ['PUNJAB']],
+    ['matric_tech_fashion', ['PUNJAB']],
+    ['matric_tech_computer', ['PUNJAB']],
+    ['matric_tech_trade', ['FBISE', 'AJK']],
+  ]);
+  for (const p of only) {
+    assert.ok(p.availability && p.verify, p.id);
+    for (const b of p.boards!) assert.ok(p.subjects_by_board?.[b]?.source_url, `${p.id} ${b}`);
+    assert.ok(has(`profile.group.${p.id}`), p.id);
+  }
+  assert.ok(has('profile.notOnYourBoard'));
+});
+
+test('the Science and Humanities groups list their subjects for each board we have read', () => {
+  for (const id of ['matric_science_bio', 'matric_science_cs', 'matric_humanities']) {
+    const boards = Object.keys(findPath(data, id)!.path.subjects_by_board ?? {}).sort();
+    assert.deepEqual(boards, ['AJK', 'FBISE', 'KPK', 'PUNJAB', 'SINDH'], id);
+  }
+  assert.ok(findPath(data, 'matric_science_bio')!.path.subjects_by_board!.SINDH.subjects.includes('Biology'));
+});
+
+test("a page shows only the subjects of the student's own board, or every board when it is not known", () => {
+  const cs = findPath(data, 'matric_science_cs')!.path;
+  assert.deepEqual(subjectsFor(cs, 'AJK').map(([b]) => b), ['AJK']);
+  assert.ok(subjectsFor(cs, 'AJK')[0][1].subjects.includes('Computer Education & IT'));
+  assert.equal(subjectsFor(cs, null).length, 5);
+  assert.equal(subjectsFor(cs, 'BALOCHISTAN').length, 5); // no list for that board yet: show what we have
+  assert.deepEqual(subjectsFor(findPath(data, 'pre_medical')!.path, 'FBISE'), []);
+});
+
+test('TC-EDGE-13 A Level bundles are for O Level students, named for the picker, with IBCC as the source', () => {
+  const bundles = pathsAt(data, '9-10').filter((p) => p.situations?.includes('o_a_level'));
+  assert.deepEqual(bundles.map((p) => p.id), ['a_level_medical', 'a_level_engineering', 'a_level_computing', 'a_level_humanities']);
+  for (const p of bundles) {
+    assert.match(subjectsFor(p, 'FBISE')[0][1].source_url, /^https:\/\/ibcc\.edu\.pk/);
+    assert.ok(has(`stream.${p.id}`), p.id); // a class 11-12 A Level student can pick it as their stream
+  }
+  assert.equal(decisionFor(data, 'a_level_medical'), 'alevel');
+  assert.equal(decisionFor(data, 'pre_medical'), 'inter');
+  assert.equal(decisionFor(data, 'matric_science_bio'), 'matric');
+  assert.equal(decisionFor(data, 'medicine'), 'university');
+  assert.equal(decisionFor(data, 'gone'), null);
+  for (const d of ['matric', 'inter', 'university', 'alevel']) assert.ok(has(`results.mode.${d}`), d);
+});
+
+test('TC-LIB-01 career pages (FR-61): O*NET title and description, the paths that lead there, the credit, no US pay', () => {
+  const careerSource = readFileSync(new URL('../../../../design/game/frameworks/careers.json', import.meta.url), 'utf8');
+  const bundledCareers = readFileSync(new URL('./careers.json', import.meta.url), 'utf8');
+  assert.equal(bundledCareers, careerSource, 'run `pnpm streams` after tools/careers.py');
+  const careers = JSON.parse(bundledCareers) as CareersData;
+  assert.match(careers.attribution, /O\*NET 31\.0 Database/);
+  assert.match(careers.attribution, /CC BY 4\.0/);
+  assert.match(careers.attribution, /O\*NET® is a trademark of USDOL\/ETA/);
+  assert.match(careers.attribution, /has modified all or some of this information/);
+  for (const c of careers.careers) {
+    assert.deepEqual(Object.keys(c).sort(), ['code', 'description', 'paths', 'title', 'types']); // no wages or outlook
+    assert.match(c.code, /^[0-9]{2}-[0-9]{4}\.[0-9]{2}$/);
+    assert.equal(c.types.length, 2);
+    for (const id of c.paths) assert.ok(findPath(data, id), `${c.code} names an unknown path ${id}`);
+  }
+  const ics = careersFor(careers, 'ics');
+  assert.ok(ics.length >= 3 && ics.every((c) => c.paths.includes('ics')));
+  assert.deepEqual(ics.map((c) => c.title), [...ics.map((c) => c.title)].sort());
+  assert.equal(findCareer(careers, ics[0].code)?.title, ics[0].title);
+  assert.equal(findCareer(careers, '00-0000.00'), null);
+  for (const key of ['library.careersTitle', 'library.openCareer', 'career.title', 'career.notFound', 'career.typesLabel', 'career.routeTitle', 'career.routeBody', 'career.license'])
+    assert.ok(has(key), `en.json is missing ${key}`);
 });

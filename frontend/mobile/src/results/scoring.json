@@ -1,0 +1,156 @@
+{
+  "version": "1.4.0",
+  "updated": "2026-12-06",
+  "framework": "Scoring settings for models M1-M3 (GDD section 12)",
+  "m1_interests": {
+    "model": "One joint model: Thurstonian IRT for forced choices and the planner ranking block + graded response model for reaction taps (3 categories), all loading on the same six traits",
+    "identification": "trait means 0 and variances 1 in the calibration sample; GRM thresholds give the absolute anchor",
+    "planner": "one ranking block (3 picked of 6); its 9 binary outcomes share option utilities, so they are not treated as independent",
+    "estimator": "MAP with an N(0, Sigma) prior; SE = posterior SD from the Laplace approximation. No full quadrature grid (41^6 points would be infeasible); quasi-Monte-Carlo EAP with 2,000 Sobol points is used only as a check in the simulation study",
+    "adaptive": "next scenes maximise expected information for the type with the largest SE, within pairs.json coverage and exposure caps",
+    "pre_calibration": "Open-Source Psychometrics RIASEC dataset via simulated game choices (feasibility only; parameters marked provisional)",
+    "recalibration": "pilot, with k-fold cross-validation so the same students are not used to fit and to evaluate",
+    "provisional_scorer": {
+      "id": "m1-counts-2026.11.0",
+      "status": "interim, until the Thurstonian IRT scorer is built (production M1 scorer, Hamza); results made with it are marked provisional",
+      "method": "For each forced choice (pair X-Y, picked X) the picked type wins one comparison. theta_k = probit((wins_k + 0.5) / (comparisons_k + 1)); se_k = sqrt(p_k * (1 - p_k) / (comparisons_k + 1)) / pdf(theta_k), the delta-method standard error on the probit scale (larger with fewer choices and at the extremes). Practice runs and accessible-mode runs are never scored.",
+      "coverage": "mean over the 15 pairs of min(times seen, each_pair_min) / each_pair_min (pairs.json coverage_targets), so 100% means every pair seen at least twice"
+    }
+  },
+  "m2_abilities": {
+    "model": "Rasch (1PL) per family; 2PL only if n >= 300 for the family and item fit favours it",
+    "items_per_family_min": 12,
+    "adaptive": "staircase, 4 levels",
+    "first_attempt_only": true
+  },
+  "m3_recommender": {
+    "production_default": "congruence",
+    "congruence": {
+      "formula": "fit = w_interest * interest_match + w_ability * ability_support + w_marks * marks_support, interest_match = (pearson_r(student_riasec_shifted, path_riasec) + 1) / 2",
+      "weights": {
+        "interest": 0.55,
+        "ability": 0.35,
+        "marks": 0.1
+      },
+      "renormalise_when_marks_missing": true,
+      "marks_subjects": {
+        "_note": "Which entered marks (S-05, FR-08) count for each path's marks_support, in every class (class 8 and 11-12 added 2026-12-06). Provisional choice of the team (2026-12-03), to be reviewed by the counsellor panel; the marks never close a door on their own.",
+        "pre_medical": ["biology", "chemistry", "physics"],
+        "pre_engineering": ["math", "physics", "chemistry"],
+        "ics": ["math", "computer", "physics"],
+        "icom": ["math", "english"],
+        "fa_humanities": ["english", "urdu"],
+        "general_science": ["math", "physics"],
+        "dae": ["math", "physics"],
+        "tech_vocational": ["math"],
+        "a_level": ["overall"],
+        "nursing_diploma_early": ["biology", "chemistry"],
+        "matric_science_bio": ["math", "biology"],
+        "matric_science_cs": ["math", "computer"],
+        "matric_humanities": ["english", "urdu"],
+        "matric_technical": ["math"],
+        "matric_tech_health": ["math", "biology"],
+        "matric_tech_agriculture": ["math", "biology"],
+        "matric_tech_fashion": ["math", "computer"],
+        "matric_tech_computer": ["math", "computer"],
+        "matric_tech_trade": ["math"],
+        "medicine": ["biology", "chemistry", "physics"],
+        "engineering": ["math", "physics", "chemistry"],
+        "computer_science": ["math", "computer"],
+        "business": ["math", "english"],
+        "natural_sciences": ["math", "physics", "chemistry", "biology"],
+        "arts_design": ["overall"],
+        "social_sciences": ["english", "urdu"],
+        "law": ["english", "urdu"],
+        "education": ["overall", "english"],
+        "media": ["english", "urdu"],
+        "engineering_technology": ["math", "physics"],
+        "nursing_allied": ["biology", "chemistry"],
+        "pharmacy": ["chemistry", "biology"],
+        "agriculture_veterinary": ["biology", "chemistry"],
+        "accounting_professional": ["math", "english"],
+        "armed_forces": ["overall"],
+        "hospitality_tourism": ["english"],
+        "it_skills": ["computer", "math"],
+        "fine_arts_fashion": ["overall"],
+        "a_level_medical": ["biology", "chemistry", "physics"],
+        "a_level_engineering": ["math", "physics", "chemistry"],
+        "a_level_computing": ["math", "computer", "physics"],
+        "a_level_humanities": ["overall"]
+      },
+      "definitions": {
+        "student_riasec_shifted": "theta_plus_k = Phi(theta_k), the standard normal CDF of each interest score, so every value is in (0, 1) and order is kept",
+        "path_riasec": "the path's RIASEC profile in streams.json, values in [0, 1]: the mean O*NET 31.0 Occupational Interest profile of the occupations the path leads to, rescaled (score - 1) / 6 (tools/onet_profiles.py; occupations in path_occupations.json)",
+        "ability_support": "sum over the families listed for the path of alpha_k * Phi(theta_ability_k); alpha_k equal and summing to 1; unmeasured families are dropped and the rest renormalised",
+        "marks_support": "mean of the path's relevant subject percentages / 100; absent marks -> term dropped and weights renormalised",
+        "range": "every term is in [0, 1], so fit is in [0, 1]",
+        "sensitivity_check": "report how often the top-3 changes if correlation is replaced by cosine",
+        "interest_match": "Pearson correlation of the two profiles mapped to [0, 1]. Correlation compares profile shape (which types are high and low), not level. Changed from cosine on 12 Nov 2026: cosine of all-positive profiles favoured paths with flat profiles and ranked undecided students with false confidence",
+        "differentiation": "Holland's differentiation: highest minus lowest of the six Phi-scaled interest scores. Below min_differentiation the interest term is dropped and the result says 'no clear interest pattern yet' (FR-51)"
+      },
+      "min_differentiation": {
+        "value": 0.15,
+        "status": "provisional starting value, not yet calibrated: the V1 simulation and the pilot set it (SCIENTIFIC_BASIS.md). It only decides whether interests count at all; whether a result is ranked before the extra week is decided by confidence.interim_rules.rank"
+      }
+    },
+    "candidates": ["counsellor_rules_ahp", "congruence", "lightgbm_lambdarank_shap"],
+    "promotion_rule": "learned ranker replaces congruence only if NDCG@3 improves by >= .05 with CI excluding 0 and fairness checks pass",
+    "excluded_features": ["gender", "district", "school_type", "device"],
+    "tie_break": "Work values are not part of the fit score. If two paths' fit differs by less than 0.02, they are ordered by value match (share of the path's top O*NET work values that are among the student's top 2); otherwise by interest fit. A tie-break never moves a path by more than one place.",
+    "fit_bands": {
+      "strong": 0.7,
+      "good": 0.55,
+      "worth_a_look": 0.0,
+      "status": "provisional cut points on the fit scale (0-1), set on the pilot together with confidence.delta; a band describes fit, never a probability",
+      "rule": "fit >= strong -> 'strong'; fit >= good -> 'good'; otherwise 'worth_a_look'",
+      "caps": "a low-confidence result shows at most 'good'; a result that opened only because of the extra week (FR-51) on thin evidence shows 'worth_a_look' on every card"
+    },
+    "plan_b": "For each of the top 3, the path outside the top 3 whose RIASEC profile correlates most with it (a related option); if every other path is in the top 3, the next-ranked path. Always at least one.",
+    "reasons": "2-3 reason codes per card, from the stored contributions only: the student's top interest types that the path's profile shares, ability support when measured, and the doors the rules engine set. Codes, never text: the app words them in English."
+  },
+  "confidence": {
+    "high": "all interest SE <= .35 and coverage 100% and top-1 vs top-4 margin >= delta",
+    "low": "any key SE > .50 or coverage < 80%",
+    "medium": "otherwise",
+    "delta": "set on the pilot: the smallest margin at which the top-1 path stays top-1 in >= 90% of 200 bootstrap resamples of the student's own choices; bands describe stability, never probabilities",
+    "margin": "fit(top-1) - fit(top-4)",
+    "interim_rules": {
+      "applies_to": "results made with the interim counting scorer (m1-counts), i.e. every result until the Thurstonian IRT scorer exists",
+      "why": "The counting scorer's delta-method SE grows when a student picks a type every time (or never), so the SE rules above made clear students 'low' and random tapping 'medium'. A persona simulation (18 Nov 2026: 17 personas x 200 plays on the 30-slot schedule, plus random tapping) showed random tapping ranked 100% of the time, 98% 'medium', 70% 'strong'. Until the IRT scorer exists, the decisions use differentiation and repeated-pair agreement (FR-43) instead; SE is still stored.",
+      "agreement": "for pairs answered more than once: sum(max(a, b) - 1) / sum(n - 1); a consistent player is near 1, random tapping near 0.5",
+      "min_repeated_pairs": 8,
+      "rank": {
+        "min_differentiation": 0.5,
+        "min_agreement": 0.6,
+        "rule": "before the extra week, rank only when coverage >= 80%, differentiation >= min_differentiation and (agreement >= min_agreement or too few repeated pairs to judge); otherwise 409 insufficient_evidence with reason no_clear_pattern or inconsistent_choices"
+      },
+      "medium": {
+        "min_differentiation": 0.55,
+        "min_agreement": 0.7,
+        "rule": "'medium' needs coverage >= 80%, differentiation >= min_differentiation and a known agreement >= min_agreement; otherwise 'low'. 'high' is not given before the pilot"
+      },
+      "simulated_rates": "random tapping: ranked 11%, 'medium' 1%; consistent personas (noise 0.25): ranked 99%, 'medium' 82%; very noisy personas (noise 0.55): ranked 66%, 'medium' 25%",
+      "status": "provisional, from our own persona simulation (assumed response model, not real students); re-checked in V1 and set on the pilot"
+    }
+  },
+  "letter_reveal": {
+    "source": "mean interest SE",
+    "map": "words revealed = clamp((1.0 - mean_SE) / (1.0 - 0.35), 0, 1)",
+    "can_go_down": true,
+    "note": "SE starts near 1.0 (the prior), so the letter starts unreadable; it is fully readable at mean SE <= 0.35, the same SE as the High-confidence rule"
+  },
+  "fairness": {
+    "matched_score_gap_max": 0.1,
+    "stem_top1_rate_gap_max": 0.1,
+    "dif_flag": "logistic-regression DIF, delta R^2 >= .035",
+    "primary_metric": "difference in STEM top-1 rate between gender groups at matched interest and ability scores (logistic regression), with a 95% CI"
+  },
+  "never": ["reaction time as a score", "Big Five in scoring", "LLM ranking"],
+  "quality": {
+    "too_fast_choice_ms": 300,
+    "same_side_share": 0.9,
+    "same_side_min_choices": 10,
+    "repeated_pattern_len": 5,
+    "effect": "lowers confidence and may suggest one more week; never blocks or shames"
+  }
+}

@@ -4,6 +4,7 @@
     GET   /dash/classes/{classId}/roster       consented students: progress, top path, confidence, flags
     GET   /dash/classes/{classId}/export.csv   the same as a CSV file (UTF-8 BOM)
     GET   /dash/students/{studentId}/summary   one student's page (D-04)
+    POST  /dash/students/{studentId}/relink-code   a one-time code to move the student to a new phone (FR-12)
     GET   /dash/flags                          open flags across the caller's classes
     PATCH /dash/flags/{flagId}                 mark a flag as handled (needs the CSRF token)
 
@@ -34,10 +35,12 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import Connection, text
 
 from rahyaab_api import staff_auth as sa
+from rahyaab_api.codes import code_hash, new_claim_code
 from rahyaab_api.db import get_engine
 from rahyaab_api.problems import ProblemError, field_error
 from rahyaab_api.ratelimit import digest
 from rahyaab_api.routers.results import frameworks
+from rahyaab_api.settings import Settings
 
 router = APIRouter(prefix="/dash", tags=["dashboard"])
 
@@ -497,3 +500,50 @@ def resolve_flag(
             raise not_found()
         audit(conn, request, staff, "dash.flag_resolved", f"flag:{flag_id}")
     return {"id": str(found.id), "resolved_at": found.resolved_at.isoformat()}
+
+
+# ---------------------------------------------------------------------------------------------- re-link
+class RelinkCode(BaseModel):
+    relink_code: str
+    expires_at: str
+
+
+@router.post("/students/{student_id}/relink-code", status_code=201, response_model=RelinkCode)
+def issue_relink_code(
+    student_id: UUID,
+    request: Request,
+    response: Response,
+    staff: Annotated[sa.CurrentStaff, Depends(dash_change)],
+) -> RelinkCode:
+    """A single-use code (24 hours) the student types on the new phone (student_auth.relink_device, FR-12).
+
+    Shown once: only its keyed hash is stored (codes.py). A new code replaces any unused one for the student.
+    """
+    response.headers["Cache-Control"] = "no-store"
+    settings: Settings = request.app.state.settings
+    code = new_claim_code()  # the same XXXX-XXXX shape and alphabet as slip codes
+    with get_engine(request).begin() as conn:
+        visible = conn.execute(
+            text(
+                f"SELECT 1 FROM student st WHERE st.id = :s AND st.class_id IN ({MY_CLASSES}) AND {VISIBLE}"  # noqa: S608 - fixed SQL fragments only; every value is a bound parameter
+            ),
+            {"s": student_id, **scope_params(staff)},
+        ).first()
+        if visible is None:
+            raise not_found()
+        conn.execute(
+            text(
+                "UPDATE relink_code SET expires_at = now() "
+                "WHERE student_id = :s AND used_at IS NULL AND expires_at > now()"
+            ),
+            {"s": student_id},
+        )
+        expires_at = conn.execute(
+            text(
+                "INSERT INTO relink_code (code_hash, student_id, issued_by, expires_at) "
+                "VALUES (:h, :s, :by, now() + interval '24 hours') RETURNING expires_at"
+            ),
+            {"h": code_hash(code, settings.code_pepper), "s": student_id, "by": staff.staff_id},
+        ).scalar_one()
+        audit(conn, request, staff, "dash.relink_code", f"student:{student_id}")
+    return RelinkCode(relink_code=code, expires_at=expires_at.isoformat())

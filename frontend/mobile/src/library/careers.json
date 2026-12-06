@@ -1,0 +1,1586 @@
+{
+ "version": "1.0.0",
+ "onet_version": "31.0",
+ "attribution": "This page includes information from the O*NET 31.0 Database by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA). Used under the CC BY 4.0 license. O*NET® is a trademark of USDOL/ETA. Rahyaab has modified all or some of this information. USDOL/ETA has not approved, endorsed, or tested these modifications.",
+ "license_url": "https://creativecommons.org/licenses/by/4.0/",
+ "careers": [
+  {
+   "code": "13-2011.00",
+   "title": "Accountants and Auditors",
+   "description": "Examine, analyze, and interpret accounting records to prepare financial statements, give advice, or audit and evaluate statements prepared by others. Install or advise on systems of recording costs or other financial and budgetary data.",
+   "types": [
+    "C",
+    "E"
+   ],
+   "paths": [
+    "icom",
+    "a_level",
+    "business",
+    "accounting_professional"
+   ]
+  },
+  {
+   "code": "17-2011.00",
+   "title": "Aerospace Engineers",
+   "description": "Perform engineering duties in designing, constructing, and testing aircraft, missiles, and spacecraft. May conduct basic and applied research to evaluate adaptability of materials and equipment to aircraft design and manufacture. May recommend improvements in testing equipment and techniques.",
+   "types": [
+    "I",
+    "R"
+   ],
+   "paths": [
+    "pre_engineering",
+    "a_level_engineering",
+    "engineering"
+   ]
+  },
+  {
+   "code": "17-2021.00",
+   "title": "Agricultural Engineers",
+   "description": "Apply knowledge of engineering technology and biological science to agricultural problems concerned with power and machinery, electrification, structures, soil and water conservation, and processing of agricultural products.",
+   "types": [
+    "R",
+    "I"
+   ],
+   "paths": [
+    "matric_tech_agriculture",
+    "agriculture_veterinary"
+   ]
+  },
+  {
+   "code": "19-4012.00",
+   "title": "Agricultural Technicians",
+   "description": "Work with agricultural scientists in plant, fiber, and animal research, or assist with animal breeding and nutrition. Set up or maintain laboratory equipment and collect samples from crops or animals. Prepare specimens or record data to assist scientists in biology or related life science experiments. Conduct tests and experiments to improve yield and quality of crops or to increase the resistance of plants and animals to disease or insects.",
+   "types": [
+    "R",
+    "I"
+   ],
+   "paths": [
+    "matric_tech_agriculture"
+   ]
+  },
+  {
+   "code": "53-2011.00",
+   "title": "Airline Pilots, Copilots, and Flight Engineers",
+   "description": "Pilot and navigate the flight of fixed-wing aircraft, usually on scheduled air carrier routes, for the transport of passengers and cargo. Requires Federal Air Transport certificate and rating for specific aircraft type used. Includes regional, national, and international airline pilots and flight instructors of airline pilots.",
+   "types": [
+    "R",
+    "C"
+   ],
+   "paths": [
+    "armed_forces"
+   ]
+  },
+  {
+   "code": "19-1011.00",
+   "title": "Animal Scientists",
+   "description": "Conduct research in the genetics, nutrition, reproduction, growth, and development of domestic farm animals.",
+   "types": [
+    "I",
+    "R"
+   ],
+   "paths": [
+    "matric_tech_agriculture",
+    "agriculture_veterinary"
+   ]
+  },
+  {
+   "code": "23-1022.00",
+   "title": "Arbitrators, Mediators, and Conciliators",
+   "description": "Facilitate negotiation and conflict resolution through dialogue. Resolve conflicts outside of the court system by mutual consent of parties involved.",
+   "types": [
+    "E",
+    "C"
+   ],
+   "paths": [
+    "law"
+   ]
+  },
+  {
+   "code": "17-1011.00",
+   "title": "Architects, Except Landscape and Naval",
+   "description": "Plan and design structures, such as private residences, office buildings, theaters, factories, and other structural property.",
+   "types": [
+    "R",
+    "C"
+   ],
+   "paths": [
+    "arts_design"
+   ]
+  },
+  {
+   "code": "27-1011.00",
+   "title": "Art Directors",
+   "description": "Formulate design concepts and presentation approaches for visual productions and media, such as print, broadcasting, video, and film. Direct workers engaged in artwork or layout design.",
+   "types": [
+    "A",
+    "E"
+   ],
+   "paths": [
+    "arts_design"
+   ]
+  },
+  {
+   "code": "49-3023.00",
+   "title": "Automotive Service Technicians and Mechanics",
+   "description": "Diagnose, adjust, repair, or overhaul automotive vehicles.",
+   "types": [
+    "R",
+    "C"
+   ],
+   "paths": [
+    "matric_technical",
+    "tech_vocational"
+   ]
+  },
+  {
+   "code": "19-1021.00",
+   "title": "Biochemists and Biophysicists",
+   "description": "Study the chemical composition or physical principles of living cells and organisms, their electrical and mechanical energy, and related phenomena. May conduct research to further understanding of the complex chemical combinations and reactions involved in metabolism, reproduction, growth, and heredity. May determine the effects of foods, drugs, serums, hormones, and other substances on tissues and vital processes of living organisms.",
+   "types": [
+    "I",
+    "R"
+   ],
+   "paths": [
+    "matric_science_bio",
+    "natural_sciences"
+   ]
+  },
+  {
+   "code": "43-3031.00",
+   "title": "Bookkeeping, Accounting, and Auditing Clerks",
+   "description": "Compute, classify, and record numerical data to keep financial records complete. Perform any combination of routine calculating, posting, and verifying duties to obtain primary financial data for use in maintaining accounting records. May also check the accuracy of figures, calculations, and postings pertaining to business transactions recorded by other workers.",
+   "types": [
+    "C",
+    "E"
+   ],
+   "paths": [
+    "icom"
+   ]
+  },
+  {
+   "code": "27-3011.00",
+   "title": "Broadcast Announcers and Radio Disc Jockeys",
+   "description": "Speak or read from scripted materials, such as news reports or commercial messages, on radio, television, or other communications media. May play and queue music, announce artist or title of performance, identify station, or interview guests.",
+   "types": [
+    "A",
+    "E"
+   ],
+   "paths": [
+    "media"
+   ]
+  },
+  {
+   "code": "13-2031.00",
+   "title": "Budget Analysts",
+   "description": "Examine budget estimates for completeness, accuracy, and conformance with procedures and regulations. Analyze budgeting and accounting reports.",
+   "types": [
+    "C",
+    "E"
+   ],
+   "paths": [
+    "icom",
+    "accounting_professional"
+   ]
+  },
+  {
+   "code": "47-2031.00",
+   "title": "Carpenters",
+   "description": "Construct, erect, install, or repair structures and fixtures made of wood and comparable materials, such as concrete forms; building frameworks, including partitions, joists, studding, and rafters; and wood stairways, window and door frames, and hardwood floors. May also install cabinets, siding, drywall, and batt or roll insulation. Includes brattice builders who build doors or brattices (ventilation walls or partitions) in underground passageways.",
+   "types": [
+    "R",
+    "C"
+   ],
+   "paths": [
+    "tech_vocational"
+   ]
+  },
+  {
+   "code": "35-1011.00",
+   "title": "Chefs and Head Cooks",
+   "description": "Direct and may participate in the preparation, seasoning, and cooking of salads, soups, fish, meats, vegetables, desserts, or other foods. May plan and price menu items, order supplies, and keep records and accounts.",
+   "types": [
+    "E",
+    "R"
+   ],
+   "paths": [
+    "matric_tech_trade",
+    "hospitality_tourism"
+   ]
+  },
+  {
+   "code": "17-2041.00",
+   "title": "Chemical Engineers",
+   "description": "Design chemical plant equipment and devise processes for manufacturing chemicals and products, such as gasoline, synthetic rubber, plastics, detergents, cement, paper, and pulp, by applying principles and technology of chemistry, physics, and engineering.",
+   "types": [
+    "R",
+    "I"
+   ],
+   "paths": [
+    "pre_engineering",
+    "a_level_engineering",
+    "engineering"
+   ]
+  },
+  {
+   "code": "19-2031.00",
+   "title": "Chemists",
+   "description": "Conduct qualitative and quantitative chemical analyses or experiments in laboratories for quality or process control or to develop new products or knowledge.",
+   "types": [
+    "I",
+    "R"
+   ],
+   "paths": [
+    "general_science",
+    "natural_sciences",
+    "pharmacy"
+   ]
+  },
+  {
+   "code": "21-1021.00",
+   "title": "Child, Family, and School Social Workers",
+   "description": "Provide social services and assistance to improve the social and psychological functioning of children and their families and to maximize the family well-being and the academic functioning of children. May assist parents, arrange adoptions, and find foster homes for abandoned or abused children. In schools, they address such problems as teenage pregnancy, misbehavior, and truancy. May also advise teachers.",
+   "types": [
+    "S",
+    "C"
+   ],
+   "paths": [
+    "matric_humanities",
+    "fa_humanities",
+    "a_level_humanities",
+    "social_sciences"
+   ]
+  },
+  {
+   "code": "17-3022.00",
+   "title": "Civil Engineering Technologists and Technicians",
+   "description": "Apply theory and principles of civil engineering in planning, designing, and overseeing construction and maintenance of structures and facilities under the direction of engineering staff or physical scientists.",
+   "types": [
+    "R",
+    "I"
+   ],
+   "paths": [
+    "dae",
+    "engineering_technology"
+   ]
+  },
+  {
+   "code": "17-2051.00",
+   "title": "Civil Engineers",
+   "description": "Perform engineering duties in planning, designing, and overseeing construction and maintenance of building structures and facilities, such as roads, railroads, airports, bridges, harbors, channels, dams, irrigation projects, pipelines, power plants, and water and sewage systems.",
+   "types": [
+    "R",
+    "I"
+   ],
+   "paths": [
+    "pre_engineering",
+    "a_level",
+    "a_level_engineering",
+    "engineering"
+   ]
+  },
+  {
+   "code": "19-3033.00",
+   "title": "Clinical and Counseling Psychologists",
+   "description": "Assess, diagnose, and treat mental and emotional disorders of individuals through observation, interview, and psychological tests. Help individuals with distress or maladjustment understand their problems through their knowledge of case history, interviews with patients, and theory. Provide individual or group counseling services to assist individuals in achieving more effective personal, social, educational, and vocational development and adjustment. May design behavior modification programs and consult with medical personnel regarding the best treatment for patients.",
+   "types": [
+    "S",
+    "I"
+   ],
+   "paths": [
+    "fa_humanities",
+    "a_level_humanities",
+    "social_sciences"
+   ]
+  },
+  {
+   "code": "27-1021.00",
+   "title": "Commercial and Industrial Designers",
+   "description": "Design and develop manufactured products, such as cars, home appliances, and children's toys. Combine artistic talent with research on product use, marketing, and materials to create the most functional and appealing product design.",
+   "types": [
+    "A",
+    "R"
+   ],
+   "paths": [
+    "arts_design"
+   ]
+  },
+  {
+   "code": "15-1241.00",
+   "title": "Computer Network Architects",
+   "description": "Design and implement computer and information networks, such as local area networks (LAN), wide area networks (WAN), intranets, extranets, and other data communications networks. Perform network modeling, analysis, and planning, including analysis of capacity needs for network infrastructures. May also design network and computer security measures. May research and recommend network and data communications hardware and software.",
+   "types": [
+    "I",
+    "C"
+   ],
+   "paths": [
+    "ics",
+    "a_level_computing",
+    "computer_science"
+   ]
+  },
+  {
+   "code": "15-1231.00",
+   "title": "Computer Network Support Specialists",
+   "description": "Analyze, test, troubleshoot, and evaluate existing network systems, such as local area networks (LAN), wide area networks (WAN), cloud networks, servers, and other data communications networks. Perform network maintenance to ensure networks operate correctly with minimal interruption.",
+   "types": [
+    "C",
+    "I"
+   ],
+   "paths": [
+    "matric_science_cs",
+    "matric_tech_computer",
+    "dae",
+    "it_skills"
+   ]
+  },
+  {
+   "code": "15-1211.00",
+   "title": "Computer Systems Analysts",
+   "description": "Analyze science, engineering, business, and other data processing problems to develop and implement solutions to complex applications problems, system administration issues, or network concerns. Perform systems management and integration functions, improve existing computer systems, and review computer system capabilities, workflow, and schedule limitations. May analyze or recommend commercially available software.",
+   "types": [
+    "I",
+    "C"
+   ],
+   "paths": [
+    "matric_science_cs",
+    "matric_tech_computer",
+    "ics",
+    "a_level_computing",
+    "computer_science"
+   ]
+  },
+  {
+   "code": "15-1232.00",
+   "title": "Computer User Support Specialists",
+   "description": "Provide technical assistance to computer users. Answer questions or resolve computer problems for clients in person, via telephone, or electronically. May provide assistance concerning the use of computer hardware and software, including printing, installation, word processing, electronic mail, and operating systems.",
+   "types": [
+    "C",
+    "R"
+   ],
+   "paths": [
+    "matric_tech_computer",
+    "matric_tech_trade",
+    "it_skills"
+   ]
+  },
+  {
+   "code": "15-1221.00",
+   "title": "Computer and Information Research Scientists",
+   "description": "Conduct research into fundamental computer and information science as theorists, designers, or inventors. Develop solutions to problems in the field of computer hardware and software.",
+   "types": [
+    "I",
+    "C"
+   ],
+   "paths": [
+    "computer_science"
+   ]
+  },
+  {
+   "code": "39-6012.00",
+   "title": "Concierges",
+   "description": "Assist patrons at hotel, apartment, or office building with personal services. May take messages; arrange or give advice on transportation, business services, or entertainment; or monitor guest requests for housekeeping and maintenance.",
+   "types": [
+    "S",
+    "E"
+   ],
+   "paths": [
+    "hospitality_tourism"
+   ]
+  },
+  {
+   "code": "27-1012.00",
+   "title": "Craft Artists",
+   "description": "Create or reproduce handmade objects for sale and exhibition using a variety of techniques, such as welding, weaving, pottery, and needlecraft.",
+   "types": [
+    "A",
+    "R"
+   ],
+   "paths": [
+    "fine_arts_fashion"
+   ]
+  },
+  {
+   "code": "15-1242.00",
+   "title": "Database Administrators",
+   "description": "Administer, test, and implement computer databases, applying knowledge of database management systems. Coordinate changes to computer databases. Identify, investigate, and resolve database performance issues, database capacity, and database scalability. May plan, coordinate, and implement security measures to safeguard computer databases.",
+   "types": [
+    "C",
+    "I"
+   ],
+   "paths": [
+    "matric_science_cs",
+    "ics",
+    "a_level_computing",
+    "it_skills"
+   ]
+  },
+  {
+   "code": "15-1243.00",
+   "title": "Database Architects",
+   "description": "Design strategies for enterprise databases, data warehouse systems, and multidimensional networks. Set standards for database operations, programming, query processes, and security. Model, design, and construct large relational databases or data warehouses. Create and optimize data models for warehouse infrastructure and workflow. Integrate new systems with existing warehouse structure and refine system performance and functionality.",
+   "types": [
+    "C",
+    "I"
+   ],
+   "paths": [
+    "computer_science"
+   ]
+  },
+  {
+   "code": "31-9091.00",
+   "title": "Dental Assistants",
+   "description": "Perform limited clinical duties under the direction of a dentist. Clinical duties may include equipment preparation and sterilization, preparing patients for treatment, assisting the dentist during treatment, and providing patients with instructions for oral healthcare procedures. May perform administrative duties such as scheduling appointments, maintaining medical records, billing, and coding information for insurance purposes.",
+   "types": [
+    "C",
+    "R"
+   ],
+   "paths": [
+    "matric_tech_health"
+   ]
+  },
+  {
+   "code": "29-1292.00",
+   "title": "Dental Hygienists",
+   "description": "Administer oral hygiene care to patients. Assess patient oral hygiene problems or needs and maintain health records. Advise patients on oral health maintenance and disease prevention. May provide advanced care such as providing fluoride treatment or administering topical anesthesia.",
+   "types": [
+    "S",
+    "R"
+   ],
+   "paths": [
+    "nursing_allied"
+   ]
+  },
+  {
+   "code": "29-1021.00",
+   "title": "Dentists, General",
+   "description": "Examine, diagnose, and treat diseases, injuries, and malformations of teeth and gums. May treat diseases of nerve, pulp, and other dental tissues affecting oral hygiene and retention of teeth. May fit dental appliances or provide preventive care.",
+   "types": [
+    "I",
+    "R"
+   ],
+   "paths": [
+    "matric_science_bio",
+    "pre_medical",
+    "a_level_medical",
+    "medicine"
+   ]
+  },
+  {
+   "code": "19-3011.00",
+   "title": "Economists",
+   "description": "Conduct research, prepare reports, or formulate plans to address economic problems related to the production and distribution of goods and services or monetary and fiscal policy. May collect and process economic and statistical data using sampling techniques and econometric methods.",
+   "types": [
+    "I",
+    "C"
+   ],
+   "paths": [
+    "a_level",
+    "social_sciences"
+   ]
+  },
+  {
+   "code": "27-3041.00",
+   "title": "Editors",
+   "description": "Plan, coordinate, revise, or edit written material. May review proposals and drafts for possible publication.",
+   "types": [
+    "A",
+    "C"
+   ],
+   "paths": [
+    "fa_humanities",
+    "a_level_humanities",
+    "media"
+   ]
+  },
+  {
+   "code": "21-1012.00",
+   "title": "Educational, Guidance, and Career Counselors and Advisors",
+   "description": "Advise and assist students and provide educational and vocational guidance services.",
+   "types": [
+    "S",
+    "C"
+   ],
+   "paths": [
+    "education"
+   ]
+  },
+  {
+   "code": "17-2071.00",
+   "title": "Electrical Engineers",
+   "description": "Research, design, develop, test, or supervise the manufacturing and installation of electrical equipment, components, or systems for commercial, industrial, military, or scientific use.",
+   "types": [
+    "R",
+    "I"
+   ],
+   "paths": [
+    "matric_science_cs",
+    "pre_engineering",
+    "a_level_engineering",
+    "engineering"
+   ]
+  },
+  {
+   "code": "17-3023.00",
+   "title": "Electrical and Electronic Engineering Technologists and Technicians",
+   "description": "Apply electrical and electronic theory and related knowledge, usually under the direction of engineering staff, to design, build, repair, adjust, and modify electrical components, circuitry, controls, and machinery for subsequent evaluation and use by engineering staff in making engineering design decisions.",
+   "types": [
+    "R",
+    "I"
+   ],
+   "paths": [
+    "matric_technical",
+    "matric_tech_computer",
+    "dae",
+    "engineering_technology"
+   ]
+  },
+  {
+   "code": "47-2111.00",
+   "title": "Electricians",
+   "description": "Install, maintain, and repair electrical wiring, equipment, and fixtures. Ensure that work is in accordance with relevant codes. May install or service street lights, intercom systems, or electrical control systems.",
+   "types": [
+    "R",
+    "C"
+   ],
+   "paths": [
+    "matric_technical",
+    "matric_tech_trade",
+    "tech_vocational"
+   ]
+  },
+  {
+   "code": "25-2021.00",
+   "title": "Elementary School Teachers, Except Special Education",
+   "description": "Teach academic and social skills to students at the elementary school level.",
+   "types": [
+    "S",
+    "A"
+   ],
+   "paths": [
+    "education"
+   ]
+  },
+  {
+   "code": "29-2042.00",
+   "title": "Emergency Medical Technicians",
+   "description": "Assess injuries and illnesses and administer basic emergency medical care. May transport injured or sick persons to medical facilities.",
+   "types": [
+    "S",
+    "R"
+   ],
+   "paths": [
+    "matric_tech_health"
+   ]
+  },
+  {
+   "code": "19-2041.00",
+   "title": "Environmental Scientists and Specialists, Including Health",
+   "description": "Conduct research or perform investigation for the purpose of identifying, abating, or eliminating sources of pollutants or hazards that affect either the environment or public health. Using knowledge of various scientific disciplines, may collect, synthesize, study, report, and recommend action based on data derived from measurements or observations of air, food, soil, water, and other sources.",
+   "types": [
+    "I",
+    "R"
+   ],
+   "paths": [
+    "general_science"
+   ]
+  },
+  {
+   "code": "51-6092.00",
+   "title": "Fabric and Apparel Patternmakers",
+   "description": "Draw and construct sets of precision master fabric patterns or layouts. May also mark and cut fabrics and apparel.",
+   "types": [
+    "R",
+    "A"
+   ],
+   "paths": [
+    "matric_tech_fashion"
+   ]
+  },
+  {
+   "code": "29-1215.00",
+   "title": "Family Medicine Physicians",
+   "description": "Diagnose, treat, and provide preventive care to individuals and families across the lifespan. May refer patients to specialists when needed for further diagnosis or treatment.",
+   "types": [
+    "S",
+    "I"
+   ],
+   "paths": [
+    "matric_science_bio",
+    "pre_medical",
+    "a_level",
+    "a_level_medical",
+    "medicine"
+   ]
+  },
+  {
+   "code": "11-9013.00",
+   "title": "Farmers, Ranchers, and Other Agricultural Managers",
+   "description": "Plan, direct, or coordinate the management or operation of farms, ranches, greenhouses, aquacultural operations, nurseries, timber tracts, or other agricultural establishments. May hire, train, and supervise farm workers or contract for services to carry out the day-to-day activities of the managed operation. May engage in or supervise planting, cultivating, harvesting, and financial and marketing activities.",
+   "types": [
+    "E",
+    "R"
+   ],
+   "paths": [
+    "matric_tech_agriculture",
+    "agriculture_veterinary"
+   ]
+  },
+  {
+   "code": "27-1022.00",
+   "title": "Fashion Designers",
+   "description": "Design clothing and accessories. Create original designs or adapt fashion trends.",
+   "types": [
+    "A",
+    "R"
+   ],
+   "paths": [
+    "matric_tech_fashion",
+    "fine_arts_fashion"
+   ]
+  },
+  {
+   "code": "27-4032.00",
+   "title": "Film and Video Editors",
+   "description": "Edit moving images on film, video, or other media. May work with a producer or director to organize images for final production. May edit or synchronize soundtracks with images.",
+   "types": [
+    "A",
+    "C"
+   ],
+   "paths": [
+    "media"
+   ]
+  },
+  {
+   "code": "13-2061.00",
+   "title": "Financial Examiners",
+   "description": "Enforce or ensure compliance with laws and regulations governing financial and securities institutions and financial and real estate transactions. May examine, verify, or authenticate records.",
+   "types": [
+    "C",
+    "E"
+   ],
+   "paths": [
+    "accounting_professional"
+   ]
+  },
+  {
+   "code": "11-3031.00",
+   "title": "Financial Managers",
+   "description": "Plan, direct, or coordinate accounting, investing, banking, insurance, securities, and other financial activities of a branch, office, or department of an establishment.",
+   "types": [
+    "E",
+    "C"
+   ],
+   "paths": [
+    "business",
+    "accounting_professional"
+   ]
+  },
+  {
+   "code": "27-1013.00",
+   "title": "Fine Artists, Including Painters, Sculptors, and Illustrators",
+   "description": "Create original artwork using any of a wide variety of media and techniques.",
+   "types": [
+    "A",
+    "R"
+   ],
+   "paths": [
+    "arts_design",
+    "fine_arts_fashion"
+   ]
+  },
+  {
+   "code": "33-2011.00",
+   "title": "Firefighters",
+   "description": "Control and extinguish fires or respond to emergency situations where life, property, or the environment is at risk. Duties may include fire prevention, emergency medical service, hazardous material response, search and rescue, and disaster assistance.",
+   "types": [
+    "R",
+    "C"
+   ],
+   "paths": [
+    "armed_forces"
+   ]
+  },
+  {
+   "code": "33-1012.00",
+   "title": "First-Line Supervisors of Police and Detectives",
+   "description": "Directly supervise and coordinate activities of members of police force.",
+   "types": [
+    "E",
+    "C"
+   ],
+   "paths": [
+    "armed_forces"
+   ]
+  },
+  {
+   "code": "19-4013.00",
+   "title": "Food Science Technicians",
+   "description": "Work with food scientists or technologists to perform standardized qualitative and quantitative tests to determine physical or chemical properties of food or beverage products. Includes technicians who assist in research and development of production technology, quality control, packaging, processing, and use of foods.",
+   "types": [
+    "R",
+    "C"
+   ],
+   "paths": [
+    "matric_tech_agriculture"
+   ]
+  },
+  {
+   "code": "19-1012.00",
+   "title": "Food Scientists and Technologists",
+   "description": "Use chemistry, microbiology, engineering, and other sciences to study the principles underlying the processing and deterioration of foods; analyze food content to determine levels of vitamins, fat, sugar, and protein; discover new food sources; research ways to make processed foods safe, palatable, and healthful; and apply food science knowledge to determine best ways to process, package, preserve, store, and distribute food.",
+   "types": [
+    "I",
+    "R"
+   ],
+   "paths": [
+    "agriculture_veterinary"
+   ]
+  },
+  {
+   "code": "11-9051.00",
+   "title": "Food Service Managers",
+   "description": "Plan, direct, or coordinate activities of an organization or department that serves food and beverages.",
+   "types": [
+    "E",
+    "C"
+   ],
+   "paths": [
+    "hospitality_tourism"
+   ]
+  },
+  {
+   "code": "29-1216.00",
+   "title": "General Internal Medicine Physicians",
+   "description": "Diagnose and provide nonsurgical treatment for a wide range of diseases and injuries of internal organ systems. Provide care mainly for adults and adolescents, and are based primarily in an outpatient care setting.",
+   "types": [
+    "I",
+    "S"
+   ],
+   "paths": [
+    "pre_medical",
+    "a_level_medical",
+    "medicine"
+   ]
+  },
+  {
+   "code": "11-1021.00",
+   "title": "General and Operations Managers",
+   "description": "Plan, direct, or coordinate the operations of public or private sector organizations, overseeing multiple departments or locations. Duties and responsibilities include formulating policies, managing daily operations, and planning the use of materials and human resources, but are too diverse and general in nature to be classified in any one functional area of management or administration, such as personnel, purchasing, or administrative services. Usually manage through subordinate supervisors. Excludes First-Line Supervisors.",
+   "types": [
+    "E",
+    "C"
+   ],
+   "paths": [
+    "business"
+   ]
+  },
+  {
+   "code": "27-1024.00",
+   "title": "Graphic Designers",
+   "description": "Design or create graphics to meet specific commercial or promotional needs, such as packaging, displays, or logos. May use a variety of mediums to achieve artistic or decorative effects.",
+   "types": [
+    "A",
+    "C"
+   ],
+   "paths": [
+    "matric_humanities",
+    "matric_tech_fashion",
+    "matric_tech_trade",
+    "arts_design",
+    "fine_arts_fashion"
+   ]
+  },
+  {
+   "code": "39-5012.00",
+   "title": "Hairdressers, Hairstylists, and Cosmetologists",
+   "description": "Provide beauty services, such as cutting, coloring, and styling hair, and massaging and treating scalp. May shampoo hair, apply makeup, dress wigs, remove hair, and provide nail and skincare services.",
+   "types": [
+    "R",
+    "C"
+   ],
+   "paths": [
+    "matric_tech_trade"
+   ]
+  },
+  {
+   "code": "49-9021.00",
+   "title": "Heating, Air Conditioning, and Refrigeration Mechanics and Installers",
+   "description": "Install or repair heating, central air conditioning, HVAC, or refrigeration systems, including oil burners, hot-air furnaces, and heating stoves.",
+   "types": [
+    "R",
+    "C"
+   ],
+   "paths": [
+    "matric_technical",
+    "tech_vocational"
+   ]
+  },
+  {
+   "code": "13-1071.00",
+   "title": "Human Resources Specialists",
+   "description": "Recruit, screen, interview, or place individuals within an organization. May perform other activities in multiple human resources areas.",
+   "types": [
+    "E",
+    "C"
+   ],
+   "paths": [
+    "business"
+   ]
+  },
+  {
+   "code": "17-3026.00",
+   "title": "Industrial Engineering Technologists and Technicians",
+   "description": "Apply engineering theory and principles to problems of industrial layout or manufacturing production, usually under the direction of engineering staff. May perform time and motion studies on worker operations in a variety of industries for purposes such as establishing standard production rates or improving efficiency.",
+   "types": [
+    "R",
+    "C"
+   ],
+   "paths": [
+    "dae",
+    "engineering_technology"
+   ]
+  },
+  {
+   "code": "17-2112.00",
+   "title": "Industrial Engineers",
+   "description": "Design, develop, test, and evaluate integrated systems for managing industrial production processes, including human work factors, quality control, inventory control, logistics and material flow, cost analysis, and production coordination.",
+   "types": [
+    "C",
+    "I"
+   ],
+   "paths": [
+    "pre_engineering",
+    "a_level_engineering",
+    "engineering"
+   ]
+  },
+  {
+   "code": "15-1212.00",
+   "title": "Information Security Analysts",
+   "description": "Plan, implement, upgrade, or monitor security measures for the protection of computer networks and information. Assess system vulnerabilities for security risks and propose and implement risk mitigation strategies. May ensure appropriate security controls are in place that will safeguard digital files and vital electronic infrastructure. May respond to computer security breaches and viruses.",
+   "types": [
+    "C",
+    "I"
+   ],
+   "paths": [
+    "ics",
+    "a_level_computing",
+    "computer_science"
+   ]
+  },
+  {
+   "code": "25-9031.00",
+   "title": "Instructional Coordinators",
+   "description": "Develop instructional material, coordinate educational content, and incorporate current technology into instruction in order to provide guidelines to educators and instructors for developing curricula and conducting courses. May train and coach teachers. Includes educational consultants and specialists, and instructional material directors.",
+   "types": [
+    "S",
+    "E"
+   ],
+   "paths": [
+    "education"
+   ]
+  },
+  {
+   "code": "27-1025.00",
+   "title": "Interior Designers",
+   "description": "Plan, design, and furnish the internal space of rooms or buildings. Design interior environments or create physical layouts that are practical, aesthetic, and conducive to the intended purposes. May specialize in a particular field, style, or phase of interior design.",
+   "types": [
+    "A",
+    "R"
+   ],
+   "paths": [
+    "arts_design",
+    "fine_arts_fashion"
+   ]
+  },
+  {
+   "code": "23-1023.00",
+   "title": "Judges, Magistrate Judges, and Magistrates",
+   "description": "Arbitrate, advise, adjudicate, or administer justice in a court of law. May sentence defendant in criminal cases according to government statutes or sentencing guidelines. May determine liability of defendant in civil cases. May perform wedding ceremonies.",
+   "types": [
+    "E",
+    "C"
+   ],
+   "paths": [
+    "law"
+   ]
+  },
+  {
+   "code": "23-1011.00",
+   "title": "Lawyers",
+   "description": "Represent clients in criminal and civil litigation and other legal proceedings, draw up legal documents, or manage or advise clients on legal transactions. May specialize in a single area or may practice broadly in many areas of law.",
+   "types": [
+    "E",
+    "C"
+   ],
+   "paths": [
+    "matric_humanities",
+    "fa_humanities",
+    "a_level",
+    "a_level_humanities",
+    "law"
+   ]
+  },
+  {
+   "code": "29-2061.00",
+   "title": "Licensed Practical and Licensed Vocational Nurses",
+   "description": "Care for ill, injured, or convalescing patients or persons with disabilities in hospitals, nursing homes, clinics, private homes, group homes, and similar institutions. May work under the supervision of a registered nurse. Licensing required.",
+   "types": [
+    "S",
+    "R"
+   ],
+   "paths": [
+    "matric_tech_health",
+    "nursing_diploma_early"
+   ]
+  },
+  {
+   "code": "13-2072.00",
+   "title": "Loan Officers",
+   "description": "Evaluate, authorize, or recommend approval of commercial, real estate, or credit loans. Advise borrowers on financial status and payment methods. Includes mortgage loan officers and agents, collection analysts, loan servicing officers, loan underwriters, and payday loan officers.",
+   "types": [
+    "C",
+    "E"
+   ],
+   "paths": [
+    "icom"
+   ]
+  },
+  {
+   "code": "11-9081.00",
+   "title": "Lodging Managers",
+   "description": "Plan, direct, or coordinate activities of an organization or department that provides lodging and other accommodations.",
+   "types": [
+    "E",
+    "C"
+   ],
+   "paths": [
+    "matric_tech_trade",
+    "hospitality_tourism"
+   ]
+  },
+  {
+   "code": "13-1111.00",
+   "title": "Management Analysts",
+   "description": "Conduct organizational studies and evaluations, design systems and procedures, conduct work simplification and measurement studies, and prepare operations and procedures manuals to assist management in operating more efficiently and effectively. Includes program analysts and management consultants.",
+   "types": [
+    "C",
+    "I"
+   ],
+   "paths": [
+    "icom",
+    "business"
+   ]
+  },
+  {
+   "code": "17-2112.03",
+   "title": "Manufacturing Engineers",
+   "description": "Design, integrate, or improve manufacturing systems or related processes. May work with commercial or industrial designers to refine product designs to increase producibility and decrease costs.",
+   "types": [
+    "R",
+    "I"
+   ],
+   "paths": [
+    "engineering_technology"
+   ]
+  },
+  {
+   "code": "11-2021.00",
+   "title": "Marketing Managers",
+   "description": "Plan, direct, or coordinate marketing policies and programs, such as determining the demand for products and services offered by a firm and its competitors, and identify potential customers. Develop pricing strategies with the goal of maximizing the firm's profits or share of the market while ensuring the firm's customers are satisfied. Oversee product development or monitor trends that indicate the need for new products and services.",
+   "types": [
+    "E",
+    "C"
+   ],
+   "paths": [
+    "business"
+   ]
+  },
+  {
+   "code": "15-2021.00",
+   "title": "Mathematicians",
+   "description": "Conduct research in fundamental mathematics or in application of mathematical techniques to science, management, and other fields. Solve problems in various fields using mathematical methods.",
+   "types": [
+    "I",
+    "C"
+   ],
+   "paths": [
+    "general_science",
+    "natural_sciences"
+   ]
+  },
+  {
+   "code": "17-3027.00",
+   "title": "Mechanical Engineering Technologists and Technicians",
+   "description": "Apply theory and principles of mechanical engineering to modify, develop, test, or adjust machinery and equipment under direction of engineering staff or physical scientists.",
+   "types": [
+    "R",
+    "I"
+   ],
+   "paths": [
+    "matric_technical",
+    "dae",
+    "engineering_technology"
+   ]
+  },
+  {
+   "code": "17-2141.00",
+   "title": "Mechanical Engineers",
+   "description": "Perform engineering duties in planning and designing tools, engines, machines, and other mechanically functioning equipment. Oversee installation, operation, maintenance, and repair of equipment such as centralized heat, gas, water, and steam systems.",
+   "types": [
+    "R",
+    "I"
+   ],
+   "paths": [
+    "matric_science_cs",
+    "pre_engineering",
+    "a_level_engineering",
+    "engineering"
+   ]
+  },
+  {
+   "code": "31-9092.00",
+   "title": "Medical Assistants",
+   "description": "Perform administrative and certain clinical duties under the direction of a physician. Administrative duties may include scheduling appointments, maintaining medical records, billing, and coding information for insurance purposes. Clinical duties may include taking and recording vital signs and medical histories, preparing patients for examination, drawing blood, and administering medications as directed by physician.",
+   "types": [
+    "C",
+    "S"
+   ],
+   "paths": [
+    "nursing_diploma_early"
+   ]
+  },
+  {
+   "code": "19-1042.00",
+   "title": "Medical Scientists, Except Epidemiologists",
+   "description": "Conduct research dealing with the understanding of human diseases and the improvement of human health. Engage in clinical investigation, research and development, or other related activities.",
+   "types": [
+    "I",
+    "R"
+   ],
+   "paths": [
+    "pharmacy"
+   ]
+  },
+  {
+   "code": "29-2012.00",
+   "title": "Medical and Clinical Laboratory Technicians",
+   "description": "Perform routine medical laboratory tests for the diagnosis, treatment, and prevention of disease. May work under the supervision of a medical technologist.",
+   "types": [
+    "R",
+    "I"
+   ],
+   "paths": [
+    "matric_tech_health"
+   ]
+  },
+  {
+   "code": "29-2011.00",
+   "title": "Medical and Clinical Laboratory Technologists",
+   "description": "Perform complex medical laboratory tests for diagnosis, treatment, and prevention of disease. May train or supervise staff.",
+   "types": [
+    "I",
+    "R"
+   ],
+   "paths": [
+    "matric_science_bio",
+    "pre_medical",
+    "a_level_medical",
+    "nursing_allied"
+   ]
+  },
+  {
+   "code": "13-1121.00",
+   "title": "Meeting, Convention, and Event Planners",
+   "description": "Coordinate activities of staff, convention personnel, or clients to make arrangements for group meetings, events, or conventions.",
+   "types": [
+    "E",
+    "C"
+   ],
+   "paths": [
+    "hospitality_tourism"
+   ]
+  },
+  {
+   "code": "27-1026.00",
+   "title": "Merchandise Displayers and Window Trimmers",
+   "description": "Plan and erect commercial displays, such as those in windows and interiors of retail stores and at trade exhibitions.",
+   "types": [
+    "A",
+    "R"
+   ],
+   "paths": [
+    "matric_tech_fashion"
+   ]
+  },
+  {
+   "code": "15-1244.00",
+   "title": "Network and Computer Systems Administrators",
+   "description": "Install, configure, and maintain an organization's local area network (LAN), wide area network (WAN), data communications network, operating systems, and physical and virtual servers. Perform system monitoring and verify the integrity and availability of hardware, network, and server resources and systems. Review system and application logs and verify completion of scheduled jobs, including system backups. Analyze network and server resource consumption and control user access. Install and upgrade software and maintain software licenses. May assist in network modeling, analysis, planning, and coordination between network and data communications hardware and software.",
+   "types": [
+    "C",
+    "R"
+   ],
+   "paths": [
+    "it_skills"
+   ]
+  },
+  {
+   "code": "29-1218.00",
+   "title": "Obstetricians and Gynecologists",
+   "description": "Provide medical care related to pregnancy or childbirth. Diagnose, treat, and help prevent diseases of women, particularly those affecting the reproductive system. May also provide general care to women. May perform both medical and gynecological surgery functions.",
+   "types": [
+    "I",
+    "S"
+   ],
+   "paths": [
+    "medicine"
+   ]
+  },
+  {
+   "code": "29-1122.00",
+   "title": "Occupational Therapists",
+   "description": "Assess, plan, and organize rehabilitative programs that help build or restore vocational, homemaking, and daily living skills, as well as general independence, to persons with disabilities or developmental delays. Use therapeutic techniques, adapt the individual's environment, teach skills, and modify specific tasks that present barriers to the individual.",
+   "types": [
+    "S",
+    "I"
+   ],
+   "paths": [
+    "nursing_allied"
+   ]
+  },
+  {
+   "code": "23-2011.00",
+   "title": "Paralegals and Legal Assistants",
+   "description": "Assist lawyers by investigating facts, preparing legal documents, or researching legal precedent. Conduct research to support a legal proceeding, to formulate a defense, or to initiate legal action.",
+   "types": [
+    "C",
+    "I"
+   ],
+   "paths": [
+    "law"
+   ]
+  },
+  {
+   "code": "29-1221.00",
+   "title": "Pediatricians, General",
+   "description": "Diagnose, treat, and help prevent diseases and injuries in children. May refer patients to specialists for further diagnosis or treatment, as needed.",
+   "types": [
+    "S",
+    "I"
+   ],
+   "paths": [
+    "medicine"
+   ]
+  },
+  {
+   "code": "29-1051.00",
+   "title": "Pharmacists",
+   "description": "Dispense drugs prescribed by physicians and other health practitioners and provide information to patients about medications and their use. May advise physicians and other health practitioners on the selection, dosage, interactions, and side effects of medications.",
+   "types": [
+    "I",
+    "S"
+   ],
+   "paths": [
+    "matric_science_bio",
+    "pre_medical",
+    "a_level_medical",
+    "pharmacy"
+   ]
+  },
+  {
+   "code": "29-2052.00",
+   "title": "Pharmacy Technicians",
+   "description": "Prepare medications under the direction of a pharmacist. May measure, mix, count out, label, and record amounts and dosages of medications according to prescription orders.",
+   "types": [
+    "C",
+    "R"
+   ],
+   "paths": [
+    "matric_tech_health",
+    "nursing_diploma_early",
+    "pharmacy"
+   ]
+  },
+  {
+   "code": "29-1123.00",
+   "title": "Physical Therapists",
+   "description": "Assess, plan, organize, and participate in rehabilitative programs that improve mobility, relieve pain, increase strength, and improve or correct disabling conditions resulting from disease or injury.",
+   "types": [
+    "S",
+    "I"
+   ],
+   "paths": [
+    "matric_science_bio",
+    "pre_medical",
+    "a_level_medical",
+    "nursing_allied"
+   ]
+  },
+  {
+   "code": "19-2012.00",
+   "title": "Physicists",
+   "description": "Conduct research into physical phenomena, develop theories on the basis of observation and experiments, and devise methods to apply physical laws and theories.",
+   "types": [
+    "I",
+    "R"
+   ],
+   "paths": [
+    "general_science",
+    "natural_sciences"
+   ]
+  },
+  {
+   "code": "47-2152.00",
+   "title": "Plumbers, Pipefitters, and Steamfitters",
+   "description": "Assemble, install, alter, and repair pipelines or pipe systems that carry water, steam, air, or other liquids or gases. May install heating and cooling equipment and mechanical control systems. Includes sprinkler fitters.",
+   "types": [
+    "R",
+    "C"
+   ],
+   "paths": [
+    "matric_tech_trade",
+    "tech_vocational"
+   ]
+  },
+  {
+   "code": "33-3051.00",
+   "title": "Police and Sheriff's Patrol Officers",
+   "description": "Maintain order and protect life and property by enforcing local, tribal, state, or federal laws and ordinances. Perform a combination of the following duties: patrol a specific area; direct traffic; issue traffic summonses; investigate accidents; apprehend and arrest suspects, or serve legal processes of courts. Includes police officers working at educational institutions.",
+   "types": [
+    "R",
+    "C"
+   ],
+   "paths": [
+    "armed_forces"
+   ]
+  },
+  {
+   "code": "19-3094.00",
+   "title": "Political Scientists",
+   "description": "Study the origin, development, and operation of political systems. May study topics, such as public opinion, political decisionmaking, and ideology. May analyze the structure and operation of governments, as well as various political entities. May conduct public opinion surveys, analyze election results, or analyze public documents.",
+   "types": [
+    "I",
+    "A"
+   ],
+   "paths": [
+    "social_sciences"
+   ]
+  },
+  {
+   "code": "27-2012.00",
+   "title": "Producers and Directors",
+   "description": "Produce or direct stage, television, radio, video, or film productions for entertainment, information, or instruction. Responsible for creative decisions, such as interpretation of script, choice of actors or guests, set design, sound, special effects, and choreography.",
+   "types": [
+    "A",
+    "E"
+   ],
+   "paths": [
+    "media"
+   ]
+  },
+  {
+   "code": "29-1223.00",
+   "title": "Psychiatrists",
+   "description": "Diagnose, treat, and help prevent mental disorders.",
+   "types": [
+    "I",
+    "S"
+   ],
+   "paths": [
+    "medicine"
+   ]
+  },
+  {
+   "code": "27-3031.00",
+   "title": "Public Relations Specialists",
+   "description": "Promote or create an intended public image for individuals, groups, or organizations. May write or select material for release to various communications media. May specialize in using social media.",
+   "types": [
+    "E",
+    "A"
+   ],
+   "paths": [
+    "matric_humanities",
+    "media"
+   ]
+  },
+  {
+   "code": "29-2034.00",
+   "title": "Radiologic Technologists and Technicians",
+   "description": "Take x-rays and CAT scans or administer nonradioactive materials into patient's bloodstream for diagnostic or research purposes. Includes radiologic technologists and technicians who specialize in other scanning modalities.",
+   "types": [
+    "R",
+    "C"
+   ],
+   "paths": [
+    "matric_tech_health",
+    "nursing_diploma_early",
+    "nursing_allied"
+   ]
+  },
+  {
+   "code": "29-1141.00",
+   "title": "Registered Nurses",
+   "description": "Assess patient health problems and needs, develop and implement nursing care plans, and maintain medical records. Administer nursing care to ill, injured, convalescent, or disabled patients. May advise patients on health maintenance and disease prevention or provide case management. Licensing or registration required.",
+   "types": [
+    "S",
+    "C"
+   ],
+   "paths": [
+    "matric_science_bio",
+    "matric_tech_health",
+    "pre_medical",
+    "a_level_medical",
+    "nursing_diploma_early",
+    "nursing_allied"
+   ]
+  },
+  {
+   "code": "11-2022.00",
+   "title": "Sales Managers",
+   "description": "Plan, direct, or coordinate the actual distribution or movement of a product or service to the customer. Coordinate sales distribution by establishing sales territories, quotas, and goals and establish training programs for sales representatives. Analyze sales statistics gathered by staff to determine sales potential and inventory requirements and monitor the preferences of customers.",
+   "types": [
+    "E",
+    "C"
+   ],
+   "paths": [
+    "icom"
+   ]
+  },
+  {
+   "code": "25-2031.00",
+   "title": "Secondary School Teachers, Except Special and Career/Technical Education",
+   "description": "Teach one or more subjects to students at the secondary school level.",
+   "types": [
+    "S",
+    "A"
+   ],
+   "paths": [
+    "matric_humanities",
+    "fa_humanities",
+    "general_science",
+    "a_level_humanities",
+    "education"
+   ]
+  },
+  {
+   "code": "27-1027.00",
+   "title": "Set and Exhibit Designers",
+   "description": "Design special exhibits and sets for film, video, television, and theater productions. May study scripts, confer with directors, and conduct research to determine appropriate architectural styles.",
+   "types": [
+    "A",
+    "E"
+   ],
+   "paths": [
+    "fine_arts_fashion"
+   ]
+  },
+  {
+   "code": "19-3041.00",
+   "title": "Sociologists",
+   "description": "Study human society and social behavior by examining the groups and social institutions that people form, as well as various social, religious, political, and business organizations. May study the behavior and interaction of groups, trace their origin and growth, and analyze the influence of group activities on individual members.",
+   "types": [
+    "I",
+    "S"
+   ],
+   "paths": [
+    "social_sciences"
+   ]
+  },
+  {
+   "code": "15-1252.00",
+   "title": "Software Developers",
+   "description": "Research, design, and develop computer and network software or specialized utility programs. Analyze user needs and develop software solutions, applying principles and techniques of computer science, engineering, and mathematical analysis. Update software or enhance existing software capabilities. May work with computer hardware engineers to integrate hardware and software systems, and develop specifications and performance requirements. May maintain databases within an application area, working individually or coordinating database development as part of a team.",
+   "types": [
+    "I",
+    "C"
+   ],
+   "paths": [
+    "matric_science_cs",
+    "matric_tech_computer",
+    "ics",
+    "a_level",
+    "a_level_computing",
+    "computer_science"
+   ]
+  },
+  {
+   "code": "19-1013.00",
+   "title": "Soil and Plant Scientists",
+   "description": "Conduct research in breeding, physiology, production, yield, and management of crops and agricultural plants or trees, shrubs, and nursery stock, their growth in soils, and control of pests; or study the chemical, physical, biological, and mineralogical composition of soils as they relate to plant or crop growth. May classify and map soils and investigate effects of alternative practices on soil and crop productivity.",
+   "types": [
+    "I",
+    "R"
+   ],
+   "paths": [
+    "matric_tech_agriculture",
+    "agriculture_veterinary"
+   ]
+  },
+  {
+   "code": "25-2058.00",
+   "title": "Special Education Teachers, Secondary School",
+   "description": "Teach academic, social, and life skills to secondary school students with learning, emotional, or physical disabilities. Includes teachers who specialize and work with students who are blind or have visual impairments; students who are deaf or have hearing impairments; and students with intellectual disabilities.",
+   "types": [
+    "S",
+    "I"
+   ],
+   "paths": [
+    "education"
+   ]
+  },
+  {
+   "code": "15-2041.00",
+   "title": "Statisticians",
+   "description": "Develop or apply mathematical or statistical theory and methods to collect, organize, interpret, and summarize numerical data to provide usable information. May specialize in fields such as biostatistics, agricultural statistics, business statistics, or economic statistics. Includes mathematical and survey statisticians.",
+   "types": [
+    "I",
+    "C"
+   ],
+   "paths": [
+    "general_science",
+    "natural_sciences"
+   ]
+  },
+  {
+   "code": "51-6052.00",
+   "title": "Tailors, Dressmakers, and Custom Sewers",
+   "description": "Design, make, alter, repair, or fit garments.",
+   "types": [
+    "R",
+    "A"
+   ],
+   "paths": [
+    "matric_tech_fashion",
+    "matric_tech_trade"
+   ]
+  },
+  {
+   "code": "13-2081.00",
+   "title": "Tax Examiners and Collectors, and Revenue Agents",
+   "description": "Determine tax liability or collect taxes from individuals or business firms according to prescribed laws and regulations.",
+   "types": [
+    "C",
+    "E"
+   ],
+   "paths": [
+    "accounting_professional"
+   ]
+  },
+  {
+   "code": "41-3041.00",
+   "title": "Travel Agents",
+   "description": "Plan and sell transportation and accommodations for customers. Determine destination, modes of transportation, travel dates, costs, and accommodations required. May also describe, plan, and arrange itineraries and sell tour packages. May assist in resolving clients' travel problems.",
+   "types": [
+    "E",
+    "C"
+   ],
+   "paths": [
+    "hospitality_tourism"
+   ]
+  },
+  {
+   "code": "19-3051.00",
+   "title": "Urban and Regional Planners",
+   "description": "Develop comprehensive plans and programs for use of land and physical facilities of jurisdictions, such as towns, cities, counties, and metropolitan areas.",
+   "types": [
+    "I",
+    "E"
+   ],
+   "paths": [
+    "social_sciences"
+   ]
+  },
+  {
+   "code": "29-1131.00",
+   "title": "Veterinarians",
+   "description": "Diagnose, treat, or research diseases and injuries of animals. Includes veterinarians who conduct research and development, inspect livestock, or care for pets and companion animals.",
+   "types": [
+    "R",
+    "I"
+   ],
+   "paths": [
+    "agriculture_veterinary"
+   ]
+  },
+  {
+   "code": "29-2056.00",
+   "title": "Veterinary Technologists and Technicians",
+   "description": "Perform medical tests in a laboratory environment for use in the treatment and diagnosis of diseases in animals. Prepare vaccines and serums for prevention of diseases. Prepare tissue samples, take blood samples, and execute laboratory tests, such as urinalysis and blood counts. Clean and sterilize instruments and materials and maintain equipment and machines. May assist a veterinarian during surgery.",
+   "types": [
+    "R",
+    "I"
+   ],
+   "paths": [
+    "matric_tech_agriculture"
+   ]
+  },
+  {
+   "code": "15-1254.00",
+   "title": "Web Developers",
+   "description": "Develop and implement websites, web applications, application databases, and interactive web interfaces. Evaluate code to ensure that it is properly structured, meets industry standards, and is compatible with browsers and devices. Optimize website performance, scalability, and server-side code and processes. May develop website infrastructure and integrate websites with other computer applications.",
+   "types": [
+    "C",
+    "I"
+   ],
+   "paths": [
+    "matric_tech_computer",
+    "ics",
+    "a_level_computing",
+    "it_skills"
+   ]
+  },
+  {
+   "code": "51-4121.00",
+   "title": "Welders, Cutters, Solderers, and Brazers",
+   "description": "Use hand-welding, flame-cutting, hand-soldering, or brazing equipment to weld or join metal components or to fill holes, indentations, or seams of fabricated metal products.",
+   "types": [
+    "R",
+    "C"
+   ],
+   "paths": [
+    "matric_technical",
+    "tech_vocational"
+   ]
+  },
+  {
+   "code": "13-1022.00",
+   "title": "Wholesale and Retail Buyers, Except Farm Products",
+   "description": "Buy merchandise or commodities, other than farm products, for resale to consumers at the wholesale or retail level, including both durable and nondurable goods. Analyze past buying trends, sales records, price, and quality of merchandise to determine value and yield. Select, order, and authorize payment for merchandise according to contractual agreements. May conduct meetings with sales personnel and introduce new products. May negotiate contracts. Includes assistant wholesale and retail buyers of nonfarm products.",
+   "types": [
+    "E",
+    "C"
+   ],
+   "paths": [
+    "matric_tech_fashion"
+   ]
+  },
+  {
+   "code": "27-3043.00",
+   "title": "Writers and Authors",
+   "description": "Originate and prepare written material, such as scripts, stories, advertisements, and other material.",
+   "types": [
+    "A",
+    "E"
+   ],
+   "paths": [
+    "matric_humanities",
+    "fa_humanities",
+    "a_level_humanities",
+    "media"
+   ]
+  },
+  {
+   "code": "19-1023.00",
+   "title": "Zoologists and Wildlife Biologists",
+   "description": "Study the origins, behavior, diseases, genetics, and life processes of animals and wildlife. May specialize in wildlife research and management. May collect and analyze biological data to determine the environmental effects of present and potential use of land and water habitats.",
+   "types": [
+    "I",
+    "R"
+   ],
+   "paths": [
+    "natural_sciences"
+   ]
+  }
+ ]
+}

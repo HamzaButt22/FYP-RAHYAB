@@ -407,3 +407,25 @@ def test_tc_dash_09_a_flag_closes_itself_when_the_reason_is_gone(school: School)
         "SELECT type FROM flag WHERE student_id = :s AND resolved_at IS NULL", s=student["student_id"]
     )
     assert open_flags == []
+
+
+def test_tc_edge_05_a_route_question_flag_when_routes_open_by_themselves(school: School) -> None:  # FR-99
+    class_id, code = school.world.add_class()
+    student, settled = school.join(class_id, code), school.join(class_id, code)
+    school.sql(
+        "UPDATE student SET current_group = 'matric_science_cs', board = 'FBISE' WHERE id = ANY(:s)",
+        s=[uuid.UUID(student["student_id"]), uuid.UUID(settled["student_id"])],
+    )
+    school.play_weeks(student, 4, prefer="SICRAE")  # Pre-Medical fits far better than the open paths
+    school.play_weeks(settled, 4, prefer="RICEAS")  # Pre-Engineering, open from the Computer group
+    fit = school.result(student)["current_fit"]
+    assert fit["current_id"] == "matric_science_cs" and fit["closed_path_id"] == "pre_medical"
+    assert fit["show_routes"] == "auto" and fit["routes"][0]["id"] == "stay"
+    assert school.result(settled)["current_fit"]["show_routes"] == "on_request"
+    refresh_flags(school.admin)
+    flags = school.sql(
+        "SELECT student_id, type FROM flag WHERE type = 'route_question' AND resolved_at IS NULL"
+    )
+    assert {str(s) for s, _ in flags} & {student["student_id"], settled["student_id"]} == {
+        student["student_id"]
+    }

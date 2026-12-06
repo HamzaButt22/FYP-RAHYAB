@@ -257,6 +257,83 @@
       "Interior Designers",
       "Craft Artists",
       "Set and Exhibit Designers"
+    ],
+    "matric_tech_health": [
+      "Licensed Practical and Licensed Vocational Nurses",
+      "Medical and Clinical Laboratory Technicians",
+      "Radiologic Technologists and Technicians",
+      "Pharmacy Technicians",
+      "Dental Assistants",
+      "Emergency Medical Technicians",
+      "Registered Nurses"
+    ],
+    "matric_tech_agriculture": [
+      "Agricultural Technicians",
+      "Soil and Plant Scientists",
+      "Farmers, Ranchers, and Other Agricultural Managers",
+      "Animal Scientists",
+      "Agricultural Engineers",
+      "Food Science Technicians",
+      "Veterinary Technologists and Technicians"
+    ],
+    "matric_tech_fashion": [
+      "Fashion Designers",
+      "Tailors, Dressmakers, and Custom Sewers",
+      "Fabric and Apparel Patternmakers",
+      "Merchandise Displayers and Window Trimmers",
+      "Wholesale and Retail Buyers, Except Farm Products",
+      "Graphic Designers"
+    ],
+    "matric_tech_computer": [
+      "Software Developers",
+      "Computer User Support Specialists",
+      "Web Developers",
+      "Computer Network Support Specialists",
+      "Electrical and Electronic Engineering Technologists and Technicians",
+      "Computer Systems Analysts"
+    ],
+    "matric_tech_trade": [
+      "Electricians",
+      "Plumbers, Pipefitters, and Steamfitters",
+      "Graphic Designers",
+      "Chefs and Head Cooks",
+      "Hairdressers, Hairstylists, and Cosmetologists",
+      "Lodging Managers",
+      "Tailors, Dressmakers, and Custom Sewers",
+      "Computer User Support Specialists"
+    ],
+    "a_level_medical": [
+      "Family Medicine Physicians",
+      "General Internal Medicine Physicians",
+      "Dentists, General",
+      "Pharmacists",
+      "Registered Nurses",
+      "Physical Therapists",
+      "Medical and Clinical Laboratory Technologists"
+    ],
+    "a_level_engineering": [
+      "Civil Engineers",
+      "Mechanical Engineers",
+      "Electrical Engineers",
+      "Chemical Engineers",
+      "Industrial Engineers",
+      "Aerospace Engineers"
+    ],
+    "a_level_computing": [
+      "Software Developers",
+      "Computer Systems Analysts",
+      "Database Administrators",
+      "Information Security Analysts",
+      "Computer Network Architects",
+      "Web Developers"
+    ],
+    "a_level_humanities": [
+      "Lawyers",
+      "Secondary School Teachers, Except Special and Career/Technical Education",
+      "Writers and Authors",
+      "Clinical and Counseling Psychologists",
+      "Child, Family, and School Social Workers",
+      "Editors"
     ]
   },
   "notes": {

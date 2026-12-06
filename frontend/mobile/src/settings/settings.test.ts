@@ -18,6 +18,8 @@ test('defaults follow the spec: speaker buttons on, everything else off or follo
     highContrast: false,
     readingFont: false,
     reduceMotion: 'system',
+    haptics: true,
+    sound: false,
   });
 });
 
@@ -68,4 +70,13 @@ test('every option the screen shows has an English label', () => {
     ...TEXT_SCALES.map((s) => `settings.sizes.${String(s).replace('.', '_')}`),
   ];
   for (const key of keys) assert.ok(has(key), `en.json is missing ${key}`);
+});
+
+test('FR-97 vibration is on and sound off by default (spec §1); both can change and reach the settings in effect', () => {
+  assert.deepEqual(fitSettings({ haptics: 'yes', sound: 0 }), DEFAULTS); // broken values: the default
+  const changed = fitSettings({ ...DEFAULTS, haptics: false, sound: true });
+  const now = effective(changed, { screenReader: false, reduceMotion: false });
+  assert.equal(now.haptics, false);
+  assert.equal(now.sound, true);
+  for (const k of ['haptics', 'hapticsHint', 'sound', 'soundHint']) assert.equal(typeof en.settings[k], 'string', k);
 });

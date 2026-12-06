@@ -1,4 +1,5 @@
-// Joining a class (POST /v1/auth/student/join) and claiming a consent slip (POST /v1/consents:claim),
+// Joining a class (POST /v1/auth/student/join), re-linking a profile with a teacher's code
+// (POST /v1/auth/student/relink, FR-12) and claiming a consent slip (POST /v1/consents:claim),
 // with every server answer turned into something the screens can explain (forms-and-errors.md §2, §4).
 
 import Constants from 'expo-constants';
@@ -34,6 +35,8 @@ export type JoinOutcome =
   | { kind: 'age_stop' }
   | CommonOutcome;
 
+export type RelinkOutcome = { kind: 'relinked'; session: Session } | { kind: 'format' } | CommonOutcome;
+
 export type ClaimOutcome =
   | { kind: 'granted' }
   | { kind: 'format' }
@@ -51,15 +54,25 @@ function common(result: Exclude<ApiResult<unknown>, { ok: true }>): CommonOutcom
   return { kind: 'failed' };
 }
 
-export async function joinClass(form: JoinForm): Promise<JoinOutcome> {
-  let key: { publicKey: string };
-  let device: { ramClass: 'low' | 'mid' | 'high'; osMajor: number };
+/** This phone, as join and re-link send it. Null if the device key cannot be made (an app bug). */
+async function thisDevice() {
   try {
-    key = await getOrCreateKey(); // the same key on every retry, so the server's per-device limit counts them
-    device = deviceInfo();
+    const key = await getOrCreateKey(); // the same key on every retry, so the server's per-device limit counts them
+    const device = deviceInfo();
+    return {
+      device_tier: device.ramClass,
+      os_major: device.osMajor,
+      app_version: Constants.expoConfig?.version ?? '0.0.0',
+      public_key: key.publicKey,
+    };
   } catch {
-    return { kind: 'failed' };
+    return null;
   }
+}
+
+export async function joinClass(form: JoinForm): Promise<JoinOutcome> {
+  const device = await thisDevice();
+  if (!device) return { kind: 'failed' };
   const result = await postJson<TokenPair>('/auth/student/join', {
     class_code: form.classCode,
     grade: form.grade,
@@ -67,14 +80,9 @@ export async function joinClass(form: JoinForm): Promise<JoinOutcome> {
     birth_month: form.birthMonth,
     nickname: form.nickname,
     lang: form.lang,
-    device: {
-      device_tier: device.ramClass,
-      os_major: device.osMajor,
-      app_version: Constants.expoConfig?.version ?? '0.0.0',
-      public_key: key.publicKey,
-    },
+    device,
   });
-  if (result.ok) return { kind: 'joined', session: await saveTokens(result.data) };
+  if (result.ok) return { kind: 'joined', session: await saveTokens(result.data, form.nickname) };
   if (result.kind === 'problem' && result.status === 422) {
     if (result.code === 'age_out_of_range') return { kind: 'age_stop' };
     const errors = result.errors.filter((e): e is { field: JoinField; code: string } =>
@@ -83,6 +91,16 @@ export async function joinClass(form: JoinForm): Promise<JoinOutcome> {
     // Errors in fields the student cannot see (device.*) are an app bug, not something to fix by hand.
     return errors.length === result.errors.length && errors.length > 0 ? { kind: 'fields', errors } : { kind: 'failed' };
   }
+  return common(result);
+}
+
+/** S-29: brings the student's profile to this phone; their sign-in on any other phone stops working. */
+export async function relinkProfile(relinkCode: string): Promise<RelinkOutcome> {
+  const device = await thisDevice();
+  if (!device) return { kind: 'failed' };
+  const result = await postJson<TokenPair>('/auth/student/relink', { relink_code: relinkCode, device });
+  if (result.ok) return { kind: 'relinked', session: await saveTokens(result.data) };
+  if (result.kind === 'problem' && result.status === 422) return { kind: 'format' };
   return common(result);
 }
 

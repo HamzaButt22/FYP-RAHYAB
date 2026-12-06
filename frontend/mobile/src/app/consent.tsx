@@ -40,7 +40,7 @@ const MESSAGES = {
 export default function ConsentScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { onboardingDone, finishOnboarding, consentGranted, resetOnboarding } = useAppState();
+  const { onboardingDone, finishOnboarding, consentGranted, signOut } = useAppState();
 
   const [code, setCode] = useState('');
   const [shown, setShown] = useState<keyof typeof MESSAGES | null>(null);
@@ -86,7 +86,7 @@ export default function ConsentScreen() {
         ref.current?.focus();
         return;
       case 'signed_out':
-        await resetOnboarding(); // the sign-in was revoked or expired: join again
+        await signOut(true); // the sign-in was revoked or expired: this profile joins again
         return;
       case 'school_inactive':
         setNotice(t('onboarding.join.errors.schoolInactive'));

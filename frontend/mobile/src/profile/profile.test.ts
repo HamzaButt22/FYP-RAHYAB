@@ -8,11 +8,15 @@ import {
   BOARDS,
   MARKS_SUBJECTS,
   SITUATIONS,
+  CLASSES,
   changedFields,
   groupKind,
   groupLabelKey,
+  groupsFor,
   needsGroup,
   parseMark,
+  saveWithCheckIn,
+  withClass,
 } from './profile.ts';
 
 const en = JSON.parse(readFileSync(new URL('../i18n/locales/en.json', import.meta.url), 'utf8'));
@@ -35,7 +39,7 @@ test('each class chooses from the right kind of group', () => {
 });
 
 test('only changed fields are sent, and clearing a field sends null', () => {
-  const before = { board: 'FBISE', current_group: null, situation: null, marks: null };
+  const before = { grade: 9, board: 'FBISE', current_group: null, situation: null, marks: null };
   assert.deepEqual(changedFields(before, before), {});
   assert.deepEqual(changedFields(before, { ...before, current_group: 'matric_science_bio' }), {
     current_group: 'matric_science_bio',
@@ -70,7 +74,7 @@ test('TC-SCORE-17 a mark is a number from 0 to 100, or left empty', () => {
 });
 
 test('TC-SCORE-17 marks are sent as a whole set only when they change; none left clears them', () => {
-  const before = { board: 'FBISE', current_group: null, situation: null, marks: { math: 80 } };
+  const before = { grade: 9, board: 'FBISE', current_group: null, situation: null, marks: { math: 80 } };
   assert.deepEqual(changedFields(before, { ...before, marks: { math: 80 } }), {});
   assert.deepEqual(changedFields(before, { ...before, marks: { math: 80, physics: 70 } }), {
     marks: { math: 80, physics: 70 },
@@ -83,4 +87,34 @@ test('TC-SCORE-17 every subject has a label, and the server and scorer use the s
   const api = readFileSync(new URL('../../../../backend/api/src/rahyaab_api/routers/profile.py', import.meta.url), 'utf8');
   const listed = /Subject = Literal\[([^\]]+)\]/.exec(api)?.[1] ?? '';
   assert.deepEqual(listed.split(',').map((x) => x.trim().replace(/"/g, '')), [...MARKS_SUBJECTS]);
+});
+
+test('TC-EDGE-11 every situation has a short note for Results, and none is missing in en.json', () => {
+  for (const s of SITUATIONS) assert.equal(typeof en.profile.situationNote?.[s], 'string', s);
+});
+
+// ------------------------------------------------------------------ class check-in (FR-101, S-31)
+test('TC-EDGE-10 the groups follow the class and board picked on the screen, as the API checks them', () => {
+  assert.deepEqual([...CLASSES], [8, 9, 10, 11, 12]);
+  assert.deepEqual(groupsFor(streams, 8, 'FBISE'), []);
+  const fbise9 = groupsFor(streams, 9, 'FBISE');
+  assert.ok(fbise9.includes('matric_science_bio') && fbise9.includes('matric_tech_trade'));
+  assert.ok(!fbise9.includes('matric_tech_health')); // Punjab only (profile.py groups_for)
+  assert.ok(groupsFor(streams, 10, 'PUNJAB').includes('matric_tech_health'));
+  assert.ok(groupsFor(streams, 11, null).includes('pre_medical'));
+  assert.ok(!groupsFor(streams, 11, null).includes('matric_science_bio'));
+});
+
+test('TC-EDGE-10 a new class keeps the group only when that class can have it', () => {
+  const nine = { grade: 9, board: 'FBISE', current_group: 'matric_science_cs', situation: null, marks: null };
+  assert.equal(withClass(streams, nine, 10).current_group, 'matric_science_cs');
+  assert.deepEqual(withClass(streams, nine, 11), { ...nine, grade: 11, current_group: null });
+  assert.deepEqual(changedFields(nine, withClass(streams, nine, 11)), { grade: 11, current_group: null });
+});
+
+test('TC-EDGE-10 when a check-in is due, saving confirms the class even if nothing changed', () => {
+  assert.deepEqual(saveWithCheckIn({}, 9, true), { grade: 9 });
+  assert.deepEqual(saveWithCheckIn({}, 9, false), {});
+  assert.deepEqual(saveWithCheckIn({ grade: 10 }, 10, true), { grade: 10 });
+  for (const key of ['checkInTitle', 'checkInBody', 'checkInAction']) assert.ok(has(`home.${key}`), key);
 });

@@ -48,6 +48,15 @@ Staff accounts (staff_admin.py; nobody ever sees or sets someone else's password
     staff-unassign --staff ID --class ID
     staff          [--school ID]               staff of a school (or the team accounts), with status
 
+Model registry (FR-82; results name the versions they were made with, which never changes afterwards):
+    models                                     every registered version, which is active, its report
+    model-add      --id --kind irt|ability|...|ranker --mode matric|inter|university|alevel
+                   --artifact URI --sha256 HASH [--eval-report URI]       registered inactive
+    model-activate MODEL_ID [--eval-report URI]
+                   makes it the active version of its kind and mode (needs an evaluation report); the
+                   one it replaces stops at once. Rolling back = activating the older version again.
+                   New results are saved only by active versions (results.py answers 503 otherwise).
+
 File passwords: slips-print and students --out make one random password per run. It is shown on this
 screen only, never written to a file or log, so these commands refuse to run unless both input and output
 are a terminal. To finish, whoever runs it must type back the last group of the password: proof that it was
@@ -606,6 +615,87 @@ def year_end(conn: Connection, school_id: UUID) -> int:
     return len(live)
 
 
+# ------------------------------------------------------------------------------------- model registry
+MODEL_KINDS = ("irt", "ability", "values", "congruence", "ranker", "rules", "explainer")
+CLASS_MODES = ("matric", "inter", "university", "alevel")
+
+
+def list_models(conn: Connection) -> list[dict[str, object]]:
+    rows = conn.execute(
+        text(
+            "SELECT id, kind, class_mode, active, eval_report_uri, created_at FROM model_version "
+            "ORDER BY kind, class_mode, created_at"
+        )
+    ).all()
+    return [dict(r._mapping) for r in rows]
+
+
+def add_model(
+    conn: Connection,
+    model_id: str,
+    kind: str,
+    class_mode: str,
+    artifact_uri: str,
+    artifact_sha256: str,
+    eval_report_uri: str | None = None,
+) -> None:
+    """Register a version, inactive (FR-82). The hash pins the artifact; the report is needed to activate."""
+    if kind not in MODEL_KINDS or class_mode not in CLASS_MODES:
+        raise AdminError(
+            f"kind must be one of {', '.join(MODEL_KINDS)}; mode one of {', '.join(CLASS_MODES)}"
+        )
+    if not re.fullmatch(r"[0-9a-f]{64}", artifact_sha256):
+        raise AdminError("the artifact hash must be a sha256 (64 lowercase hex characters)")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9.-]{2,63}", model_id):
+        raise AdminError("the model id is like m3-congruence-2026.11.0")
+    added = conn.execute(
+        text(
+            "INSERT INTO model_version "
+            "(id, kind, class_mode, artifact_uri, artifact_sha256, eval_report_uri) "
+            "VALUES (:i, :k, :m, :u, :h, :r) ON CONFLICT (id) DO NOTHING RETURNING id"
+        ),
+        {
+            "i": model_id,
+            "k": kind,
+            "m": class_mode,
+            "u": artifact_uri,
+            "h": artifact_sha256,
+            "r": eval_report_uri,
+        },
+    ).one_or_none()
+    if added is None:
+        raise AdminError(f"model {model_id} is already registered", "exists")
+    _audit(conn, "model.register", f"model:{model_id}")
+
+
+def activate_model(conn: Connection, model_id: str, eval_report_uri: str | None = None) -> str | None:
+    """Make a version the active one for its kind and class mode, in one step (FR-82). Activating an older
+    version is the rollback. It needs an evaluation report (TC-SCORE-09). Results already saved keep the
+    versions they were made with. Returns the version it replaced, if any."""
+    row = conn.execute(
+        text("SELECT kind, class_mode, eval_report_uri FROM model_version WHERE id = :i FOR UPDATE"),
+        {"i": model_id},
+    ).one_or_none()
+    if row is None:
+        raise AdminError(f"no model {model_id}", "not_found")
+    report = eval_report_uri or row.eval_report_uri
+    if not report:
+        raise AdminError("a model needs an evaluation report before it is activated", "no_eval_report")
+    previous = conn.execute(
+        text(
+            "UPDATE model_version SET active = false "
+            "WHERE kind = :k AND class_mode = :m AND active AND id <> :i RETURNING id"
+        ),
+        {"k": row.kind, "m": row.class_mode, "i": model_id},
+    ).scalar_one_or_none()
+    conn.execute(
+        text("UPDATE model_version SET active = true, eval_report_uri = :r WHERE id = :i"),
+        {"i": model_id, "r": report},
+    )
+    _audit(conn, "model.activate", f"model:{model_id}:replaced:{previous or 'none'}")
+    return previous
+
+
 # ---------------------------------------------------------------------------------------------- CLI
 def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m rahyaab_api.admin", description=__doc__.split("\n\n")[0])
@@ -685,6 +775,17 @@ def _parser() -> argparse.ArgumentParser:
         s.add_argument("--class", dest="class_id", required=True, type=UUID)
     s = sub.add_parser("staff")
     s.add_argument("--school", type=UUID, help="leave out for the team accounts (admin, researcher)")
+    sub.add_parser("models", help="the model registry (FR-82)")
+    s = sub.add_parser("model-add", help="register a scoring version, inactive")
+    s.add_argument("--id", required=True)
+    s.add_argument("--kind", required=True, choices=MODEL_KINDS)
+    s.add_argument("--mode", required=True, choices=CLASS_MODES)
+    s.add_argument("--artifact", required=True, help="where the artifact is kept")
+    s.add_argument("--sha256", required=True)
+    s.add_argument("--eval-report", help="the evaluation report (needed to activate)")
+    s = sub.add_parser("model-activate", help="activate a version; an older one rolls back")
+    s.add_argument("model_id")
+    s.add_argument("--eval-report")
     return p
 
 
@@ -711,7 +812,20 @@ def main(argv: list[str] | None = None) -> int:
 
 def _run(conn: Connection, pepper: str, a: argparse.Namespace) -> None:
     once = "Write it down now: it is shown only once."
-    if a.command == "school-add":
+    if a.command == "models":
+        for m in list_models(conn):
+            state = "ACTIVE" if m["active"] else "      "
+            print(
+                f"{state} {m['kind']:<11} {m['class_mode']:<10} {m['id']}  "
+                f"report: {m['eval_report_uri'] or '-'}"
+            )
+    elif a.command == "model-add":
+        add_model(conn, a.id, a.kind, a.mode, a.artifact, a.sha256, a.eval_report)
+        print(f"registered {a.id} (inactive)")
+    elif a.command == "model-activate":
+        previous = activate_model(conn, a.model_id, a.eval_report)
+        print(f"{a.model_id} is active" + (f"; {previous} is no longer active" if previous else ""))
+    elif a.command == "school-add":
         print(f"school id: {add_school(conn, a.name, a.district, a.type, a.board)}")
     elif a.command == "licence-add":
         print(f"licence id: {add_licence(conn, a.school, a.kind, a.until, a.seats)}")

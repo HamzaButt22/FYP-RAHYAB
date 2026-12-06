@@ -25,7 +25,7 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
-from rahyaab_scoring import abilities, interests, recommend
+from rahyaab_scoring import abilities, interests, recommend, values
 from sqlalchemy import Connection, text
 from starlette.concurrency import run_in_threadpool
 
@@ -56,6 +56,13 @@ def frameworks() -> tuple[dict[str, Any], dict[str, Any]]:
     return streams, scoring
 
 
+@lru_cache(maxsize=1)
+def work_values() -> dict[str, Any]:
+    """The value moments (FR-92): the six values and the dilemmas that offer them."""
+    doc: dict[str, Any] = json.loads((frameworks_dir() / "work_values.json").read_text(encoding="utf-8"))
+    return doc
+
+
 def _consent_required() -> ProblemError:
     return ProblemError(403, "consent_required", "Results open once your family says OK")
 
@@ -64,6 +71,7 @@ def _public(row: Any) -> dict[str, Any]:
     ranked = row.ranked if isinstance(row.ranked, list) else json.loads(row.ranked)
     versions = row.model_versions if isinstance(row.model_versions, dict) else json.loads(row.model_versions)
     features = row.features if isinstance(row.features, dict) else json.loads(row.features or "{}")
+    theta = features.get("theta", {})
     return {
         "id": str(row.id),
         "mode": row.mode,
@@ -71,6 +79,12 @@ def _public(row: Any) -> dict[str, Any]:
         "confidence": row.confidence,
         "ranked": [{k: card[k] for k in CARD_FIELDS if k in card} for card in ranked],
         "tasks_measured": features.get("tasks_measured", []),
+        # FR-52: the Blueprint header ("based on N weeks") and slides (the two strongest types, no numbers)
+        "weeks_played": features.get("weeks_played", 0),
+        "values": features.get("values", []),  # FR-92: words on Results, never part of the fit
+        "top_interests": sorted(theta, key=lambda t: -theta[t])[:2],
+        "current_fit": features.get("current_fit"),  # FR-99, S-10c; None without a known group
+        "situation": features.get("situation"),  # FR-104; None when the student chose none
         "model_version": row.model_version,
         "content_version": row.content_version,
         "input_hash": row.input_hash,
@@ -80,11 +94,11 @@ def _public(row: Any) -> dict[str, Any]:
 
 def _gather(
     conn: Connection, student_id: UUID
-) -> tuple[Any, list[interests.Choice], int, str, list[abilities.Response]]:
+) -> tuple[Any, list[interests.Choice], int, str, list[abilities.Response], dict[str, str]]:
     student = conn.execute(
         text(
             """
-            SELECT st.grade, st.board, st.current_group, st.marks,
+            SELECT st.grade, st.board, st.current_group, st.marks, st.situation,
                    EXISTS (SELECT 1 FROM consent co WHERE co.student_id = st.id
                            AND co.type IN ('parent', 'self') AND co.withdrawn_at IS NULL) AS consented
             FROM student st WHERE st.id = :s
@@ -100,7 +114,10 @@ def _gather(
             JOIN game_run gr ON gr.id = re.run_id
             JOIN sitting s ON s.id = gr.sitting_id
             WHERE s.student_id = :s AND NOT gr.practice AND NOT re.a11y_mode
-              AND re.type IN ('choice_made', 'week_complete', 'task_item_presented', 'task_result')
+              AND re.type IN ('choice_made', 'week_complete', 'task_item_presented', 'task_result',
+                              'value_choice')
+              -- FR-101: after a class check-in, play less than 12 months old is reused; older play is not
+              AND re.received_at > now() - interval '12 months'
             ORDER BY re.event_id
             """
         ),
@@ -109,6 +126,7 @@ def _gather(
     choices: list[interests.Choice] = []
     puzzles: list[abilities.Response] = []
     shown_difficulty: dict[str, object] = {}  # Valley Explorer sends an item's difficulty when it shows it
+    picks: dict[str, str] = {}  # dilemma id -> the value picked; a later pick replaces an earlier one
     weeks = 0
     content_version = "none"
     for r in rows:
@@ -117,12 +135,15 @@ def _gather(
             weeks += 1
         elif r.type == "task_item_presented" and r.item_id:
             shown_difficulty.setdefault(r.item_id, data.get("difficulty"))
+        elif r.type == "value_choice":
+            if isinstance(data.get("dilemma_id"), str) and isinstance(data.get("picked"), str):
+                picks[data["dilemma_id"]] = data["picked"]
         elif r.type == "task_result" and r.item_id and isinstance(data.get("family"), str):
             puzzles.append(_puzzle_answer(r.item_id, data, shown_difficulty.get(r.item_id)))
         elif isinstance(data.get("pair"), str) and isinstance(data.get("picked"), str):
             choices.append(interests.Choice(data["pair"], data["picked"]))
             content_version = r.content_version
-    return student, choices, weeks, content_version, puzzles
+    return student, choices, weeks, content_version, puzzles, picks
 
 
 def _puzzle_answer(item_id: str, data: dict[str, Any], shown_difficulty: object) -> abilities.Response:
@@ -160,7 +181,7 @@ def _marks(raw: Any) -> dict[str, float] | None:
 def _compute(engine: Any, student_id: UUID) -> dict[str, Any]:
     streams, scoring = frameworks()
     with engine.begin() as conn:
-        student, choices, weeks, content_version, puzzles = _gather(conn, student_id)
+        student, choices, weeks, content_version, puzzles, value_picks = _gather(conn, student_id)
         if not student.consented:
             raise _consent_required()
         context = recommend.Context(
@@ -169,6 +190,7 @@ def _compute(engine: Any, student_id: UUID) -> dict[str, Any]:
             current_group=student.current_group,
             weeks_played=weeks,
             marks=_marks(student.marks),
+            situation=student.situation,
         )
         try:
             ability = abilities.score(puzzles)
@@ -185,7 +207,7 @@ def _compute(engine: Any, student_id: UUID) -> dict[str, Any]:
                 ],
             ) from None
         except recommend.NotSupported:
-            raise ProblemError(422, "mode_not_supported", "Results for this class come later") from None
+            raise ProblemError(422, "mode_not_supported", "Results are for class 8 to 12") from None
 
         existing = conn.execute(
             text(
@@ -197,6 +219,14 @@ def _compute(engine: Any, student_id: UUID) -> dict[str, Any]:
         ).one_or_none()
         if existing is not None:
             return _public(existing)  # the same inputs: the stored result, unchanged (RFC-0003)
+        # FR-82: a new result is saved only by versions the model registry has active, so deactivating one
+        # (or rolling back to an older one) stops it at once; stored results keep their versions.
+        used = [v for k, v in result.model_versions.items() if k != "rules"]
+        live = conn.execute(
+            text("SELECT count(*) FROM model_version WHERE id = ANY(:ids) AND active"), {"ids": used}
+        ).scalar_one()
+        if live != len(used):
+            raise ProblemError(503, "model_inactive", "Paths are paused while the scoring is updated")
 
         previous = conn.execute(
             text("SELECT id FROM recommendation WHERE student_id = :s ORDER BY created_at DESC LIMIT 1"),
@@ -210,6 +240,11 @@ def _compute(engine: Any, student_id: UUID) -> dict[str, Any]:
                 for name, s in ability.families.items()
             },
             "tasks_measured": sorted(codes[name] for name in ability.families),
+            # shortcut: value picks are not in input_hash (the ranking never uses them, and each week's value
+            # moment comes before its week_complete); hash them if values ever join the tie-break.
+            "values": values.chosen_values(
+                value_picks, work_values()["dilemmas"], [v["id"] for v in work_values()["values"]]
+            ),
         }
         for t in interests.RIASEC:
             conn.execute(

@@ -118,3 +118,21 @@ def test_refresh_reports_current_consent(api: TestClient, world: World) -> None:
     key = world.private_keys[body["device"]["public_key"]]
     again = refresh(api, r.json()["refresh_token"], key)
     assert again.status_code == 200 and again.json()["consent_state"] == "granted"
+
+
+def test_fr_07_two_students_on_one_shared_phone_each_keep_their_own_sign_in(
+    api: TestClient, world: World
+) -> None:
+    # A shared phone has one device key (ADR-0011); each profile joins with it and gets its own tokens.
+    first, key = join(api, world)
+    public = next(p for p, k in world.private_keys.items() if k is key)
+    _, code = world.add_class()
+    body = world.body(code)
+    body["device"] = {**body["device"], "public_key": public}
+    r = api.post(JOIN_URL, json=body)
+    assert r.status_code == 201, r.text
+    second = r.json()
+    assert second["student_id"] != first["student_id"]
+    a, b = refresh(api, first["refresh_token"], key), refresh(api, second["refresh_token"], key)
+    assert a.status_code == b.status_code == 200
+    assert (a.json()["student_id"], b.json()["student_id"]) == (first["student_id"], second["student_id"])
