@@ -132,6 +132,24 @@ def list_links(
     ]
 
 
+@router.delete("/share-links/ended")
+def remove_ended_links(
+    request: Request, student: Annotated[CurrentStudent, Depends(current_student)]
+) -> dict[str, int]:
+    """Deletes the student's turned-off and expired links, to tidy their list (TC-SHARE-14). They already show
+    the 410 page; deleting them changes nothing for a parent. Active links stay. Declared before
+    /share-links/{link_id} so "ended" is never read as a link id."""
+    with get_engine(request).begin() as conn:
+        removed = conn.execute(
+            text(
+                "DELETE FROM share_link WHERE student_id = :s "
+                "AND (revoked_at IS NOT NULL OR expires_at <= now())"
+            ),
+            {"s": student.student_id},
+        ).rowcount
+    return {"removed": removed}
+
+
 @router.delete("/share-links/{link_id}", status_code=204)
 def revoke_link(
     link_id: UUID, request: Request, student: Annotated[CurrentStudent, Depends(current_student)]

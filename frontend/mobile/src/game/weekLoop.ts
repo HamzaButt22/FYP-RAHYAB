@@ -93,6 +93,19 @@ export function minutesLeftThisWeek(plan: WeekPlan, p: Progress): number {
   return week ? (week.steps.length - p.stepIndex) * plan.minutesPerStep : 0;
 }
 
+/** Home's "This week" list (S-07): every step of the current week with its state. After the last week, that
+ * week with every step done, so Home still shows the games. */
+export function weekRows(plan: WeekPlan, p: Progress): { week: Week; rows: { step: Step; state: 'done' | 'next' | 'later' }[] } | null {
+  const playing = plan.weeks[p.weekIndex];
+  const week = playing ?? plan.weeks[plan.weeks.length - 1];
+  if (!week) return null;
+  const rows = week.steps.map((step, i) => ({
+    step,
+    state: !playing || i < p.stepIndex ? ('done' as const) : i === p.stepIndex ? ('next' as const) : ('later' as const),
+  }));
+  return { week, rows };
+}
+
 /** Plan mistakes: unknown modules, duplicate step ids, weeks outside 0-4 or out of order. Empty when fine. */
 export function planProblems(plan: WeekPlan, knownModules: ReadonlySet<string>): string[] {
   const out: string[] = [];

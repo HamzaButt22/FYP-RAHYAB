@@ -50,8 +50,18 @@ def test_doors_follow_the_gates_with_sources() -> None:
 
 
 def test_unverified_gates_are_never_stated_as_rules() -> None:
-    (door,) = rules.doors_for("a_level", STREAMS).doors
+    # No door rests only on an unverified gate since IBCC was read (streams 1.5.0), so mark one unverified here.
+    gates = [
+        g | {"verification": "unverified"} if g["id"] == "engineering_marks" else g for g in STREAMS["gates"]
+    ]
+    (door,) = [
+        d
+        for d in rules.doors_for("pre_engineering", STREAMS | {"gates": gates}).doors
+        if d.to == "engineering"
+    ]
     assert door.check_with_board and door.state == "extra_step" and door.verification == "unverified"
+    (verified,) = rules.doors_for("a_level", STREAMS).doors
+    assert not verified.check_with_board and verified.verification == "primary"
 
 
 def test_biology_requirement_uses_the_current_group() -> None:
@@ -247,3 +257,38 @@ def test_no_ranking_before_week_four() -> None:  # FR-52
             recommend.recommend(choices, recommend.Context(grade=9, weeks_played=weeks), STREAMS, SCORING)
         assert e.value.reason == "too_few_weeks"
     assert recommend.recommend(choices, recommend.Context(grade=9, weeks_played=4), STREAMS, SCORING).ranked
+
+
+def test_tc_score_16_the_ability_reason_names_the_puzzles_that_went_well() -> None:
+    r = recommend.recommend(
+        play("IRCSEA"),
+        recommend.Context(grade=9, weeks_played=4),
+        STREAMS,
+        SCORING,
+        {"spatial": 1.5, "planning": -1},
+    )
+    reasons = [x for card in r.ranked for x in card["reasons"] if x["code"] == "ability_support"]
+    assert reasons and all(x["families"] and "planning" not in x["families"] for x in reasons)
+
+
+# ---------------------------------------------------------------------------------------------- marks
+def test_tc_score_17_marks_count_for_the_paths_that_use_those_subjects() -> None:
+    choices = play("IRCSEA")
+    good = {"biology": 92.0, "chemistry": 88.0, "physics": 85.0}
+    r = recommend.recommend(
+        choices, recommend.Context(grade=10, weeks_played=4, marks=good), STREAMS, SCORING
+    )
+    assert "marks" in r.contributions["pre_medical"]
+    card = next((c for c in r.ranked if c["stream_id"] == "pre_medical"), None)
+    if card is not None:
+        assert any(x["code"] == "marks_support" for x in card["reasons"])
+    plain = recommend.recommend(choices, recommend.Context(grade=10, weeks_played=4), STREAMS, SCORING)
+    assert r.input_hash != plain.input_hash
+
+
+def test_tc_score_17_every_marks_subject_in_scoring_json_is_a_known_subject() -> None:
+    mapping = SCORING["m3_recommender"]["congruence"]["marks_subjects"]
+    ids = {p["id"] for p in STREAMS["by_class"]["9-10"]["paths"]}
+    mapping = {k: v for k, v in mapping.items() if not k.startswith("_")}
+    assert set(mapping) <= ids
+    assert all(set(v) <= set(congruence.MARKS_SUBJECTS) for v in mapping.values())

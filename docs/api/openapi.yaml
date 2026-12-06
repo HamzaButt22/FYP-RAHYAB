@@ -945,6 +945,26 @@ paths:
         '422': { $ref: '#/components/responses/Unprocessable' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /share-links/ended:
+    delete:
+      tags: [sharing]
+      operationId: removeEndedShareLinks
+      summary: Remove the student's turned-off and expired links from their list
+      description: >-
+        Deletes every link of this student that was turned off or has expired (they already show the 410 page).
+        Active links are kept. Used by "Remove ended links" on S-14.
+      responses:
+        '200':
+          description: How many links were removed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [removed]
+                properties:
+                  removed: { type: integer, minimum: 0 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   /share-links/{linkId}:
     delete:
       tags: [sharing]

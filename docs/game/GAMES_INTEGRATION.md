@@ -32,6 +32,15 @@ one game week per step.
 Everything goes through `host.emit` into the app's encrypted outbox. Items must exist in the `item` table of
 the content version (seed updated).
 
+What the top 3 uses (`backend/api/.../routers/results.py`, scored runs only, never practice or accessible mode):
+- **interests (55%)**: every game's `choice_made`, pooled (the prologue story, Valley, Mela, Naya Shehar);
+- **puzzles (35%)**: Valley's and Naya Shehar's `task_result`, per ability family, first try only, a family
+  counted from 4 puzzles (`rahyaab_scoring/abilities.py`: Rasch EAP on the designers' difficulty estimates,
+  provisional until the M2 model is calibrated on pilot data); the reason names the families at or above average;
+- **marks (10%)**: the optional marks on S-05, for the subjects each path lists in scoring.json `marks_subjects`.
+Missing parts are dropped and the rest reweighted. Reactions and the planner ranking are stored for M1 but not
+used yet.
+
 ## Privacy decisions
 - Games' own AsyncStorage / upload sink removed; their state lives in the encrypted kv under an opaque scope.
 - Not sent: Big Five answers, diary, nicknames, avatars, hearts ratings, movement. Mela runs with research

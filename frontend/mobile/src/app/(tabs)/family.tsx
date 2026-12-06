@@ -21,7 +21,7 @@ import { joinList } from '@/i18n/joinList';
 import { STREAMS } from '@/library/data';
 import { pathName } from '@/library/library';
 import { describeLinks, previewOf, type LinkView, type NewLink, type ShareProblem, type ShareResult } from '@/share/share';
-import { createLink, listLinks, loadLatestResult, turnOffLink } from '@/share/shareApi';
+import { createLink, listLinks, loadLatestResult, removeEndedLinks, turnOffLink } from '@/share/shareApi';
 import { useAppState } from '@/state/AppState';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
@@ -137,6 +137,27 @@ export default function FamilyScreen() {
     ]);
   };
 
+  const removeEnded = () => {
+    Alert.alert(t('family.removeEndedTitle'), t('family.removeEndedBody'), [
+      { text: t('family.confirmKeep'), style: 'cancel' },
+      {
+        text: t('family.removeEnded'),
+        style: 'destructive',
+        onPress: () => {
+          void (async () => {
+            try {
+              const r = await removeEndedLinks();
+              if (!r.ok) setNotice(r.problem);
+              else await refreshLinks();
+            } catch {
+              setNotice('error');
+            }
+          })();
+        },
+      },
+    ]);
+  };
+
   return (
     <Screen edges={['top']} wide>
       <AppText variant="displayL" accessibilityRole="header">
@@ -161,7 +182,7 @@ export default function FamilyScreen() {
               <FreshLink link={fresh} copied={copied} onCopy={() => void copy(fresh.url)} onSend={() => send(fresh.url)} />
             ) : null}
           </>
-          <Links links={load.links} onTurnOff={turnOff} />
+          <Links links={load.links} onTurnOff={turnOff} onRemoveEnded={removeEnded} />
         </Columns>
       ) : null}
     </Screen>
@@ -264,7 +285,15 @@ function FreshLink({
   );
 }
 
-function Links({ links, onTurnOff }: { links: LinkView[]; onTurnOff: (link: LinkView) => void }) {
+function Links({
+  links,
+  onTurnOff,
+  onRemoveEnded,
+}: {
+  links: LinkView[];
+  onTurnOff: (link: LinkView) => void;
+  onRemoveEnded: () => void;
+}) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   return (
@@ -296,6 +325,14 @@ function Links({ links, onTurnOff }: { links: LinkView[]; onTurnOff: (link: Link
           </View>
         );
       })}
+      {links.some((l) => l.status !== 'active') ? (
+        <Button
+          kind="text"
+          label={t('family.removeEnded')}
+          accessibilityHint={t('family.removeEndedHint')}
+          onPress={onRemoveEnded}
+        />
+      ) : null}
     </View>
   );
 }

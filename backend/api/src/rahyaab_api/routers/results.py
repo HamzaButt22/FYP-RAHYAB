@@ -10,6 +10,9 @@ number of `week_complete` events: the envelope and game_run allow weeks 0-4 only
 "week 5" is a fifth completed week, whatever content it replays); grade, board and current group.
 Results need the family's consent, like uploads. The same inputs always give the same stored result
 (input_hash).
+
+Also used: the marks the student entered on their profile (FR-08, optional). Puzzles and marks only add to
+the fit when present.
 """
 
 from __future__ import annotations
@@ -81,7 +84,7 @@ def _gather(
     student = conn.execute(
         text(
             """
-            SELECT st.grade, st.board, st.current_group,
+            SELECT st.grade, st.board, st.current_group, st.marks,
                    EXISTS (SELECT 1 FROM consent co WHERE co.student_id = st.id
                            AND co.type IN ('parent', 'self') AND co.withdrawn_at IS NULL) AS consented
             FROM student st WHERE st.id = :s
@@ -141,6 +144,19 @@ def _puzzle_answer(item_id: str, data: dict[str, Any], shown_difficulty: object)
     )
 
 
+def _marks(raw: Any) -> dict[str, float] | None:
+    """The stored marks (checked when saved, profile.py), as numbers; anything else is ignored."""
+    data = raw if isinstance(raw, dict) else json.loads(raw) if isinstance(raw, str) else None
+    if not data:
+        return None
+    out = {
+        k: float(v)
+        for k, v in data.items()
+        if isinstance(v, int | float) and not isinstance(v, bool) and 0 <= v <= 100
+    }
+    return out or None
+
+
 def _compute(engine: Any, student_id: UUID) -> dict[str, Any]:
     streams, scoring = frameworks()
     with engine.begin() as conn:
@@ -152,6 +168,7 @@ def _compute(engine: Any, student_id: UUID) -> dict[str, Any]:
             board=student.board,
             current_group=student.current_group,
             weeks_played=weeks,
+            marks=_marks(student.marks),
         )
         try:
             ability = abilities.score(puzzles)

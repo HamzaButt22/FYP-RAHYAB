@@ -48,8 +48,8 @@ export function patchJson<T>(path: string, body: unknown, options: Options = {})
 }
 
 /** DELETE: success is usually `204 No Content`, so `data` is null. */
-export function deleteJson(path: string, options: Options = {}): Promise<ApiResult<null>> {
-  return request<null>('DELETE', path, undefined, options);
+export function deleteJson<T = null>(path: string, options: Options = {}): Promise<ApiResult<T>> {
+  return request<T>('DELETE', path, undefined, options);
 }
 
 async function request<T>(

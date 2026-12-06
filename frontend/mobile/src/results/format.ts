@@ -6,10 +6,15 @@ export type InterestType = 'R' | 'I' | 'A' | 'S' | 'E' | 'C';
 export type Band = 'strong' | 'good' | 'worth_a_look';
 export type Confidence = 'high' | 'medium' | 'low';
 
+export type AbilityFamily = 'spatial' | 'abstract' | 'numerical' | 'logic' | 'planning' | 'verbal';
+const FAMILIES = new Set<string>(['spatial', 'abstract', 'numerical', 'logic', 'planning', 'verbal']);
+
 export interface Reason {
-  code: 'interest_match' | 'ability_support' | 'keeps_doors_open' | 'path_strength';
+  code: 'interest_match' | 'ability_support' | 'marks_support' | 'keeps_doors_open' | 'path_strength';
   types?: InterestType[];
   doors?: string[];
+  /** ability_support: the path's puzzle families that went well (scoring/recommend.py). */
+  families?: AbilityFamily[];
 }
 
 export interface Door {
@@ -100,12 +105,17 @@ export interface Phrase {
   paths?: Record<string, string[]>;
 }
 
-const KNOWN_REASONS = new Set(['interest_match', 'ability_support', 'keeps_doors_open', 'path_strength']);
+const KNOWN_REASONS = new Set(['interest_match', 'ability_support', 'marks_support', 'keeps_doors_open', 'path_strength']);
 
 export function reasonPhrase(reason: Reason): Phrase | null {
   if (!KNOWN_REASONS.has(reason.code)) return null; // a code from a newer server: skip it, never show raw text
   const lists: Record<string, string[]> = {};
   if (reason.types?.length) lists.types = reason.types.map((t) => `results.type.${t}`);
+  if (reason.code === 'ability_support') {
+    const families = (reason.families ?? []).filter((f) => FAMILIES.has(f));
+    if (!families.length) return null;
+    lists.families = families.map((f) => `results.family.${f}`);
+  }
   const phrase: Phrase = { key: `results.reason.${reason.code}`, lists };
   if (reason.doors?.length) phrase.paths = { doors: [...reason.doors] }; // a door is a class 11-12 path
   return phrase;

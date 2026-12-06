@@ -2,27 +2,17 @@
 // student is in the week, and one Play/Continue button. The game comes from the week plan's current step.
 
 import { useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { AppText } from './AppText';
 import { Button } from './Button';
-import { SheharBanner } from './SheharBanner';
-import { ValleyBanner } from './ValleyBanner';
+import { GameBanner, gameOf } from './GameBanner';
 
-const MELA_BANNER = require('../../assets/mela/images/backgrounds/bg_menu_dusk.webp');
-const HUDHUD = {
-  light: require('../../assets/brand/hudhud-messenger.png'),
-  dark: require('../../assets/brand/hudhud-messenger-dark.png'),
-};
 // The banner grows with the card on tablets: 150 on a phone, at most 240.
 const bannerHeight = (width: number) => Math.round(Math.min(Math.max(width * 0.42, 150), 240));
-
-export type Game = 'valley' | 'mela' | 'shehar' | 'practice';
-const GAMES: Record<string, Game> = { 'valley-explorer': 'valley', 'apna-mela': 'mela', 'naya-shehar': 'shehar' };
-export const gameOf = (module: string): Game => GAMES[module] ?? 'practice';
 
 interface Props {
   /** The step's module id from the week plan. */
@@ -38,7 +28,7 @@ interface Props {
 
 export function PlayCard({ module, weekLabel, step, steps, minutesLeft, started, onPress }: Props) {
   const { t } = useTranslation();
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const [width, setWidth] = useState(0);
   const game = gameOf(module);
   const name = t(`home.games.${game}.name`);
@@ -51,12 +41,7 @@ export function PlayCard({ module, weekLabel, step, steps, minutesLeft, started,
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        {game === 'valley' ? <ValleyBanner /> : null}
-        {game === 'shehar' ? <SheharBanner /> : null}
-        {game === 'mela' ? <Image source={MELA_BANNER} style={styles.fill} resizeMode="cover" /> : null}
-        {game === 'practice' ? (
-          <Image source={scheme === 'dark' ? HUDHUD.dark : HUDHUD.light} style={styles.mascot} resizeMode="contain" />
-        ) : null}
+        <GameBanner game={game} />
         <View style={[styles.chip, { backgroundColor: colors.accent }]}>
           <AppText variant="caption" color="onAccent">
             {t('home.playTitle')}
@@ -85,8 +70,6 @@ export function PlayCard({ module, weekLabel, step, steps, minutesLeft, started,
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: radius.xl, overflow: 'hidden' },
   banner: { alignItems: 'center', justifyContent: 'center' },
-  fill: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
-  mascot: { width: 160, height: 116 },
   chip: {
     position: 'absolute',
     top: space[3],

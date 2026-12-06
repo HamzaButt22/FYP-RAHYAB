@@ -1,6 +1,6 @@
 {
-  "version": "1.2.0",
-  "updated": "2026-11-18",
+  "version": "1.3.0",
+  "updated": "2026-12-03",
   "framework": "Scoring settings for models M1-M3 (GDD section 12)",
   "m1_interests": {
     "model": "One joint model: Thurstonian IRT for forced choices and the planner ranking block + graded response model for reaction taps (3 categories), all loading on the same six traits",
@@ -33,6 +33,19 @@
         "marks": 0.1
       },
       "renormalise_when_marks_missing": true,
+      "marks_subjects": {
+        "_note": "Which entered marks (S-05, FR-08) count for each class 9-10 path's marks_support. Provisional choice of the team (2026-12-03), to be reviewed by the counsellor panel; the marks never close a door on their own.",
+        "pre_medical": ["biology", "chemistry", "physics"],
+        "pre_engineering": ["math", "physics", "chemistry"],
+        "ics": ["math", "computer", "physics"],
+        "icom": ["math", "english"],
+        "fa_humanities": ["english", "urdu"],
+        "general_science": ["math", "physics"],
+        "dae": ["math", "physics"],
+        "tech_vocational": ["math"],
+        "a_level": ["overall"],
+        "nursing_diploma_early": ["biology", "chemistry"]
+      },
       "definitions": {
         "student_riasec_shifted": "theta_plus_k = Phi(theta_k), the standard normal CDF of each interest score, so every value is in (0, 1) and order is kept",
         "path_riasec": "the path's RIASEC profile in streams.json, values in [0, 1]: the mean O*NET 31.0 Occupational Interest profile of the occupations the path leads to, rescaled (score - 1) / 6 (tools/onet_profiles.py; occupations in path_occupations.json)",

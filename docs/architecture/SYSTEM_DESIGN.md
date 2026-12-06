@@ -105,7 +105,7 @@ Environments and the release process are in `docs/devops/CI_CD.md`.
 | Diagram | What it shows |
 |---|---|
 | [Class diagram (domain model)](diagrams/uml/class-domain.svg) | The 21 domain classes, with multiplicities and composition. `GuardianContact` is «restricted»; `RawEvent` and `AuditLog` are «append-only»; `Recommendation` is «immutable». |
-| [Object diagram](diagrams/uml/object-snapshot.svg) | A snapshot of one student (Ayesha_10, class 9-B) mid-pilot: consent, a week-2 run, one event, one trait estimate, a recommendation, a path card and a share link. |
+| [Object diagram](diagrams/uml/object-snapshot.svg) | A snapshot of one student (Kite_10, class 9-B) mid-pilot: consent, a week-2 run, one event, one trait estimate, a recommendation, a path card and a share link. |
 | [Component diagram](diagrams/uml/component.svg) | Provided and required interfaces: REST /v1, HTML /p /c, IScoring, IOutbox, SQL, O*NET. |
 | [Deployment diagram](diagrams/uml/deployment.svg) | Devices, execution environments and artefacts (§6). |
 | [Package diagram](diagrams/uml/package.svg) | Monorepo packages and their «import», «use» and «deploy» dependencies (ADR-0014) |

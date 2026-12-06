@@ -96,6 +96,7 @@ class Student:
                         "r": run,
                         "seq": seq,
                         "t": kind,
+                        "i": item,
                         "ms": seq * 10.0,
                         "item": item,
                         "a": a11y,
@@ -236,6 +237,11 @@ def test_classes_without_a_recommender_yet_say_so(api: TestClient, world: World,
     assert r.status_code == 422 and r.json()["code"] == "mode_not_supported"
 
 
+def one(world: World, sql: str, **params: Any) -> Any:
+    with world.admin.connect() as conn:
+        return conn.execute(text(sql), params).one()
+
+
 # ---------------------------------------------------------------------------------- puzzles (M2 interim)
 def shehar_puzzles(family: str, correct: list[bool], level: int = 3) -> list[tuple[str, str, dict[str, Any]]]:
     """Naya Shehar's shape: one task_result per puzzle, `correct` already the first attempt."""
@@ -256,7 +262,7 @@ def shehar_puzzles(family: str, correct: list[bool], level: int = 3) -> list[tup
     ]
 
 
-def test_puzzle_results_count_towards_the_paths(api: TestClient, world: World, pack: str) -> None:
+def test_tc_score_16_puzzle_results_count_towards_the_paths(api: TestClient, world: World, pack: str) -> None:
     picks = choices("IRCSEA")
     results = {}
     for name, ok in (("strong", True), ("weak", False)):
@@ -325,3 +331,19 @@ def test_without_puzzles_nothing_changes(api: TestClient, world: World, pack: st
     assert body["tasks_measured"] == []
     versions = world.scalar("SELECT model_versions FROM recommendation WHERE id = :id", id=body["id"])
     assert "m2" not in versions
+
+
+def test_tc_score_17_marks_from_the_profile_count_in_the_result(
+    api: TestClient, world: World, pack: str
+) -> None:
+    s = Student(api, world, pack)
+    picks = choices("IRCSEA")
+    for week in range(1, 5):
+        s.play(picks[(week - 1) * 8 : week * 8], week=week)
+    plain = s.compute().json()
+    marks = {"biology": 91, "chemistry": 88, "physics": 84}
+    assert api.patch("/v1/me/profile", headers=s.headers, json={"marks": marks}).status_code == 200
+    with_marks = s.compute().json()
+    assert with_marks["id"] != plain["id"]  # new inputs, a new result
+    row = one(world, "SELECT contributions FROM recommendation WHERE id = :i", i=with_marks["id"])
+    assert "marks" in row.contributions["pre_medical"]

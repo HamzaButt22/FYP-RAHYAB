@@ -14,7 +14,7 @@ import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { Header } from '@/components/Header';
-import { gameOf } from '@/components/PlayCard';
+import { gameOf } from '@/components/GameBanner';
 import { ReadabilityBar } from '@/components/ReadabilityBar';
 import { ReadableText } from '@/components/ReadableText';
 import { Screen } from '@/components/Screen';

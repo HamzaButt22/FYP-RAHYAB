@@ -1,8 +1,9 @@
 """The student's own profile (S-05, FR-101, FR-104): read it, and change the facts the results depend on.
 
 GET /me/profile returns the profile. PATCH /me/profile (JSON merge patch) changes, for now, the board,
-the current group and the student's situation; nickname, grade (the class check-in), district and marks
-come later. A field set to null is cleared.
+the current group, the student's situation and their marks (FR-08: optional Matric or class 9 percentages
+per subject, as the student says; the whole set is replaced, and an empty set clears it); nickname, grade
+(the class check-in) and district come later. A field set to null is cleared.
 
 The current group depends on the class (streams.json, by_class): class 8 has no group yet; class 9-10 has
 a Matric group (the class-8 decision: matric_science_bio, matric_science_cs, ...); class 11-12 has an
@@ -13,11 +14,12 @@ the next POST /results/compute uses it.
 
 from __future__ import annotations
 
+import json
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Connection, text
 from starlette.concurrency import run_in_threadpool
 
@@ -38,13 +40,17 @@ Situation = Literal[
     "dae",
     "madrassa_or_foreign",
 ]
-EDITABLE = ("board", "current_group", "situation")
+# congruence.MARKS_SUBJECTS (the scorer reads the same keys).
+Subject = Literal["overall", "math", "physics", "chemistry", "biology", "computer", "english", "urdu"]
+Percent = Annotated[float, Field(ge=0, le=100, allow_inf_nan=False)]
+EDITABLE = ("board", "current_group", "situation", "marks")
 UPDATE = text(
     """
     UPDATE student SET
       board         = CASE WHEN :set_board         THEN :value_board         ELSE board         END,
       current_group = CASE WHEN :set_current_group THEN :value_current_group ELSE current_group END,
-      situation     = CASE WHEN :set_situation     THEN :value_situation     ELSE situation     END
+      situation     = CASE WHEN :set_situation     THEN :value_situation     ELSE situation     END,
+      marks         = CASE WHEN :set_marks         THEN CAST(:value_marks AS jsonb) ELSE marks    END
     WHERE id = :s
     """
 )
@@ -58,6 +64,7 @@ class ProfileUpdate(BaseModel):
     board: Board | None = None
     current_group: str | None = None
     situation: Situation | None = None
+    marks: dict[Subject, Percent] | None = None
 
 
 def groups_for(grade: int) -> tuple[str, ...]:
@@ -94,6 +101,8 @@ def _read(conn: Connection, student_id: UUID) -> dict[str, Any]:
 
 def _update(engine: Any, student_id: UUID, patch: ProfileUpdate) -> dict[str, Any]:
     changes = {k: getattr(patch, k) for k in EDITABLE if k in patch.model_fields_set}
+    if "marks" in changes:
+        changes["marks"] = json.dumps(changes["marks"]) if changes["marks"] else None
     with engine.begin() as conn:
         grade = int(
             conn.execute(text("SELECT grade FROM student WHERE id = :s"), {"s": student_id}).scalar_one()

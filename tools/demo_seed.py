@@ -67,14 +67,14 @@ DAY_MS = 24 * 60 * 60 * 1000
 # Invented students: nickname, preference (first = liked most), how often a choice goes against it, the
 # current group (an id from streams.json by_class["8"], checked against the profile's list), and the weeks played.
 STUDENTS: list[tuple[str, str, float, str, int]] = [
-    ("Ayesha_Demo", "ISRACE", 0.08, "matric_science_bio", 4),
-    ("Bilal_Demo", "RICEAS", 0.10, "matric_science_cs", 4),
-    ("Fatima_Demo", "SAECIR", 0.10, "matric_humanities", 4),
-    ("Hamza_Demo", "ECSIRA", 0.12, "matric_science_cs", 4),
-    ("Zara_Demo", "AISECR", 0.45, "matric_humanities", 4),  # close to random: the server answers "not sure yet"
-    ("Sana_Demo", "IASRCE", 0.10, "matric_science_bio", 2),  # stopped after week 2: the worker flags "stalled"
+    ("Kite_Demo", "ISRACE", 0.08, "matric_science_bio", 4),
+    ("Comet_Demo", "RICEAS", 0.10, "matric_science_cs", 4),
+    ("Lotus_Demo", "SAECIR", 0.10, "matric_humanities", 4),
+    ("Falcon_Demo", "ECSIRA", 0.12, "matric_science_cs", 4),
+    ("Breeze_Demo", "AISECR", 0.45, "matric_humanities", 4),  # close to random: the server answers "not sure yet"
+    ("Pebble_Demo", "IASRCE", 0.10, "matric_science_bio", 2),  # stopped after week 2: the worker flags "stalled"
 ]
-NOT_STARTED = "Usman_Demo"  # joined a month ago, never played: the worker flags "not started"
+NOT_STARTED = "Rocket_Demo"  # joined a month ago, never played: the worker flags "not started"
 JOINED_DAYS_AGO = 31  # everyone joined before the practice week, which the play history puts 29 days ago
 STALLED_EXTRA_DAYS = 3  # the stalled student's weeks happened this much earlier, so the last is >14 days ago
 
@@ -88,12 +88,12 @@ FAMILIES = ("SPA", "ABS", "NUM", "LOG", "PLN", "VRB")
 PUZZLES_PER_WEEK = 2
 # How often each invented student gets a family right on the first try (abilities count towards the paths).
 ABILITY: dict[str, dict[str, float]] = {
-    "Ayesha_Demo": {"NUM": 0.8, "LOG": 0.75, "PLN": 0.75, "VRB": 0.75, "SPA": 0.5, "ABS": 0.55},
-    "Bilal_Demo": {"NUM": 0.8, "LOG": 0.8, "PLN": 0.6, "VRB": 0.45, "SPA": 0.85, "ABS": 0.8},
-    "Fatima_Demo": {"NUM": 0.5, "LOG": 0.5, "PLN": 0.6, "VRB": 0.85, "SPA": 0.4, "ABS": 0.45},
-    "Hamza_Demo": {"NUM": 0.85, "LOG": 0.55, "PLN": 0.75, "VRB": 0.6, "SPA": 0.45, "ABS": 0.5},
-    "Zara_Demo": dict.fromkeys(FAMILIES, 0.5),
-    "Sana_Demo": dict.fromkeys(FAMILIES, 0.6),
+    "Kite_Demo": {"NUM": 0.8, "LOG": 0.75, "PLN": 0.75, "VRB": 0.75, "SPA": 0.5, "ABS": 0.55},
+    "Comet_Demo": {"NUM": 0.8, "LOG": 0.8, "PLN": 0.6, "VRB": 0.45, "SPA": 0.85, "ABS": 0.8},
+    "Lotus_Demo": {"NUM": 0.5, "LOG": 0.5, "PLN": 0.6, "VRB": 0.85, "SPA": 0.4, "ABS": 0.45},
+    "Falcon_Demo": {"NUM": 0.85, "LOG": 0.55, "PLN": 0.75, "VRB": 0.6, "SPA": 0.45, "ABS": 0.5},
+    "Breeze_Demo": dict.fromkeys(FAMILIES, 0.5),
+    "Pebble_Demo": dict.fromkeys(FAMILIES, 0.6),
 }
 
 

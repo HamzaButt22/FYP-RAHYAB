@@ -30,6 +30,16 @@ test('reasons become translation keys with their lists', () => {
   assert.equal(reasonPhrase({ code: 'from_a_newer_server' } as never), null);
 });
 
+test('TC-SCORE-16 puzzles that went well are named; TC-SCORE-17 marks get their own reason', () => {
+  assert.deepEqual(reasonPhrase({ code: 'ability_support', families: ['spatial', 'numerical'] }), {
+    key: 'results.reason.ability_support',
+    lists: { families: ['results.family.spatial', 'results.family.numerical'] },
+  });
+  assert.equal(reasonPhrase({ code: 'ability_support' }), null); // never a vague claim without the puzzles
+  assert.equal(reasonPhrase({ code: 'ability_support', families: ['juggling'] as never }), null);
+  assert.deepEqual(reasonPhrase({ code: 'marks_support' }), { key: 'results.reason.marks_support', lists: {} });
+});
+
 test('TC-SHARE-13 a door in a reason is a path id, named from streams.json like the parent page', () => {
   assert.deepEqual(reasonPhrase({ code: 'keeps_doors_open', doors: ['medicine', 'engineering'] }), {
     key: 'results.reason.keeps_doors_open',
@@ -59,7 +69,10 @@ test('every key the result screen can show exists in en.json', () => {
     'results.aboutPath', 'results.whyCount', 'results.whyChoices', 'results.whyTop', 'results.whyPath',
     ...['strong', 'good', 'worth_a_look'].map((b) => `results.band.${b}`),
     ...['high', 'medium', 'low'].map((c) => `results.confidence.${c}`),
-    ...['interest_match', 'ability_support', 'keeps_doors_open', 'path_strength'].map((r) => `results.reason.${r}`),
+    ...['interest_match', 'ability_support', 'marks_support', 'keeps_doors_open', 'path_strength'].map(
+      (r) => `results.reason.${r}`,
+    ),
+    ...['spatial', 'abstract', 'numerical', 'logic', 'planning', 'verbal'].map((f) => `results.family.${f}`),
     ...'RIASEC'.split('').map((t) => `results.type.${t}`),
     ...['open', 'extra_step', 'closed'].map((s) => `results.doorState.${s}`),
     'results.doorNote.needs_biology_at_matric', 'results.route.additional_subject', 'results.route.switch_group_window',

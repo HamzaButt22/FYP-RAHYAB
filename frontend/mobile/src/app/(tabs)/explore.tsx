@@ -96,7 +96,9 @@ export default function ExploreScreen() {
           >
             <AppText variant="title">{p.name}</AppText>
             <AppText color="muted">
-              {tx('library.suits', { list: joinList(topTypes(p, 2).map((t) => tx(`results.type.${t}`)), and) })}
+              {p.riasec
+                ? tx('library.suits', { list: joinList(topTypes(p, 2).map((t) => tx(`results.type.${t}`)), and) })
+                : tx('library.suitsMirror')}
             </AppText>
             {p.tests?.length ? (
               <AppText variant="caption" color="secondaryText">
