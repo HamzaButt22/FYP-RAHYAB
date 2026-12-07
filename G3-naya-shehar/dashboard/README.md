@@ -16,13 +16,13 @@ ADMIN_USER=admin ADMIN_PASSWORD='choose-a-strong-password' npm start
 # → http://localhost:8080
 ```
 
-If `ADMIN_PASSWORD` is not set on the first start, a random password is printed in the console.
+Set `ADMIN_PASSWORD` to at least eight characters before the first start. The server will not print it.
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `PORT` | `8080` | HTTP port |
 | `DATA_DIR` | `./data` | Folder for `naya-shehar.db` (keep it on a persistent disk) |
-| `ADMIN_USER` / `ADMIN_PASSWORD` | `admin` / random | First admin account, created once |
+| `ADMIN_USER` / `ADMIN_PASSWORD` | `admin` / required | First admin account, created once |
 | `COOKIE_SECURE` | off | Set to `1` when served over HTTPS |
 
 ## Deploy (example: Render)

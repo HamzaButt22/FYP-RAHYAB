@@ -19,9 +19,10 @@ function createApp(opts) {
   // First start: create the admin account.
   if (!db.prepare('SELECT COUNT(*) AS n FROM users').get().n) {
     const user = opts.adminUser || 'admin';
-    const pw = opts.adminPassword || crypto.randomBytes(9).toString('base64url');
+    const pw = opts.adminPassword;
+    if (!pw || pw.length < 8) throw new Error('Set ADMIN_PASSWORD to at least 8 characters before first start.');
     db.prepare('INSERT INTO users (username, display_name, role, pass_hash) VALUES (?, ?, ?, ?)').run(user, 'Administrator', 'admin', auth.hashPassword(pw));
-    log(`[naya-shehar] Created admin account "${user}"${opts.adminPassword ? '' : ` with password: ${pw}  (change it under Teachers)`}`);
+    log('[naya-shehar] Created admin account.');
   }
 
   const app = express();
@@ -72,7 +73,7 @@ function createApp(opts) {
     db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
     cookie(res, auth.createSession(db, u.id), auth.SESSION_HOURS * 3600);
     const next = String(req.body.next || '');
-    res.redirect(next.startsWith('/') && !next.startsWith('//') ? next : '/classes');
+    res.redirect(/^\/(?:classes(?:\/\d+)?|students\/[A-Za-z0-9-]{8,64}|admin\/users)$/.test(next) ? next : '/classes');
   });
   app.post('/logout', requireUser, csrf, (req, res) => { auth.destroySession(db, req.sid); cookie(res, '', 0); res.redirect('/login'); });
 

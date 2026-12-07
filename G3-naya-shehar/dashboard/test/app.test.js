@@ -37,6 +37,32 @@ function browser() {
 
 const json = (url, body) => fetch(base + url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
+test('login accepts only known local destinations', async () => {
+  for (const next of ['//evil.example', '/\\evil.example', '/classes/%2f%2fevil.example', '/admin/users', '/classes/42', '/students/dev-aaaa-1111']) {
+    const b = browser();
+    const form = b.form({ username: 'admin', password: 'admin-pass-123', next });
+    form.headers['x-forwarded-for'] = '192.0.2.5';
+    const r = await b.req('/login', form);
+    assert.equal(r.headers.get('location'), ['/admin/users', '/classes/42', '/students/dev-aaaa-1111'].includes(next) ? next : '/classes');
+  }
+});
+
+test('malformed cookie does not crash the login page', async () => {
+  const r = await fetch(base + '/login', { headers: { cookie: 'ns_sid=%FF' } });
+  assert.equal(r.status, 200);
+});
+
+test('unexpected cookie names and malformed unrelated values are ignored', async () => {
+  const r = await fetch(base + '/login', { headers: { cookie: '__proto__=value; unrelated=%FF; ns_sid=unknown' } });
+  assert.equal(r.status, 200);
+});
+
+test('first admin requires a password instead of printing one', () => {
+  const messages = [];
+  assert.throws(() => createApp({ dbPath: path.join(dir, 'no-password.db'), log: (message) => messages.push(message) }), /ADMIN_PASSWORD/);
+  assert.equal(messages.length, 0);
+});
+
 function payload(over = {}) {
   return {
     protocol: 1, appVersion: '1.0.0', deviceId: 'dev-aaaa-1111', classCode: '000000', roll: 7, nickname: 'Noor', avatar: null,
