@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import {
   Brain,
   CheckCircle2,
@@ -10,6 +10,7 @@ import {
   Scale,
   ShieldCheck,
   Sparkles,
+  Smartphone,
   Stethoscope,
   SunMedium,
   TrainFront,
@@ -23,17 +24,26 @@ import {
   HeadingText,
   LabScreen,
   MeterBar,
+  Tap,
 } from '@/components/LabUI';
+import { BOOLEAN_VAULT_LEVELS, DISPATCH_ROUNDS, SPATIAL_PUZZLES } from '@/engine/cognitive';
+import { ALGEBRA_LEVELS, CHEM_REACTIONS } from '@/engine/concepts';
+import { FAMILY_TALK_SCENARIOS, MINDSET_CHALLENGES } from '@/engine/lifeSkills';
+import { BUG_HUNTER_LEVELS, SOLAR_LEVELS, TRIAGE_CASES } from '@/engine/tryADay';
 import {
   BLUEPRINT_PRESETS,
   COOP_GOAL,
   TOWN_UPGRADE_LABELS,
   type LabId,
+  type RadarKey,
   type TownUpgradeId,
+  badgeTier,
+  radarBand,
   recommendedLabIds,
 } from '@/engine/progression';
 import { t } from '@/i18n';
 import { useDemo } from '@/state/DemoStore';
+import { GAME_THEMES } from '@/theme/games';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space, touchMin } from '@/theme/tokens';
 
@@ -59,6 +69,27 @@ const LAB_CATALOG: LabEntry[] = [
   { id: 'mindsetLab', route: '/labs/mindset-lab', titleKey: 'mindsetLab.title', badgeKey: 'mindsetLab.badge', pillar: 'lifeSkills', icon: 'mindset' },
 ];
 
+const LEVEL_COUNTS: Record<LabId, number> = {
+  solar: SOLAR_LEVELS.length,
+  bugHunter: BUG_HUNTER_LEVELS.length,
+  triage: TRIAGE_CASES.length,
+  logicGrid: BOOLEAN_VAULT_LEVELS.length,
+  spatialNet: SPATIAL_PUZZLES.length,
+  dispatchMemory: DISPATCH_ROUNDS.length,
+  algebraScale: ALGEBRA_LEVELS.length,
+  chemBalance: CHEM_REACTIONS.length,
+  familyTalk: FAMILY_TALK_SCENARIOS.length,
+  mindsetLab: MINDSET_CHALLENGES.length,
+};
+
+const RADAR_ROWS: { key: RadarKey; label: string; tone: 'primary' | 'secondary' | 'success' | 'accent' }[] = [
+  { key: 'logic', label: 'hub.radar.logic', tone: 'primary' },
+  { key: 'spatial', label: 'hub.radar.spatial', tone: 'secondary' },
+  { key: 'memory', label: 'hub.radar.memory', tone: 'secondary' },
+  { key: 'concepts', label: 'hub.radar.concepts', tone: 'success' },
+  { key: 'readiness', label: 'hub.radar.readiness', tone: 'accent' },
+];
+
 function LabIcon({ icon, color }: { icon: LabEntry['icon']; color: string }) {
   switch (icon) {
     case 'solar': return <Zap size={20} color={color} />;
@@ -76,7 +107,7 @@ function LabIcon({ icon, color }: { icon: LabEntry['icon']; color: string }) {
 
 export default function SkillHubScreen() {
   const { colors, scheme, setScheme } = useTheme();
-  const { preset, growth, selectPreset, resetDemo } = useDemo();
+  const { ready, preset, growth, hapticsOn, setHaptics, selectPreset, resetDemo } = useDemo();
   const recommended = recommendedLabIds(preset);
 
   const cycleTheme = () => {
@@ -97,17 +128,32 @@ export default function SkillHubScreen() {
       badge={t('app.subtitle')}
       showBack={false}
       headerRight={
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('app.themeToggle')}
-          onPress={cycleTheme}
-          style={[styles.themeChip, { backgroundColor: colors.surface, borderColor: colors.border }]}
-        >
-          <SunMedium size={16} color={colors.text} />
-          <Text style={[styles.chipText, { color: colors.text }]}>{scheme.toUpperCase()}</Text>
-        </Pressable>
+        <View style={styles.chipRow}>
+          <Tap
+            accessibilityRole="switch"
+            accessibilityLabel={t('app.haptics')}
+            accessibilityState={{ checked: hapticsOn }}
+            onPress={() => setHaptics(!hapticsOn)}
+            style={[styles.themeChip, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          >
+            <Smartphone size={16} color={colors.text} />
+            <Text style={[styles.chipText, { color: colors.text }]}>
+              {hapticsOn ? t('app.hapticsOn') : t('app.hapticsOff')}
+            </Text>
+          </Tap>
+          <Tap
+            accessibilityRole="button"
+            accessibilityLabel={t('app.themeToggle')}
+            onPress={cycleTheme}
+            style={[styles.themeChip, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          >
+            <SunMedium size={16} color={colors.text} />
+            <Text style={[styles.chipText, { color: colors.text }]}>{scheme.toUpperCase()}</Text>
+          </Tap>
+        </View>
       }
     >
+      {!ready ? <BodyText muted>{t('app.loading')}</BodyText> : null}
       <Card tone="accent">
         <BodyText>{t('app.supervisorNote')}</BodyText>
       </Card>
@@ -119,7 +165,7 @@ export default function SkillHubScreen() {
           {BLUEPRINT_PRESETS.map((p) => {
             const active = p.id === preset.id;
             return (
-              <Pressable
+              <Tap
                 key={p.id}
                 accessibilityRole="tab"
                 accessibilityLabel={p.studentName}
@@ -136,7 +182,7 @@ export default function SkillHubScreen() {
                 <Text style={[styles.chipText, { color: active ? colors.onSecondary : colors.text }]}>
                   {p.studentName}
                 </Text>
-              </Pressable>
+              </Tap>
             );
           })}
         </View>
@@ -157,11 +203,15 @@ export default function SkillHubScreen() {
           <ActionButton label={t('app.reset')} kind="outline" onPress={resetDemo} />
         </View>
         <BodyText muted>{t('hub.radarSub')}</BodyText>
-        <MeterBar label="Logic & Reasoning (Gf)" value={growth.radar.logic} tone="primary" />
-        <MeterBar label="Spatial Blueprint (Gv)" value={growth.radar.spatial} tone="secondary" />
-        <MeterBar label="Working Memory (Gwm)" value={growth.radar.memory} tone="secondary" />
-        <MeterBar label="Concept Mastery" value={growth.radar.concepts} tone="success" />
-        <MeterBar label="Family & Career Readiness" value={growth.radar.readiness} tone="accent" />
+        {RADAR_ROWS.map((row) => (
+          <MeterBar
+            key={row.key}
+            label={t(row.label)}
+            value={growth.radar[row.key]}
+            tone={row.tone}
+            valueText={t(`bands.${radarBand(growth.radar[row.key])}`)}
+          />
+        ))}
 
         <View style={styles.townBox}>
           <Text style={[styles.boldText, { color: colors.text }]}>{t('hub.townProgress')}:</Text>
@@ -193,7 +243,7 @@ export default function SkillHubScreen() {
           <Text style={[styles.boldText, { color: colors.secondaryText }]}>{t('hub.coopHeading')}</Text>
           <BodyText muted>{t('hub.coopBody')}</BodyText>
           <MeterBar
-            label="Town Labs Solved Together"
+            label={t('hub.coopMeter')}
             value={growth.coopCount}
             max={COOP_GOAL}
             tone="success"
@@ -218,8 +268,11 @@ export default function SkillHubScreen() {
             {items.map((item) => {
               const isRec = recommended.includes(item.id);
               const isDone = growth.completedLabs.includes(item.id);
+              const doneCount = growth.completedLevels[item.id]?.length ?? 0;
+              const tier = badgeTier(doneCount, LEVEL_COUNTS[item.id]);
+              const game = GAME_THEMES[item.id].colors;
               return (
-                <Pressable
+                <Tap
                   key={item.id}
                   accessibilityRole="button"
                   accessibilityLabel={t(item.titleKey)}
@@ -233,8 +286,8 @@ export default function SkillHubScreen() {
                     },
                   ]}
                 >
-                  <View style={[styles.iconCircle, { backgroundColor: colors.sunken }]}>
-                    <LabIcon icon={item.icon} color={colors.primary} />
+                  <View style={[styles.iconCircle, { backgroundColor: game.bg, borderColor: game.primary }]}>
+                    <LabIcon icon={item.icon} color={game.primary} />
                   </View>
                   <View style={{ flex: 1, gap: 2 }}>
                     <View style={styles.labTopRow}>
@@ -242,16 +295,20 @@ export default function SkillHubScreen() {
                       {isDone ? <CheckCircle2 size={18} color={colors.success} /> : null}
                     </View>
                     <Text style={[styles.smallText, { color: colors.muted }]}>{t(item.badgeKey)}</Text>
+                    <Text style={[styles.smallText, { color: colors.text }]}>
+                      {t('levels.progress', { done: doneCount, total: LEVEL_COUNTS[item.id] })}
+                      {tier !== 'none' ? ` • ${t(`levels.badges.${tier}`)}` : ''}
+                    </Text>
                     {isRec ? (
                       <View style={styles.recRow}>
                         <Sparkles size={13} color={colors.primaryText} />
                         <Text style={[styles.smallText, { color: colors.primaryText }]}>
-                          Matched to {preset.studentName}
+                          {t('hub.matched', { name: preset.studentName })}
                         </Text>
                       </View>
                     ) : null}
                   </View>
-                </Pressable>
+                </Tap>
               );
             })}
           </View>
@@ -299,7 +356,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     minHeight: 72,
   },
-  iconCircle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  iconCircle: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  chipRow: { flexDirection: 'row', gap: space[2] },
   labTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[2] },
   labTitle: { fontSize: 16, fontWeight: '700' },
   recRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },

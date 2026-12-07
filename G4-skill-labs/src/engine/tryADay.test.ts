@@ -8,40 +8,49 @@ import {
   evaluateBugRouter,
   evaluateSolarGrid,
   evaluateTriageCase,
+  moveRule,
 } from './tryADay.ts';
 
-test('solar grid rejects overload and missing critical rooms, accepts balanced solution', () => {
-  const level = SOLAR_LEVELS[0];
-  // Overload: all ON
-  const allOn = Object.fromEntries(level.branches.map((b) => [b.id, true]));
-  assert.equal(evaluateSolarGrid(level, allOn).status, 'overload');
-
-  // Missing critical room: all OFF
-  const allOff = Object.fromEntries(level.branches.map((b) => [b.id, false]));
-  assert.equal(evaluateSolarGrid(level, allOff).status, 'underpowered');
-
-  // Valid configuration exists
-  const solved = evaluateSolarGrid(level, level.sampleSolution);
-  assert.equal(solved.status, 'stable');
-  assert.ok(solved.totalAmps <= level.maxAmps);
-  assert.ok(solved.totalAmps >= level.minTargetAmps);
+test('every solar level: all on trips, all off is underpowered, the sample answer is stable', () => {
+  assert.ok(SOLAR_LEVELS.length >= 5);
+  for (const level of SOLAR_LEVELS) {
+    const allOn = Object.fromEntries(level.branches.map((b) => [b.id, true]));
+    assert.equal(evaluateSolarGrid(level, allOn).status, 'overload', level.id);
+    assert.equal(evaluateSolarGrid(level, {}).status, 'underpowered', level.id);
+    const solved = evaluateSolarGrid(level, level.sampleSolution);
+    assert.equal(solved.status, 'stable', level.id);
+    assert.equal(solved.watts, solved.totalAmps * level.voltage);
+  }
 });
 
-test('bug hunter router evaluates ordered rules against all test cases', () => {
-  const level = BUG_HUNTER_LEVELS[0];
-  const bad = evaluateBugRouter(level, level.buggyRules);
-  assert.equal(bad.allPassed, false);
-
-  const good = evaluateBugRouter(level, level.solutionRules);
-  assert.equal(good.allPassed, true);
-  assert.equal(good.results.length, level.testCases.length);
+test('every bug hunter level starts buggy and its answer passes, using only the rules it started with', () => {
+  assert.ok(BUG_HUNTER_LEVELS.length >= 5);
+  for (const level of BUG_HUNTER_LEVELS) {
+    assert.equal(evaluateBugRouter(level, level.buggyRules).allPassed, false, `${level.id} starts fixed`);
+    assert.equal(evaluateBugRouter(level, level.solutionRules).allPassed, true, `${level.id} answer fails`);
+    assert.deepEqual(
+      level.solutionRules.map((r) => r.id).sort(),
+      level.buggyRules.map((r) => r.id).sort(),
+      `${level.id} answer must reuse the same rule slots`,
+    );
+  }
 });
 
-test('triage cases accept exact diagnostic + care pair and reject unsafe moves', () => {
-  const c = TRIAGE_CASES[0];
-  const wrong = evaluateTriageCase(c, 'wrong_check', c.correctCareId);
-  assert.equal(wrong.passed, false);
+test('rule order matters: the first matching rule wins', () => {
+  const level = BUG_HUNTER_LEVELS[1]; // late slip line
+  const fixed = moveRule(level.buggyRules, 1, -1);
+  assert.equal(fixed[0].condition, 'isLate');
+  assert.equal(evaluateBugRouter(level, fixed).allPassed, true);
+  assert.equal(moveRule(fixed, 0, -1), fixed, 'cannot move the top rule up');
+});
 
-  const right = evaluateTriageCase(c, c.correctCheckId, c.correctCareId);
-  assert.equal(right.passed, true);
+test('triage cases accept only the exact check + care pair, and every option id exists', () => {
+  assert.ok(TRIAGE_CASES.length >= 5);
+  for (const c of TRIAGE_CASES) {
+    assert.ok(c.checks.some((x) => x.id === c.correctCheckId), c.id);
+    assert.ok(c.careOptions.some((x) => x.id === c.correctCareId), c.id);
+    assert.equal(evaluateTriageCase(c, c.correctCheckId, c.correctCareId).passed, true);
+    const wrongCare = c.careOptions.find((x) => x.id !== c.correctCareId)!;
+    assert.equal(evaluateTriageCase(c, c.correctCheckId, wrongCare.id).passed, false);
+  }
 });
