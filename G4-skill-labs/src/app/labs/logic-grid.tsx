@@ -1,23 +1,80 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, G, Rect, Text as SvgText } from 'react-native-svg';
 
-import { ActionButton, BodyText, Card, FeedbackBanner, HeadingText, LabScreen } from '@/components/LabUI';
+import {
+  ActionButton,
+  Board,
+  BodyText,
+  Card,
+  FeedbackBanner,
+  HeadingText,
+  LabScreen,
+  LevelPicker,
+  Tap,
+  WinBanner,
+  useLabLevels,
+} from '@/components/LabUI';
 import { BOOLEAN_VAULT_LEVELS, type SwitchMap, evaluateBooleanVault } from '@/engine/cognitive';
 import { t } from '@/i18n';
-import { useDemo } from '@/state/DemoStore';
-import { useTheme } from '@/theme/ThemeProvider';
+import { logicGridTheme } from '@/theme/games/logicGrid';
 import { radius, space } from '@/theme/tokens';
 
-export default function LogicGridScreen() {
-  const { colors } = useTheme();
-  const { completeLab } = useDemo();
-  const [idx, setIdx] = useState(0);
-  const level = BOOLEAN_VAULT_LEVELS[idx];
-  const [switches, setSwitches] = useState<SwitchMap>({ A: false, B: false, C: false });
-  const [submitted, setSubmitted] = useState(false);
+const B = logicGridTheme.board;
+const OFF: SwitchMap = { A: false, B: false, C: false };
 
+/** Vault door: three lamps show the switches; one bolt per rule turns green or red after a check. */
+function VaultDoor({ switches, bolts, open }: { switches: SwitchMap; bolts: (boolean | null)[]; open: boolean }) {
+  const W = 340;
+  const cx = W / 2;
+  return (
+    <Svg width="100%" height={200} viewBox={`0 0 ${W} 200`}>
+      <Rect x={0} y={0} width={W} height={200} fill={B.dial} />
+      <Circle cx={cx} cy={100} r={88} fill={B.door} stroke={B.doorEdge} strokeWidth={6} />
+      <Circle cx={cx} cy={100} r={58} fill={B.dial} stroke={B.doorEdge} strokeWidth={2} />
+      {(['A', 'B', 'C'] as const).map((k, i) => (
+        <G key={k}>
+          <Circle cx={cx - 34 + i * 34} cy={92} r={13} fill={switches[k] ? B.dialMark : B.bolt} />
+          <SvgText x={cx - 34 + i * 34} y={97} fontSize={13} fontWeight="bold" fill={B.dial} textAnchor="middle">
+            {k}
+          </SvgText>
+        </G>
+      ))}
+      <SvgText x={cx} y={130} fontSize={14} fontWeight="bold" fill={open ? B.boltOpen : B.dialMark} textAnchor="middle">
+        {open ? t('logicGrid.open') : t('logicGrid.locked')}
+      </SvgText>
+      {bolts.map((ok, i) => {
+        const a = (Math.PI * 2 * i) / bolts.length - Math.PI / 2;
+        return (
+          <Rect
+            key={i}
+            x={cx + Math.cos(a) * 74 - 9}
+            y={100 + Math.sin(a) * 74 - 9}
+            width={18}
+            height={18}
+            rx={4}
+            fill={ok === null ? B.bolt : ok ? B.boltOpen : B.boltShut}
+          />
+        );
+      })}
+    </Svg>
+  );
+}
+
+export default function LogicGridScreen() {
+  const { colors } = logicGridTheme; // the screen sits outside its own GameThemeScope
+  const levels = useLabLevels('logicGrid', BOOLEAN_VAULT_LEVELS.length);
+  const level = BOOLEAN_VAULT_LEVELS[levels.index];
+  const [switches, setSwitches] = useState<SwitchMap>(OFF);
+  const [submitted, setSubmitted] = useState(false);
   const evalResult = evaluateBooleanVault(level, switches);
+  const won = submitted && evalResult.allSatisfied;
+
+  const pick = (i: number) => {
+    levels.setIndex(i);
+    setSwitches(OFF);
+    setSubmitted(false);
+  };
 
   const toggle = (key: keyof SwitchMap) => {
     setSwitches((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -26,19 +83,25 @@ export default function LogicGridScreen() {
 
   const onCheck = () => {
     setSubmitted(true);
-    if (evalResult.allSatisfied) {
-      completeLab('logicGrid', { logic: 14 }, 'logic_tower');
-    }
-  };
-
-  const nextLevel = () => {
-    setIdx((idx + 1) % BOOLEAN_VAULT_LEVELS.length);
-    setSwitches({ A: false, B: false, C: false });
-    setSubmitted(false);
+    if (evalResult.allSatisfied) levels.win({ logic: 3 }, 'logic_tower');
   };
 
   return (
-    <LabScreen title={t('logicGrid.title')} badge={t('logicGrid.badge')}>
+    <LabScreen labId="logicGrid" title={t('logicGrid.title')} badge={t('logicGrid.badge')}>
+      <LevelPicker levels={levels} onPick={pick} titles={BOOLEAN_VAULT_LEVELS.map((l) => l.title)} />
+
+      <Board
+        label={t('logicGrid.boardA11y', {
+          on: (['A', 'B', 'C'] as const).filter((k) => switches[k]).join(', ') || t('logicGrid.none'),
+        })}
+      >
+        <VaultDoor
+          switches={switches}
+          bolts={evalResult.ruleResults.map((r) => (submitted ? r.ok : null))}
+          open={won}
+        />
+      </Board>
+
       <Card>
         <HeadingText>{level.title}</HeadingText>
         <BodyText muted>{t('logicGrid.intro')}</BodyText>
@@ -47,25 +110,22 @@ export default function LogicGridScreen() {
           {(['A', 'B', 'C'] as const).map((k) => {
             const on = switches[k];
             return (
-              <Pressable
+              <Tap
                 key={k}
                 accessibilityRole="switch"
-                accessibilityLabel={`Switch ${k}`}
+                accessibilityLabel={t('logicGrid.switchA11y', { k })}
                 accessibilityState={{ checked: on }}
                 onPress={() => toggle(k)}
                 style={[
                   styles.switchBtn,
-                  {
-                    backgroundColor: on ? colors.secondary : colors.sunken,
-                    borderColor: on ? colors.secondary : colors.border,
-                  },
+                  { backgroundColor: on ? colors.primary : colors.sunken, borderColor: on ? colors.primary : colors.border },
                 ]}
               >
-                <Text style={[styles.switchLetter, { color: on ? colors.onSecondary : colors.text }]}>{k}</Text>
-                <Text style={[styles.switchState, { color: on ? colors.onSecondary : colors.muted }]}>
-                  {on ? 'ON' : 'OFF'}
+                <Text style={[styles.switchLetter, { color: on ? colors.onPrimary : colors.text }]}>{k}</Text>
+                <Text style={[styles.switchState, { color: on ? colors.onPrimary : colors.muted }]}>
+                  {on ? t('app.on') : t('app.off')}
                 </Text>
-              </Pressable>
+              </Tap>
             );
           })}
         </View>
@@ -86,7 +146,7 @@ export default function LogicGridScreen() {
               <Text style={[styles.ruleText, { color: colors.text }]}>{r.label}</Text>
               {submitted ? (
                 <Text style={[styles.ruleStatus, { color: r.ok ? colors.success : colors.danger }]}>
-                  {r.ok ? 'PASS' : 'FAIL'}
+                  {r.ok ? t('logicGrid.pass') : t('logicGrid.fail_short')}
                 </Text>
               ) : null}
             </View>
@@ -96,16 +156,10 @@ export default function LogicGridScreen() {
         <ActionButton label={t('app.check')} onPress={onCheck} />
       </Card>
 
-      {submitted ? (
-        <FeedbackBanner
-          kind={evalResult.allSatisfied ? 'success' : 'danger'}
-          message={evalResult.allSatisfied ? t('logicGrid.win') : t('logicGrid.fail')}
-          onContinue={evalResult.allSatisfied ? () => router.back() : undefined}
-        />
-      ) : null}
-
-      {submitted && evalResult.allSatisfied ? (
-        <ActionButton label={t('app.nextStep')} kind="outline" onPress={nextLevel} />
+      {won ? (
+        <WinBanner message={t('logicGrid.win')} levels={levels} onNext={() => pick(levels.index + 1)} />
+      ) : submitted ? (
+        <FeedbackBanner kind="danger" message={t('logicGrid.fail')} />
       ) : null}
     </LabScreen>
   );
