@@ -16,6 +16,14 @@ For the full Android installation and Windows build troubleshooting, also read [
 
 G4 is **standalone**: opening it does not demonstrate integration with the student app or real student results. Its sample profiles and class quest are demo content. Feature descriptions in README files can be older than the running code; check the current branch and actually exercise a feature before claiming it is complete.
 
+### Supervisor presentation order
+
+1. Explain the aim: students play a four-week career exploration journey, then receive suggested paths with reasons. The teacher dashboard and family report are separate views.
+2. Show the student app's welcome, join and consent screens, then a synthetic student's home and representative gameplay. Explain that the game lab's four-week shortcut is simulated.
+3. Show results and the teacher dashboard only if the local API, synthetic account and developer-operated sign-in are ready. If they are not, state the blocker rather than using an existing student profile.
+4. Switch to G4 in Expo Go. Explain that it is a separate prototype; show profile matching, one or two contrasting labs, a level and feedback. Use the longer checklist in section 5 to explore the rest.
+5. State what was tested, what was not demonstrated, and any known outstanding security alerts. A running prototype or passing tests do not establish that the product is ready for real students.
+
 ## 2. Get the laptop ready
 
 Install Git, Node.js 24, pnpm 12, Python 3.13 and `uv`, Docker Desktop, JDK 17, and Android Studio with the Android SDK, platform tools and an emulator with Google Play. The main app needs its own development build; Expo Go alone cannot run its native modules. See [NEW_DEVICE_SETUP.md](NEW_DEVICE_SETUP.md) for installation details, environment variables, CMake and Windows long-path settings. Allow time and disk space for SDKs, the first Android build and Docker images.
@@ -54,9 +62,19 @@ git diff
 
 Check untracked file names in `git status` and inspect their contents before staging. `git diff` does not show untracked files. Review `git status --ignored` only if useful; do not add ignored files with force. For the current handoff, G4 changes include `src/theme/games/` and deletion of the old `gamePalettes.ts`, so stage additions **and** deletions. The exact files may change as work continues.
 
-### Push the present work for review
+### Push new work for review
 
-The following assumes the current branch is the intended branch and contains no unwanted staged changes. Check the branch name with `git status` first. Stage the G4 changes and this guide explicitly:
+The example below is for a new G4/documentation change, not a command to repeat after it was already merged. Start from an up-to-date `main`, create a new feature branch, and review exactly what changed. Never switch branches with uncommitted work that would be overwritten:
+
+```powershell
+git status --short --branch
+git fetch origin
+git switch main
+git pull --ff-only origin main
+git switch -c feature/describe-your-change
+```
+
+Stage only the intended files; the following example is limited to G4 and this guide:
 
 ```powershell
 git add -A -- G4-skill-labs docs/project/DEMO_AND_GITHUB_GUIDE.md
@@ -75,7 +93,7 @@ git log --oneline origin/main..HEAD
 git diff --stat origin/main...HEAD
 ```
 
-If that comparison shows unrelated commits or files, review them before pushing or opening a pull request. In the inspected checkout, the branch also contained earlier main-app and backend work, so a pull request from it would be broader than the G4 changes. Ask the developer to choose whether that wider work belongs in the PR or to prepare a separate branch. The former upstream branch was absent from the remote during the 7 December 2026 inspection; re-check its current state rather than relying on this snapshot.
+If that comparison shows unrelated commits or files, review them before pushing or opening a pull request. Ask the developer to choose whether that wider work belongs in the PR or to prepare a separate branch. PR #124 merged the earlier app work and PR #126 merged the G4 upgrade; do not repeat the old conflicted PR #125.
 
 If the branch name is suitable and the developer approves the complete branch contents, publish it explicitly (replace `BRANCH_NAME`):
 
@@ -97,6 +115,17 @@ git status --short --branch
 ```
 
 If fast-forward fails or switching would overwrite changes, stop and inspect the history with the developer. For an existing feature branch, switch to it and use `git pull --ff-only` only if it has the correct upstream and the working tree is clean. Updating `main` does not update other branches automatically.
+
+### Remove stale remote branches
+
+Only delete a branch after confirming its work is merged or already present on `main`, and that nobody still needs it. Deleting a remote branch uses `git push` and is done by the developer. The two stale CodeQL Dependabot branches were checked on 7 December 2026: the same pinned updates were present on `main`. Verify again before running:
+
+```powershell
+git push origin --delete dependabot/github_actions/github/codeql-action/analyze-4.39.5
+git push origin --delete dependabot/github_actions/github/codeql-action/init-4.39.5
+```
+
+If a branch was already deleted Git will report that; do not force anything. Closing an obsolete pull request and deleting a branch do not resolve security alerts.
 
 ## 4. Start a local demo
 

@@ -21,10 +21,12 @@ const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const token = (n = 32) => crypto.randomBytes(n).toString('base64url');
 
 function parseCookies(header) {
-  const out = {};
+  const out = Object.create(null);
   for (const part of String(header || '').split(';')) {
     const i = part.indexOf('=');
-    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+    if (i > 0) {
+      try { out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim()); } catch { /* Ignore malformed cookies. */ }
+    }
   }
   return out;
 }
