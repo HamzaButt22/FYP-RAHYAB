@@ -20,15 +20,14 @@ function verifyPassword(pw, stored) {
 const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const token = (n = 32) => crypto.randomBytes(n).toString('base64url');
 
-function parseCookies(header) {
-  const out = Object.create(null);
+function sessionCookie(header) {
   for (const part of String(header || '').split(';')) {
     const i = part.indexOf('=');
-    if (i > 0) {
-      try { out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim()); } catch { /* Ignore malformed cookies. */ }
+    if (i > 0 && part.slice(0, i).trim() === 'ns_sid') {
+      try { return decodeURIComponent(part.slice(i + 1).trim()); } catch { return undefined; }
     }
   }
-  return out;
+  return undefined;
 }
 
 function createSession(db, userId) {
@@ -41,7 +40,7 @@ function createSession(db, userId) {
 /** Express middleware: attaches req.user and req.csrf when a valid session cookie is present. */
 function sessionMiddleware(db) {
   return (req, _res, next) => {
-    const sid = parseCookies(req.headers.cookie).ns_sid;
+    const sid = sessionCookie(req.headers.cookie);
     if (sid) {
       const row = db.prepare(`SELECT s.csrf, s.expires_at, u.id, u.username, u.display_name, u.role
                               FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?`).get(sha256(sid));

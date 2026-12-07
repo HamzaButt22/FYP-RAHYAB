@@ -52,6 +52,11 @@ test('malformed cookie does not crash the login page', async () => {
   assert.equal(r.status, 200);
 });
 
+test('unexpected cookie names and malformed unrelated values are ignored', async () => {
+  const r = await fetch(base + '/login', { headers: { cookie: '__proto__=value; unrelated=%FF; ns_sid=unknown' } });
+  assert.equal(r.status, 200);
+});
+
 test('first admin requires a password instead of printing one', () => {
   const messages = [];
   assert.throws(() => createApp({ dbPath: path.join(dir, 'no-password.db'), log: (message) => messages.push(message) }), /ADMIN_PASSWORD/);
