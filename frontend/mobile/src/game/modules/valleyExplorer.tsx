@@ -54,6 +54,9 @@ function ValleyModule({ context, host }: GameModuleProps) {
           untilReflection={untilReflection}
           onEvent={onEvent}
           finish={finish}
+          sound={context.sound}
+          haptics={context.haptics}
+          reducedMotion={context.reducedMotion}
         />
       )}
     </WithLocalKv>
@@ -64,6 +67,7 @@ function ValleyModule({ context, host }: GameModuleProps) {
 function Inner(p: {
   kv: LocalKv; scope: string; stop: number | undefined; untilReflection: boolean;
   onEvent: (e: AssessmentEvent) => void; finish: (completed: boolean) => void;
+  sound?: boolean; haptics?: boolean; reducedMotion?: boolean;
 }) {
   const adapter = useMemo<RahYaabHostAdapter>(() => ({
     studentId: p.scope,
@@ -79,6 +83,9 @@ function Inner(p: {
     stopAfterLevel: p.stop,
     untilReflection: p.untilReflection,
     onStepComplete: () => p.finish(true),
+    sound: p.sound,
+    haptics: p.haptics,
+    reducedMotion: p.reducedMotion,
   }), []); // eslint-disable-line react-hooks/exhaustive-deps
   return <ValleyExplorer adapter={adapter} />;
 }

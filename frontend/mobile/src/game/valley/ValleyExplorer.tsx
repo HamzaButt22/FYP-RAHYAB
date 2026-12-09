@@ -4,10 +4,13 @@
  * Navigation inside the module is a small state machine (not a router) so the module works under any
  * host navigator (React Navigation, Expo Router, ...) without adding routes to RahYaab.
  */
-import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, BackHandler, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { RahYaabHostAdapter } from './adapter.ts';
+import type { AssessmentEvent } from './contract/events.ts';
+import { valleyFx } from './services/fx.ts';
+import { RewardLayer } from './ui/RewardLayer';
 import { JOURNEY, type LevelDef } from './core/journey.ts';
 import type { PlayableLevelId } from './core/progress.ts';
 import { CaravanLevel } from './levels/CaravanLevel';
@@ -61,9 +64,24 @@ type View_ =
   | { name: 'handoff' };
 
 export function ValleyExplorer({ adapter }: { adapter: RahYaabHostAdapter }) {
+  // Every recorded event also plays its sound and reward animation (game/cues.ts). The app still receives
+  // each event first and unchanged; the feedback never alters what is recorded.
+  const withFx = useMemo<RahYaabHostAdapter>(() => {
+    valleyFx.configure({ sound: adapter.sound, haptics: adapter.haptics, reducedMotion: adapter.reducedMotion });
+    return {
+      ...adapter,
+      onEvent: (e) => {
+        adapter.onEvent?.(e);
+        valleyFx.onEvent(e);
+      },
+    };
+  }, [adapter]);
   return (
     <SafeAreaProvider>
-      <ValleyExplorerInner adapter={adapter} />
+      <View style={{ flex: 1 }}>
+        <ValleyExplorerInner adapter={withFx} />
+        <RewardLayer />
+      </View>
     </SafeAreaProvider>
   );
 }
@@ -74,6 +92,8 @@ function ValleyExplorerInner({ adapter }: { adapter: RahYaabHostAdapter }) {
   const [, rerender] = useReducer((x: number) => x + 1, 0);
   const viewRef = useRef(view);
   useEffect(() => { viewRef.current = view; }, [view]);
+  // A finished stop's celebration waits until the student has left it (journal page, valley or hand-off).
+  useEffect(() => { if (view.name !== 'level' && view.name !== 'intro') valleyFx.flushCelebration(); }, [view]);
 
   const [attempt, setAttempt] = useState(0);
   const [look, setLook] = useState<AvatarLook>(DEFAULT_LOOK);
@@ -116,7 +136,17 @@ function ValleyExplorerInner({ adapter }: { adapter: RahYaabHostAdapter }) {
     afterHandoff.current?.();
   }, [view.name, adapter]);
 
-  const refreshCoins = useCallback(async (s: GameSession) => { setCoins(coinsFromEvents(await s.events())); }, []);
+  /** the events the coin count is worked out from: loaded from storage, then kept up to date as events happen */
+  const coinEvents = useRef<AssessmentEvent[]>([]);
+  const refreshCoins = useCallback(async (s: GameSession) => {
+    coinEvents.current = [...await s.events()];
+    setCoins(coinsFromEvents(coinEvents.current));
+  }, []);
+  useEffect(() => valleyFx.onCoinEvent((e) => {
+    if (coinEvents.current.some((x) => x.event_id === e.event_id)) return;
+    coinEvents.current = [...coinEvents.current, e];
+    setCoins(coinsFromEvents(coinEvents.current));
+  }), []);
   const [orientation, setOrientation] = useState<GameOrientation>('landscape');
   const orientRef = useRef<GameOrientation>('landscape');
   useGameOrientation(orientation);
