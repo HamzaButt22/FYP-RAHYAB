@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon, UstadMehr } from './icons';
+import { valleyFx } from '../services/fx.ts';
 import { colors, MAX_WIDTH, radius, shadow, space, TOUCH, type, useContentWidth, useLandscape } from './theme';
 
 // ---------------------------------------------------------------- pressable with a subtle press animation
@@ -15,7 +16,7 @@ export function Tap({ onPress, disabled, dim = disabled, style, children, access
   // style on an inner view, leaving a zero-size touchable: absolutely positioned buttons were clipped and,
   // on Android, would not receive touches (found by the visual check on the Valley Gate map).
   return (
-    <AnimatedPressable onPress={disabled ? undefined : onPress} onPressIn={() => !disabled && to(0.97)} onPressOut={() => to(1)}
+    <AnimatedPressable onPress={disabled || !onPress ? undefined : () => { valleyFx.tap(); onPress(); }} onPressIn={() => !disabled && to(0.97)} onPressOut={() => to(1)}
       accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!disabled, ...accessibilityState }} aria-disabled={!!disabled} aria-selected={accessibilityState?.selected} testID={testID} hitSlop={6}
       style={[style, { transform: [{ scale }] }, dim && { opacity: 0.55 }]}>

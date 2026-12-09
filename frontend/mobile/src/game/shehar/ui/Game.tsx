@@ -33,8 +33,10 @@ export function Celebration({ title, subtitle, icon = 'star' }: { title: string;
   const { c, reducedMotion } = useTheme();
   const pop = useSharedValue(reducedMotion ? 1 : 0);
   useEffect(() => {
-    if (!reducedMotion) { pop.value = withSpring(1, { damping: 9, stiffness: 160 }); audio.play('success'); feedback.success(); }
-  }, [pop, reducedMotion]);
+    // Sound and haptics follow their own settings, not "reduce motion"; a finished building gets the fanfare.
+    audio.play(icon === 'trophy' ? 'fanfare' : 'success'); feedback.success();
+    if (!reducedMotion) pop.value = withSpring(1, { damping: 9, stiffness: 160 });
+  }, [pop, reducedMotion, icon]);
   const st = useAnimatedStyle(() => ({ transform: [{ scale: 0.4 + pop.value * 0.6 }], opacity: pop.value }));
   const bits = useMemo(() => Array.from({ length: 18 }, (_, i) => ({ a: (i / 18) * Math.PI * 2, d: 70 + (i % 3) * 22, col: ['#F4A340', '#E2589B', '#3FAE6A', '#5B8DEF', '#FFD166'][i % 5] })), []);
   return (

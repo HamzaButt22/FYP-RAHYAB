@@ -42,4 +42,9 @@ export interface RahYaabHostAdapter {
   untilReflection?: boolean;
   /** The step's goal was reached; the app saves the place and goes on. Called once. */
   onStepComplete?: () => void;
+  /** The app's accessibility settings (FR-97). Sound effects and haptics are on unless turned off; with
+   * reducedMotion the reward animations become still cards. */
+  sound?: boolean;
+  haptics?: boolean;
+  reducedMotion?: boolean;
 }
