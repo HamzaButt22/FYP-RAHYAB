@@ -13,6 +13,8 @@ export type ProfileEntry = {
   consentState: ConsentState;
   /** Finished onboarding (the family slip screen, S-04). */
   onboarded: boolean;
+  /** Joined with no class code: the family says OK through a family link instead of a paper slip. */
+  alone?: boolean;
 };
 
 /** `active`: the profile playing now, or the last one (the app still asks for its PIN at start). */
@@ -51,5 +53,11 @@ export function localPrefixes(studentId: string, scope: string): string[] {
     `valley:${scope}:`,
     `mela:${scope}:`,
     `shehar:${scope}:`,
+    `course_inputs:${studentId}`,
+    `course_prefs:${studentId}`,
+    `labs:${studentId}`,
+    `checks:${studentId}`,
+    `my_courses:${studentId}`,
+    `school_courses:${studentId}`,
   ];
 }

@@ -39,7 +39,7 @@ Anything not listed here is **post-MVP**.
 | School-path consent: numbered forms with claim codes, recorded by the teacher (seed script in F1, dashboard screen in F2) | FR-05, FR-06 | ✅ | F1 | The only consent path in the MVP |
 | Institution licences: a class code works only while the school's pilot or paid licence is active, with seats | FR-107 | ✅ | F1 | Pilot schools get free pilot licences (ADR-0015) |
 | Individual subscriptions through app-store billing | FR-108 | ❌ post-MVP | — | Needs the individual sign-up path below |
-| Individual sign-up with parent OTP | FR-03, FR-70 | ❌ **post-MVP** (decided 9 Nov 2026) | — | Saves about 40 hours, the SMS cost, PTA sender-ID registration and the weaker OTP consent. The API design stays in `openapi.yaml` for later. Adults (18+) still join through a school class code |
+| Individual sign-up with parent OTP | FR-03, FR-70 | ❌ **post-MVP** (decided 9 Nov 2026); **10 Dec 2026: built with a family link instead of SMS, behind the `individual_signup` switch (off in production)** | — | Needs the supervisor's and the ethics office's OK before the switch is turned on. Saves about 40 hours, the SMS cost, PTA sender-ID registration and the weaker OTP consent. The API design stays in `openapi.yaml` for later. Adults (18+) still join through a school class code |
 | Shared-phone PIN profiles | FR-07 | ✅ | F2 | |
 | Home, the week loop, pause and resume | FR-13–17 | ✅ | F1 | |
 | Week planner (3 of 6) | FR-18 | ✅ | F1 | |

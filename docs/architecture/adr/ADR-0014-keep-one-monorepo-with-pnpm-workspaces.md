@@ -20,7 +20,7 @@ Everything lives in one Git repository (layout set up on 9 Nov 2026):
 - `infra/` (Docker Compose, Caddy, Kubernetes manifests, the backup image);
 - `content/` (Ink story and string tables, when writing starts);
 - `design/` and `docs/`;
-- `prototypes/` (read-only reference) and `archive/` (superseded work).
+- `archive/` (superseded work, the earlier prototypes in `archive/prototypes/` and the stand-alone games in `archive/games/`; read-only reference). Moved there on 11 Dec 2026.
 
 Each JavaScript app keeps its own pnpm lockfile for now (a root pnpm workspace can be added once code is shared between them), and uv manages each Python package with its own `uv.lock`. CI runs one job per component.
 

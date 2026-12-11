@@ -19,24 +19,25 @@ This folder holds the documents. The code and infrastructure live next to it at 
 | `security/` | Threat model, compliance mapping, data retention and encryption policy, DPIA |
 | `legal/` | Privacy policy and terms of use (drafts for review) |
 | `ethics/` | The ethics application package: index and open items (`README.md`), research protocol, consent, assent and permission forms (English; Forms A and B also keep their Urdu versions for parents, ADR-0016) |
-| `testing/` | Test strategy and plan; test cases and acceptance criteria |
-| `research/` | Research reports and notes |
+| `testing/` | Test strategy and plan; test cases and acceptance criteria; the evidence register (what has been run, with results) |
+| `research/` | Research reports and notes; the full-text papers and curriculum documents (PDFs kept locally, indexed in their READMEs) |
 | `archive/` | Superseded versions, kept for history |
 
 ## Pre-development artifacts
 
 | Artifact | Document |
 |---|---|
-| **Requirements and scope:** SRS | `project/SRS.md` (v1.5: 108 FRs, 77 NFRs, MoSCoW in §4.2, use cases, RTM) |
+| **Requirements and scope:** SRS | `project/SRS.md` (v1.5: 115 FRs, 77 NFRs, MoSCoW in §4.2, use cases, RTM) |
 | **Planning:** WBS and Gantt chart | `project/PLAN.md` |
 | **Scope:** MVP for both semesters | `project/MVP.md` |
 | **Scope:** exceptions and edge cases | `project/EDGE_CASES.md` |
-| **Technical alignment:** RFCs and ADRs | `architecture/rfc/` (4), `architecture/adr/` (16) |
+| **Technical alignment:** RFCs and ADRs | `architecture/rfc/` (6), `architecture/adr/` (17) |
 | **Technical alignment:** API specification | `api/openapi.yaml` (validated), `api/README.md`, `api/api-reference.html` |
 | **Infrastructure:** CI/CD pipeline design | `devops/CI_CD.md` |
 | **Infrastructure:** deployment, Docker, staging, Kubernetes | `devops/DEPLOYMENT.md`, `infra/docker/` (repository root) |
 | **Repository:** audit, cleanup, branches, what to push | `devops/REPOSITORY.md` |
 | **Getting started:** tools, monorepo, Sprint 1 issues, status | `project/GETTING_STARTED.md` |
+| **Auditing:** what is in the repository, part by part, and how to review it | `project/AUDIT_GUIDE.md` |
 | **New computer:** install, run on an emulator or phone, debug, known errors | `project/NEW_DEVICE_SETUP.md` |
 | **Security:** threat modelling | `security/SECURITY.md` (STRIDE per component) |
 | **Security:** compliance mapping | `security/COMPLIANCE.md` |
@@ -45,7 +46,7 @@ This folder holds the documents. The code and infrastructure live next to it at 
 | **Security:** age assurance (the committee's "how do you know the age is right?") | `security/AGE_ASSURANCE.md` |
 | **Legal and ethics:** privacy policy, terms, ethics package (protocol and forms) | `legal/`, `ethics/` |
 | **Testing:** test strategy and plan | `testing/TEST_STRATEGY.md` (includes load, stress, spike, soak, break-point, monkey and chaos tests) |
-| **Testing:** test cases and acceptance criteria | `testing/TEST_CASES.md` (Gherkin + 131 cases + authorisation matrix) |
+| **Testing:** test cases and acceptance criteria | `testing/TEST_CASES.md` (Gherkin + 230 cases + authorisation matrix); results in `testing/EVIDENCE.md` |
 | **Evidence for the committee:** how the app measures and is validated | `project/SCIENTIFIC_BASIS.md` |
 | **Design decisions:** why each colour, screen, word, game mechanic and model | `project/DESIGN_RATIONALE.md` |
 | **Committee preparation:** CCP, the guide's claims and evidence, FYP-1/FYP-2 checklist, likely questions | `project/COMMITTEE_QA.md` |
@@ -104,6 +105,9 @@ All 35 diagrams are PlantUML (`.puml`) in standard notation, with SVG and PNG ex
 | `research/notes/Teen career app needs and design/` | Student, parent, counsellor and school needs; mobile context and NFRs; accessibility and colour; competitor features; teen games |
 | `research/notes/Design round 2/` | App UI patterns, colour and logo research, game design research |
 | `research/notes/Full-text papers/` | Notes from the full-text papers and the claim-verification log (corrections to earlier citations) |
+| `research/notes/virtual-labs.md` | Research behind the Skill Labs and the Electronics bench |
+| `research/papers/` | The 12 full-text papers (PDFs local only) with full citations |
+| `research/curriculum/` | Punjab scheme of studies and the class 9–10 syllabus (PDFs local only) |
 
 ## Archive
 
@@ -113,5 +117,5 @@ The old draw.io diagrams of the Big Five design are in `archive/system-design-dr
 
 ## Status
 
-The current status (what is built and merged, and what is open) is kept in one place: `project/GETTING_STARTED.md` §4, updated each sprint. The history of the documents up to development is in `../project-summary/README.md`.
+What was built and when is in `project/DEV_LOG.md` (updated weekly); what has been tested, with results, is in `testing/EVIDENCE.md`. The history of the documents up to development is in `../project-summary/README.md`.
 

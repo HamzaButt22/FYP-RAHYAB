@@ -91,6 +91,7 @@ Likelihood (L) and severity (S) are rated 1–3. A residual risk is **accepted**
 1. Record the production hosting region (Hamza Butt, end of S6).
 2. Finish the pentest and fix every critical and high finding (Hamza Butt, S8).
 3. Get ethics approval for the consent forms and the consent methods, including the OTP path (Hamza Butt, application due 27 Nov 2026; approval needed by mid-February 2027).
+   - **10 Dec 2026:** the individual path was built with a **family link** instead of SMS OTP (RFC-0004, as built 10 Dec 2026; `method = parent_link`). It collects no guardian phone number, but proves less than an OTP (whoever holds the link can say yes). It stays off in production (`individual_signup`) until this approval covers it; these students are left out of research.
 4. Publish the privacy policy with working contact addresses (Hamza Butt, before the pilot build).
 5. Native Urdu review of Forms A and B (the only forms with Urdu, ADR-0016) (Hamza Butt arranges it, with the supervisor; before the ethics application).
 6. Agree the controller roles in writing with the university and each school (supervisor, before the pilot).

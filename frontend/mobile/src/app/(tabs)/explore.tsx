@@ -2,7 +2,7 @@
 // class 8 (Matric groups), after Matric and after Intermediate. It opens on the choice the student's class
 // makes next. Works offline: the data is bundled with the app (src/library/).
 
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +18,9 @@ import { useAppState } from '@/state/AppState';
 import { getKv } from '@/sync/runtime';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space, touchMin } from '@/theme/tokens';
+
+// Route types made on Windows name this '/labs/index' (a backslash in the file key); the route is '/labs'.
+const LABS = '/labs' as Href;
 
 /** Keys built at run time (levels, interest types); library.test.ts checks every one exists. */
 function useTx(): (key: string, options?: Record<string, unknown>) => string {
@@ -53,6 +56,19 @@ export default function ExploreScreen() {
         {tx('library.title')}
       </AppText>
       <AppText color="muted">{tx('library.help')}</AppText>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={tx('library.labs.a11y')}
+        onPress={() => router.push(LABS)}
+        style={({ pressed }) => [
+          styles.card,
+          { backgroundColor: pressed ? colors.sunken : colors.surface, borderColor: colors.primary },
+        ]}
+      >
+        <AppText variant="title">{tx('library.labs.title')}</AppText>
+        <AppText color="muted">{tx('library.labs.body')}</AppText>
+      </Pressable>
 
       <View style={styles.chips} accessibilityRole="tablist">
         {LEVELS.map((l) => {

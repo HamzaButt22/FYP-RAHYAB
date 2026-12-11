@@ -1,4 +1,4 @@
--- Rahyaab PostgreSQL 16 schema, version 1.10 (draft; the ERD in docs/architecture/diagrams/erd/ shows the same tables).
+-- Rahyaab PostgreSQL 16 schema, version 1.13 (draft; the ERD in docs/architecture/diagrams/erd/ shows the same tables).
 -- v1.1 (2026-11-05): student.age_band and student.situation; self-consent; route and help flags (FR-99..104).
 -- v1.2 (2026-11-05): research_demographics (opt-in, separate role); staff password reset tokens.
 -- v1.3 (2026-11-07, review fixes): consent slips; item keyed by content version; quarantine linked to the
@@ -21,6 +21,11 @@
 --   The jobs worker may read sitting and game_run and write flag (automatic flags, FR-73).
 -- v1.10 (2026-11-18): teachers print consent forms from the dashboard, so the API may INSERT the sealed copy of
 --   each file's password into school_file; it still cannot read, change or delete it.
+-- v1.11 (2026-12-09): student_course, the student's own course list (FR-111, RFC-0006): course id and status
+--   only, plus who confirmed it on the dashboard and when. No certificates or provider accounts (ADR-0011).
+-- v1.12 (2026-12-10): school_course, courses a school with an active licence adds for its own students (FR-115).
+-- v1.13 (2026-12-10): consent method 'parent_link', the family OK for a student with no class (RFC-0004).
+--   School content only, no student data; removing one only hides it (removed_at), so My courses keeps its title.
 -- The migrations live in backend/api/migrations (Alembic): 0001 applies this file to an empty database and
 -- later revisions bring older databases up to date. This file is always the complete current design.
 -- Conventions: snake_case; UUID keys (UUIDv7 for events); timestamptz in UTC; no personal data
@@ -154,7 +159,8 @@ CREATE TABLE consent (
   id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   student_id      uuid NOT NULL REFERENCES student (id) ON DELETE CASCADE,
   type            text NOT NULL CHECK (type IN ('parent', 'assent', 'research', 'teacher_visibility', 'self')),
-  method          text NOT NULL CHECK (method IN ('school_form', 'otp', 'in_app', 'self')),   -- self = adult 18+
+  method          text NOT NULL CHECK (method IN ('school_form', 'otp', 'in_app', 'self', 'parent_link')),
+                                                       -- self = adult 18+; parent_link = family link (P-02)
   notice_version  text NOT NULL,
   granted_at      timestamptz NOT NULL DEFAULT now(),
   withdrawn_at    timestamptz,
@@ -523,6 +529,38 @@ CREATE TABLE relink_code (                            -- FR-12: teacher-issued c
 CREATE INDEX ON relink_code (student_id);
 CREATE INDEX ON relink_code (issued_by);
 
+CREATE TABLE student_course (                         -- FR-111: My courses; course ids come from courses.json
+  student_id        uuid NOT NULL REFERENCES student (id) ON DELETE CASCADE,
+  course_id         text NOT NULL CHECK (course_id ~ '^[a-z0-9_]{1,64}$'),
+  status            text NOT NULL CHECK (status IN ('saved', 'started', 'finished')),
+  updated_at        timestamptz NOT NULL DEFAULT now(),
+  confirmed_by      uuid REFERENCES staff_user (id) ON DELETE SET NULL,   -- the teacher who confirmed it
+  confirmed_status  text CHECK (confirmed_status IN ('started', 'finished')),  -- what they confirmed
+  confirmed_at      timestamptz,
+  PRIMARY KEY (student_id, course_id)
+);
+CREATE INDEX ON student_course (confirmed_by);
+
+CREATE TABLE school_course (                          -- FR-115: courses from your school (school admins add them)
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),   -- shown to apps as 'school_' + 32 hex digits
+  school_id   uuid NOT NULL REFERENCES school (id) ON DELETE CASCADE,
+  title       text NOT NULL CHECK (length(title) BETWEEN 1 AND 80),
+  provider    text NOT NULL CHECK (length(provider) BETWEEN 1 AND 80),
+  summary     text NOT NULL DEFAULT '' CHECK (length(summary) <= 200),
+  url         text CHECK (url ~ '^https://' AND length(url) <= 300),  -- tracking codes removed by the API
+  mode        text NOT NULL CHECK (mode IN ('online', 'physical', 'both')),
+  cost        text NOT NULL CHECK (cost IN ('free', 'school_paid', 'paid')),
+  paths       text[] NOT NULL,                        -- path ids from streams.json
+  class_ids   uuid[],                                 -- null = every class of the school
+  topics      text[] NOT NULL DEFAULT '{}',           -- topic ids from concepts.json
+  min_class   smallint CHECK (min_class BETWEEN 8 AND 12),
+  created_by  uuid REFERENCES staff_user (id) ON DELETE SET NULL,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  updated_at  timestamptz NOT NULL DEFAULT now(),
+  removed_at  timestamptz                             -- hidden from students; kept for My courses titles
+);
+CREATE INDEX ON school_course (school_id);
+
 CREATE TABLE staff_session (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   staff_id      uuid NOT NULL REFERENCES staff_user (id) ON DELETE CASCADE,
@@ -593,6 +631,8 @@ GRANT INSERT ON email_outbox TO api_rw;                -- the API queues staff e
 GRANT UPDATE (withdrawn_at) ON consent TO api_rw;     -- withdrawal is the only change to a consent row
 GRANT INSERT ON research_demographics TO api_rw;       -- write-only for the API
 GRANT SELECT, INSERT, UPDATE ON panel_label TO api_rw;  -- the counsellor panel's labels (FR-79)
+GRANT SELECT, INSERT, UPDATE, DELETE ON student_course TO api_rw;  -- My courses (FR-111)
+GRANT SELECT, INSERT, UPDATE ON school_course TO api_rw;  -- FR-115; removing only sets removed_at
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO api_rw, jobs;
 
 -- guardian_rw: the guardian table only.

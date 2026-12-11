@@ -244,6 +244,7 @@ export type Slide =
   | { kind: 'who'; types: InterestType[]; values: string[] }
   | { kind: 'paths'; ranked: PathCard[] }
   | { kind: 'plan_b'; ids: string[] }
+  | { kind: 'courses'; paths: string[] }
   | { kind: 'next' };
 
 export function blueprintSlides(r: Recommendation): Slide[] {
@@ -254,6 +255,7 @@ export function blueprintSlides(r: Recommendation): Slide[] {
     ...(r.top_interests?.length ? [{ kind: 'who' as const, types: r.top_interests, values: r.values ?? [] }] : []),
     { kind: 'paths', ranked: r.ranked },
     ...(planB.length ? [{ kind: 'plan_b' as const, ids: planB }] : []),
+    { kind: 'courses', paths: r.ranked.map((c) => c.stream_id) }, // FR-110
     { kind: 'next' },
   ];
 }

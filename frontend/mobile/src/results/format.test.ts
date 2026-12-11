@@ -185,14 +185,16 @@ test('TC-SCORE-22 the Blueprint opens with 5 slides: weeks used, who you are bec
   const slides = blueprintSlides(result);
   assert.deepEqual(
     slides.map((s) => s.kind),
-    ['intro', 'who', 'paths', 'plan_b', 'next']
+    ['intro', 'who', 'paths', 'plan_b', 'courses', 'next']
   );
   assert.deepEqual(slides[0], { kind: 'intro', weeks: 4, confidence: 'medium' });
   assert.deepEqual(slides[1], { kind: 'who', types: ['I', 'R'], values: ['independence'] }); // FR-92: in words
   assert.deepEqual(slides[3], { kind: 'plan_b', ids: ['fa_it', 'dae'] }); // not a path already in the top 3
   // An older result without the interest order skips that slide rather than guessing.
   const older = blueprintSlides({ ...result, top_interests: undefined, weeks_played: undefined });
-  assert.deepEqual(older.map((s) => s.kind), ['intro', 'paths', 'plan_b', 'next']);
+  assert.deepEqual(older.map((s) => s.kind), ['intro', 'paths', 'plan_b', 'courses', 'next']);
+  // FR-110: courses for the ranked paths, best first (ranked on the phone when the slide shows).
+  assert.deepEqual(slides[4], { kind: 'courses', paths: result.ranked.map((c) => c.stream_id) });
   assert.equal(older[0].kind === 'intro' && older[0].weeks, null);
   for (const key of [
     'results.blueprint.label',
@@ -206,6 +208,8 @@ test('TC-SCORE-22 the Blueprint opens with 5 slides: weeks used, who you are bec
     'results.blueprint.planBTitle',
     'results.blueprint.planBBody',
     'results.blueprint.nextTitle',
+    'results.blueprint.coursesTitle',
+    'results.blueprint.coursesBody',
     'results.blueprint.nextBody',
     'results.blueprint.disclaimer',
     'results.blueprint.next',

@@ -1,7 +1,7 @@
 // S-13 Stream detail (FR-60, FR-65): who a path suits, what it needs first (with each entry rule's source and
 // check date), entry tests explained, where it can lead
 // (with doors and their state), examples, length and notes when the data has them, and similar paths to
-// compare, and the jobs it can lead to (FR-61, careers.json). Only facts in streams.json are shown; what is
+// compare, the jobs it can lead to (FR-61, careers.json) and courses to try (FR-110, courses.json). Only facts in streams.json are shown; what is
 // not there yet is named as "being checked".
 
 import { router, useLocalSearchParams } from 'expo-router';
@@ -10,9 +10,11 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/AppText';
+import { CourseList } from '@/components/CourseList';
 import { Header } from '@/components/Header';
 import { ListenButton } from '@/components/ListenButton';
 import { Screen } from '@/components/Screen';
+import { TopicList } from '@/components/TopicList';
 import { joinList } from '@/i18n/joinList';
 import { CAREERS, STREAMS } from '@/library/data';
 import {
@@ -193,6 +195,9 @@ export default function StreamScreen() {
           ))}
         </Section>
       ) : null}
+
+      <TopicList pathId={path.id} />
+      <CourseList paths={[path.id]} />
 
       {path.examples?.length ? (
         <Section title={tx('library.examplesTitle')}>

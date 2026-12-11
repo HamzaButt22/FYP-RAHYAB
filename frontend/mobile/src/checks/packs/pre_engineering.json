@@ -1,0 +1,477 @@
+{
+  "version": "0.1.0",
+  "updated": "2026-12-09",
+  "group": "pre_engineering",
+  "status": "draft: written 9 Dec 2026, needs review by a subject teacher before the pilot (RFC-0006 open question 2)",
+  "about": "Learning check items (FR-112). 3 items per depth per topic; no timer; never a grade. Topics come from concepts.json.",
+  "items": [
+    {
+      "id": "forces_motion.r1",
+      "topic": "forces_motion",
+      "depth": "remember",
+      "question": "Which of these is a vector?",
+      "options": [
+        "Velocity",
+        "Mass",
+        "Speed"
+      ],
+      "answer": 0,
+      "why": "A vector has size and direction; velocity has both, speed has only size."
+    },
+    {
+      "id": "forces_motion.r2",
+      "topic": "forces_motion",
+      "depth": "remember",
+      "question": "What is momentum?",
+      "options": [
+        "Mass times velocity",
+        "Speed divided by mass",
+        "Force times time squared"
+      ],
+      "answer": 0,
+      "why": "Momentum = mass x velocity, so heavy or fast objects have more."
+    },
+    {
+      "id": "forces_motion.r3",
+      "topic": "forces_motion",
+      "depth": "remember",
+      "question": "What force keeps a stone moving in a circle on a string?",
+      "options": [
+        "Friction force",
+        "Upthrust",
+        "Centripetal force"
+      ],
+      "answer": 2,
+      "why": "The pull of the string towards the centre is the centripetal force."
+    },
+    {
+      "id": "forces_motion.u1",
+      "topic": "forces_motion",
+      "depth": "understand",
+      "question": "Why does a gun move backwards when it fires?",
+      "options": [
+        "Air pushes the gun",
+        "The bullet pulls the gun",
+        "Total momentum must stay the same"
+      ],
+      "answer": 2,
+      "why": "Before firing, momentum is zero; the bullet goes forward, so the gun must go back."
+    },
+    {
+      "id": "forces_motion.u2",
+      "topic": "forces_motion",
+      "depth": "understand",
+      "question": "A ball is thrown sideways from a roof. Why does it land at the same time as one simply dropped?",
+      "options": [
+        "Sideways speed makes gravity weaker",
+        "Gravity pulls both down the same way",
+        "The thrown ball is lighter"
+      ],
+      "answer": 1,
+      "why": "Sideways and downward motion are separate; both fall under the same gravity."
+    },
+    {
+      "id": "forces_motion.u3",
+      "topic": "forces_motion",
+      "depth": "understand",
+      "question": "Why do you feel pushed outwards when a car turns sharply?",
+      "options": [
+        "The car pushes you outwards",
+        "Gravity changes direction",
+        "Your body tends to keep moving straight"
+      ],
+      "answer": 2,
+      "why": "Your body keeps going straight (inertia) while the car turns under you."
+    },
+    {
+      "id": "forces_motion.a1",
+      "topic": "forces_motion",
+      "depth": "apply",
+      "question": "A 2 kg trolley moves at 3 m/s. What is its momentum?",
+      "options": [
+        "6 kg m/s",
+        "1.5 kg m/s",
+        "5 kg m/s"
+      ],
+      "answer": 0,
+      "why": "Momentum = 2 kg x 3 m/s = 6 kg m/s."
+    },
+    {
+      "id": "forces_motion.a2",
+      "topic": "forces_motion",
+      "depth": "apply",
+      "question": "Two forces of 3 N east and 4 N north act on a box. What is the size of the total force?",
+      "options": [
+        "7 N",
+        "5 N",
+        "1 N"
+      ],
+      "answer": 1,
+      "why": "They are at right angles: the total is the square root of (9 + 16) = 5 N."
+    },
+    {
+      "id": "forces_motion.a3",
+      "topic": "forces_motion",
+      "depth": "apply",
+      "question": "A centrifuge spins faster. What happens to the heavy particles in the tube?",
+      "options": [
+        "Nothing changes",
+        "They float to the top",
+        "They are pushed to the bottom faster"
+      ],
+      "answer": 2,
+      "why": "Faster spinning needs more centripetal force, so heavy particles separate faster."
+    },
+    {
+      "id": "waves_oscillations.r1",
+      "topic": "waves_oscillations",
+      "depth": "remember",
+      "question": "What is the time for one full swing of a pendulum called?",
+      "options": [
+        "Period",
+        "Frequency",
+        "Amplitude"
+      ],
+      "answer": 0,
+      "why": "The period is the time for one complete oscillation."
+    },
+    {
+      "id": "waves_oscillations.r2",
+      "topic": "waves_oscillations",
+      "depth": "remember",
+      "question": "Which kind of wave can be polarised?",
+      "options": [
+        "Both kinds",
+        "Transverse waves",
+        "Longitudinal waves"
+      ],
+      "answer": 1,
+      "why": "Only transverse waves, like light, vibrate across the direction they travel."
+    },
+    {
+      "id": "waves_oscillations.r3",
+      "topic": "waves_oscillations",
+      "depth": "remember",
+      "question": "What does \"amplitude\" measure?",
+      "options": [
+        "The biggest distance from the middle point",
+        "The number of waves per second",
+        "The speed of the wave"
+      ],
+      "answer": 0,
+      "why": "Amplitude is the largest displacement from the rest position."
+    },
+    {
+      "id": "waves_oscillations.u1",
+      "topic": "waves_oscillations",
+      "depth": "understand",
+      "question": "Why does a siren sound higher as it comes towards you?",
+      "options": [
+        "Sound moves faster towards you",
+        "The waves get squeezed together",
+        "The siren gets louder"
+      ],
+      "answer": 1,
+      "why": "This is the Doppler effect: a moving source bunches its waves ahead of it."
+    },
+    {
+      "id": "waves_oscillations.u2",
+      "topic": "waves_oscillations",
+      "depth": "understand",
+      "question": "In simple harmonic motion, where is the speed greatest?",
+      "options": [
+        "It is the same everywhere",
+        "At the ends of the swing",
+        "At the middle point"
+      ],
+      "answer": 2,
+      "why": "At the middle, all the energy is kinetic, so speed is highest."
+    },
+    {
+      "id": "waves_oscillations.u3",
+      "topic": "waves_oscillations",
+      "depth": "understand",
+      "question": "Why do soldiers break step when crossing a bridge?",
+      "options": [
+        "To avoid making it vibrate strongly by resonance",
+        "To walk faster",
+        "To make less noise"
+      ],
+      "answer": 0,
+      "why": "Marching in step at the bridge's natural frequency could build up large, dangerous vibrations."
+    },
+    {
+      "id": "waves_oscillations.a1",
+      "topic": "waves_oscillations",
+      "depth": "apply",
+      "question": "A wave has frequency 50 Hz. What is its period?",
+      "options": [
+        "0.02 s",
+        "50 s",
+        "0.5 s"
+      ],
+      "answer": 0,
+      "why": "Period = 1 / frequency = 1 / 50 = 0.02 s."
+    },
+    {
+      "id": "waves_oscillations.a2",
+      "topic": "waves_oscillations",
+      "depth": "apply",
+      "question": "A sound wave has frequency 170 Hz and speed 340 m/s. What is its wavelength?",
+      "options": [
+        "0.5 m",
+        "510 m",
+        "2 m"
+      ],
+      "answer": 2,
+      "why": "Wavelength = speed / frequency = 340 / 170 = 2 m."
+    },
+    {
+      "id": "waves_oscillations.a3",
+      "topic": "waves_oscillations",
+      "depth": "apply",
+      "question": "You want a pendulum to swing more slowly. What should you change?",
+      "options": [
+        "Make the bob heavier",
+        "Pull it back further",
+        "Make the string longer"
+      ],
+      "answer": 2,
+      "why": "A pendulum's period depends on its length; mass and a small amplitude do not change it."
+    },
+    {
+      "id": "heat_thermodynamics.r1",
+      "topic": "heat_thermodynamics",
+      "depth": "remember",
+      "question": "What does the first law of thermodynamics say?",
+      "options": [
+        "Energy cannot be made or destroyed",
+        "Gases always expand",
+        "Heat always flows from cold to hot"
+      ],
+      "answer": 0,
+      "why": "It is the law of conservation of energy applied to heat and work."
+    },
+    {
+      "id": "heat_thermodynamics.r2",
+      "topic": "heat_thermodynamics",
+      "depth": "remember",
+      "question": "What happens to the internal energy of a gas when it is heated?",
+      "options": [
+        "It decreases",
+        "It increases",
+        "It stays the same"
+      ],
+      "answer": 1,
+      "why": "Heating gives the particles more energy, so internal energy rises."
+    },
+    {
+      "id": "heat_thermodynamics.r3",
+      "topic": "heat_thermodynamics",
+      "depth": "remember",
+      "question": "What causes the pressure of a gas on its container?",
+      "options": [
+        "The colour of the gas",
+        "Particles hitting the walls",
+        "Particles sticking to the walls"
+      ],
+      "answer": 1,
+      "why": "Moving particles collide with the walls and push on them."
+    },
+    {
+      "id": "heat_thermodynamics.u1",
+      "topic": "heat_thermodynamics",
+      "depth": "understand",
+      "question": "Why does a bicycle pump get warm when you pump quickly?",
+      "options": [
+        "The air gets lighter",
+        "Friction with the ground",
+        "Work done on the air raises its internal energy"
+      ],
+      "answer": 2,
+      "why": "Squeezing the air does work on it, and that energy shows up as heat."
+    },
+    {
+      "id": "heat_thermodynamics.u2",
+      "topic": "heat_thermodynamics",
+      "depth": "understand",
+      "question": "Why does a gas cool down when it expands quickly?",
+      "options": [
+        "It uses its own energy to push outwards",
+        "It loses particles",
+        "Cold air enters it"
+      ],
+      "answer": 0,
+      "why": "The gas does work as it expands, so its internal energy, and temperature, fall."
+    },
+    {
+      "id": "heat_thermodynamics.u3",
+      "topic": "heat_thermodynamics",
+      "depth": "understand",
+      "question": "Why does a sealed can of air burst if left in fire?",
+      "options": [
+        "The metal melts first",
+        "Air turns into water",
+        "Hotter particles move faster and push harder"
+      ],
+      "answer": 2,
+      "why": "Higher temperature means faster particles and higher pressure on the walls."
+    },
+    {
+      "id": "heat_thermodynamics.a1",
+      "topic": "heat_thermodynamics",
+      "depth": "apply",
+      "question": "A gas gets 500 J of heat and does 200 J of work. How much does its internal energy rise?",
+      "options": [
+        "200 J",
+        "700 J",
+        "300 J"
+      ],
+      "answer": 2,
+      "why": "Change in internal energy = heat in - work done = 500 - 200 = 300 J."
+    },
+    {
+      "id": "heat_thermodynamics.a2",
+      "topic": "heat_thermodynamics",
+      "depth": "apply",
+      "question": "A car tyre feels harder after a long drive on a hot day. Why?",
+      "options": [
+        "The air inside is hotter, so its pressure is higher",
+        "The rubber got thinner",
+        "The tyre has more air"
+      ],
+      "answer": 0,
+      "why": "At fixed volume, a hotter gas presses harder on its container."
+    },
+    {
+      "id": "heat_thermodynamics.a3",
+      "topic": "heat_thermodynamics",
+      "depth": "apply",
+      "question": "Which change would make a gas in a sealed syringe hotter?",
+      "options": [
+        "Pulling the plunger out fast",
+        "Pushing the plunger in fast",
+        "Leaving it alone"
+      ],
+      "answer": 1,
+      "why": "Pushing in does work on the gas and raises its internal energy."
+    },
+    {
+      "id": "electric_fields.r1",
+      "topic": "electric_fields",
+      "depth": "remember",
+      "question": "What is capacitance measured in?",
+      "options": [
+        "Ohms",
+        "Farads",
+        "Watts"
+      ],
+      "answer": 1,
+      "why": "The unit of capacitance is the farad (F)."
+    },
+    {
+      "id": "electric_fields.r2",
+      "topic": "electric_fields",
+      "depth": "remember",
+      "question": "What does a capacitor store?",
+      "options": [
+        "Magnetism only",
+        "Electric charge and energy",
+        "Moving water"
+      ],
+      "answer": 1,
+      "why": "A capacitor stores charge on its plates, and so stores energy."
+    },
+    {
+      "id": "electric_fields.r3",
+      "topic": "electric_fields",
+      "depth": "remember",
+      "question": "What is an electric field?",
+      "options": [
+        "A wire that carries current",
+        "A field where electricity grows",
+        "A region where a charge feels a force"
+      ],
+      "answer": 2,
+      "why": "Any charge placed in an electric field feels a push or a pull."
+    },
+    {
+      "id": "electric_fields.u1",
+      "topic": "electric_fields",
+      "depth": "understand",
+      "question": "Why do two balloons rubbed on hair push each other apart?",
+      "options": [
+        "They are magnets",
+        "They have the same kind of charge",
+        "They have opposite charges"
+      ],
+      "answer": 1,
+      "why": "Like charges repel; both balloons picked up the same kind of charge."
+    },
+    {
+      "id": "electric_fields.u2",
+      "topic": "electric_fields",
+      "depth": "understand",
+      "question": "Two capacitors are joined in parallel. What happens to the total capacitance?",
+      "options": [
+        "It stays the same as one",
+        "It is the sum of both",
+        "It is smaller than either"
+      ],
+      "answer": 1,
+      "why": "In parallel, plates act like one bigger plate, so capacitances add."
+    },
+    {
+      "id": "electric_fields.u3",
+      "topic": "electric_fields",
+      "depth": "understand",
+      "question": "Why does a camera flash use a capacitor?",
+      "options": [
+        "It can release its stored energy very quickly",
+        "It makes light by itself",
+        "It keeps the battery cool"
+      ],
+      "answer": 0,
+      "why": "A battery charges the capacitor slowly; the capacitor then dumps the energy in a quick flash."
+    },
+    {
+      "id": "electric_fields.a1",
+      "topic": "electric_fields",
+      "depth": "apply",
+      "question": "A capacitor of 2 F has 3 V across it. How much charge does it store?",
+      "options": [
+        "1.5 C",
+        "6 C",
+        "5 C"
+      ],
+      "answer": 1,
+      "why": "Charge = capacitance x voltage = 2 x 3 = 6 C."
+    },
+    {
+      "id": "electric_fields.a2",
+      "topic": "electric_fields",
+      "depth": "apply",
+      "question": "Two 4 µF capacitors are joined in series. What is the total capacitance?",
+      "options": [
+        "4 µF",
+        "2 µF",
+        "8 µF"
+      ],
+      "answer": 1,
+      "why": "In series: 1/C = 1/4 + 1/4 = 1/2, so C = 2 uF."
+    },
+    {
+      "id": "electric_fields.a3",
+      "topic": "electric_fields",
+      "depth": "apply",
+      "question": "You need to store more energy in the same capacitor. What should you do?",
+      "options": [
+        "Charge it more slowly",
+        "Charge it to a higher voltage",
+        "Use thinner wires"
+      ],
+      "answer": 1,
+      "why": "Stored energy grows with the voltage squared (E = half x C x V squared)."
+    }
+  ]
+}

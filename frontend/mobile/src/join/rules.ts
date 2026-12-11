@@ -127,3 +127,11 @@ export function birthYears(today: YearMonth = pakistanToday()): number[] {
   for (let y = today.year - 8; y >= today.year - 40; y -= 1) years.push(y);
   return years;
 }
+
+/** A consent record as GET /consents returns it (only the fields this check needs). */
+export type ConsentRecord = { type: string; withdrawn_at?: string | null };
+
+/** The family has said OK (or an adult's own OK is in force) and has not taken it back. */
+export function familyOkGiven(consents: readonly ConsentRecord[]): boolean {
+  return consents.some((c) => (c.type === 'parent' || c.type === 'self') && !c.withdrawn_at);
+}

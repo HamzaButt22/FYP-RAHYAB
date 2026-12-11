@@ -136,6 +136,19 @@ export type StudentSummary = {
   } | null;
   top_interests: string[];
 };
+/** FR-111: one course on the student's own list, and what a teacher confirmed. */
+export type CourseRow = {
+  course_id: string;
+  title: string;
+  status: 'saved' | 'started' | 'finished';
+  updated_at: string;
+  confirmed_status: 'started' | 'finished' | null;
+  confirmed_at: string | null;
+};
+
+/** A course can be confirmed once it is started, and again if the student moved on since (TC-COURSE-06). */
+export const canConfirm = (c: CourseRow): boolean => c.status !== 'saved' && c.confirmed_status !== c.status;
+
 export type Flag = {
   id: string;
   student_id: string;
@@ -175,7 +188,63 @@ export type SchoolClass = { id: string; grade: number; section: string; name: st
 export type NewCode = { class_id: string; class_code: string; expires_at: string };
 export type StaffChange = { class_ids?: string[]; disabled?: boolean; force_password_reset?: true; reset_two_step?: true };
 
+/** GET /admin/plan (FR-107): the licence in force, else the one that ended last; all null when none. */
+export type SchoolPlan = {
+  kind: 'pilot' | 'institution' | null;
+  seats: number | null;
+  seats_used: number;
+  starts_at: string | null;
+  ends_at: string | null;
+  active: boolean;
+};
+
+/** FR-115: a course the school adds for its own students (D-14). */
+export type SchoolCourseIn = {
+  title: string;
+  provider: string;
+  summary: string;
+  url: string | null;
+  mode: 'online' | 'physical' | 'both';
+  cost: 'free' | 'school_paid' | 'paid';
+  paths: string[];
+  min_class: number | null;
+  class_ids: string[] | null;
+  topics: string[];
+};
+export type SchoolCourse = SchoolCourseIn & { id: string; created_at: string; updated_at: string };
+
+/** The server's field rules (routers/school_courses.py), so most mistakes show before sending. */
+export function courseProblems(c: SchoolCourseIn): Record<string, string> {
+  const problems: Record<string, string> = {};
+  const title = c.title.trim();
+  const provider = c.provider.trim();
+  if (title.length < 3 || title.length > 80) problems.title = 'length';
+  if (provider.length < 2 || provider.length > 80) problems.provider = 'length';
+  if (c.summary.trim().length > 200) problems.summary = 'length';
+  const url = (c.url ?? '').trim();
+  if (url) {
+    let host = '';
+    try {
+      const parsed = new URL(url);
+      host = parsed.protocol === 'https:' && !parsed.username ? parsed.hostname : '';
+    } catch {
+      host = '';
+    }
+    if (!host.includes('.') || /^[\d.]+$/.test(host) || url.length > 300) problems.url = 'format';
+  }
+  if (c.paths.length === 0) problems.paths = 'required';
+  else if (c.paths.length > 6) problems.paths = 'too_many';
+  if (c.topics.length > 10) problems.topics = 'too_many';
+  return problems;
+}
+
 export const school = {
+  plan: () => api<SchoolPlan>('/admin/plan'),
+  courses: () => api<SchoolCourse[]>('/admin/courses'),
+  addCourse: (course: SchoolCourseIn, csrf: string) => api<SchoolCourse>('/admin/courses', { method: 'POST', body: course, csrf }),
+  editCourse: (id: string, course: SchoolCourseIn, csrf: string) =>
+    api<SchoolCourse>(`/admin/courses/${encodeURIComponent(id)}`, { method: 'PATCH', body: course, csrf }),
+  removeCourse: (id: string, csrf: string) => api<void>(`/admin/courses/${encodeURIComponent(id)}`, { method: 'DELETE', csrf }),
   staff: () => api<StaffRow[]>('/admin/staff'),
   invite: (email: string, role: StaffRow['role'], classIds: string[], csrf: string) =>
     api<StaffRow>('/admin/staff', { method: 'POST', body: { email, role, class_ids: classIds }, csrf }),
@@ -218,6 +287,12 @@ export const dash = {
       method: 'POST',
       csrf,
     }),
+  courses: (studentId: string) => api<CourseRow[]>(`/dash/students/${encodeURIComponent(studentId)}/courses`),
+  confirmCourse: (studentId: string, courseId: string, csrf: string) =>
+    api<CourseRow>(
+      `/dash/students/${encodeURIComponent(studentId)}/courses/${encodeURIComponent(courseId)}/confirm`,
+      { method: 'POST', csrf },
+    ),
   flags: () => api<Flag[]>('/dash/flags'),
   resolveFlag: (flagId: string, csrf: string) =>
     api<{ id: string }>(`/dash/flags/${encodeURIComponent(flagId)}`, { method: 'PATCH', body: { resolved: true }, csrf }),
@@ -261,6 +336,8 @@ export type Route =
   | { page: 'class'; id: string }
   | { page: 'forms'; id: string }
   | { page: 'school' }
+  | { page: 'plan' }
+  | { page: 'courses' }
   | { page: 'panel' }
   | { page: 'research' }
   | { page: 'student'; id: string; classId: string | null };
@@ -272,6 +349,8 @@ export function parseRoute(hash: string): Route {
   const cls = new RegExp(`^#/class/(${UUID})$`).exec(hash);
   if (cls) return { page: 'class', id: cls[1] };
   if (hash === '#/school') return { page: 'school' };
+  if (hash === '#/plan') return { page: 'plan' };
+  if (hash === '#/courses') return { page: 'courses' };
   if (hash === '#/panel') return { page: 'panel' };
   if (hash === '#/research') return { page: 'research' };
   const forms = new RegExp(`^#/class/(${UUID})/forms$`).exec(hash);
@@ -285,6 +364,8 @@ export function routeHash(route: Route): string {
   if (route.page === 'class') return `#/class/${route.id}`;
   if (route.page === 'forms') return `#/class/${route.id}/forms`;
   if (route.page === 'school') return '#/school';
+  if (route.page === 'plan') return '#/plan';
+  if (route.page === 'courses') return '#/courses';
   if (route.page === 'panel') return '#/panel';
   if (route.page === 'research') return '#/research';
   if (route.page === 'student') return `#/student/${route.id}${route.classId ? `?class=${route.classId}` : ''}`;
@@ -297,6 +378,7 @@ export function homeFor(role: string, route: Route): Route {
   if (role === 'researcher') return { page: 'research' };
   if (route.page === 'research') return { page: 'classes' };
   if (route.page === 'panel' && !PANEL_ROLES.includes(role)) return { page: 'classes' };
+  if ((route.page === 'plan' || route.page === 'courses') && role !== 'school_admin') return { page: 'classes' };
   return route;
 }
 
@@ -333,4 +415,32 @@ export function fileUrl(content: string): string {
 /** The password in groups as the API makes it (K7QP-M2XD-...); the last group is typed back to confirm. */
 export function lastGroup(password: string): string {
   return password.split('-').pop() ?? '';
+}
+
+/** What the Plan page (D-13) says: the kind, seats used of seats, the end date and days left. */
+export type PlanView =
+  | { state: 'none' }
+  | {
+      state: 'active' | 'ended';
+      kind: 'pilot' | 'institution';
+      seats: { used: number; total: number | null; percent: number | null; full: boolean };
+      endsOn: string;
+      daysLeft: number;
+      soon: boolean;
+    };
+
+const SOON_DAYS = 30; // shortcut: a fixed 30-day warning; make it a setting if schools ask for more notice
+
+export function planView(plan: SchoolPlan, now: Date = new Date()): PlanView {
+  if (!plan.kind || !plan.ends_at) return { state: 'none' };
+  const daysLeft = plan.active ? Math.max(0, Math.ceil((new Date(plan.ends_at).getTime() - now.getTime()) / 86_400_000)) : 0;
+  const total = plan.seats;
+  return {
+    state: plan.active ? 'active' : 'ended',
+    kind: plan.kind,
+    seats: { used: plan.seats_used, total, percent: total === null ? null : percent(plan.seats_used, total), full: total !== null && plan.seats_used >= total },
+    endsOn: new Date(plan.ends_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Karachi' }),
+    daysLeft,
+    soon: plan.active && daysLeft <= SOON_DAYS,
+  };
 }

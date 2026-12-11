@@ -14,5 +14,7 @@
 !design/game/frameworks/scoring.json
 !design/game/frameworks/vignettes.json
 !design/game/frameworks/work_values.json
+!design/game/frameworks/courses.json
+!design/game/frameworks/concepts.json
 !design/tokens/tokens.css
 **/__pycache__

@@ -1,4 +1,6 @@
-"""Consent after joining: claim a recorded paper slip later (POST /v1/consents:claim, FR-05a).
+"""Consent after joining: claim a recorded paper slip later (POST /v1/consents:claim, FR-05a), and the
+student's own consent records (GET /v1/consents), which the app reads to learn that the family said OK on the
+family link (individual path).
 
 A student who joined before their family's signed form came back enters the claim code when it does. The
 same rules as at join apply (student_auth.claim_slip): only a recorded, unexpired slip of the student's own
@@ -6,7 +8,9 @@ class; the register's age band wins; 5 wrong claim codes per student per hour, t
 a seat is used now.
 """
 
+from datetime import datetime
 from typing import Annotated, Literal
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
@@ -35,6 +39,30 @@ class ClaimRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     claim_code: str = Field(pattern=r"^[A-Z0-9]{4}-[A-Z0-9]{4}$")
+
+
+class ConsentOut(BaseModel):
+    id: UUID
+    type: str
+    method: str
+    notice_version: str
+    granted_at: datetime
+    withdrawn_at: datetime | None
+
+
+@router.get("/consents", response_model=list[ConsentOut])
+def list_consents(
+    request: Request, student: Annotated[CurrentStudent, Depends(current_student)]
+) -> list[ConsentOut]:
+    with get_engine(request).connect() as conn:
+        rows = conn.execute(
+            text(
+                "SELECT id, type, method, notice_version, granted_at, withdrawn_at FROM consent "
+                "WHERE student_id = :s ORDER BY granted_at DESC"
+            ),
+            {"s": student.student_id},
+        ).all()
+    return [ConsentOut(**r._mapping) for r in rows]
 
 
 class ClaimResult(BaseModel):

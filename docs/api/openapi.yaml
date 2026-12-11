@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Rahyaab API
-  version: 1.4.0-draft
+  version: 1.7.0-draft
   summary: Pseudonymous accounts, consent, telemetry, scoring, library, sharing, dashboard and admin for Rahyaab.
   description: |
     Contract for the Rahyaab backend (FastAPI). It is the source of truth for client code generation
@@ -39,6 +39,8 @@ tags:
     description: Idempotent event batches (RFC-0002)
   - name: results
     description: Scoring and recommendations (RFC-0003)
+  - name: courses
+    description: My courses (FR-111) - the student's own course list and the teacher's confirmation
   - name: library
     description: Streams, careers and the shortlist
   - name: sharing
@@ -108,7 +110,14 @@ paths:
     post:
       tags: [auth]
       operationId: joinIndividually
-      summary: Create an individual profile (no school); consent follows by parent OTP (R2)
+      summary: Create an individual profile (no school); consent follows by the family link (P-02)
+      description: |
+        Behind the `individual_signup` switch (GET /features): off in production until the ethics office
+        approves the family-link method; when off, 404. The same age stop (under 13: `age_out_of_range`,
+        nothing stored), phone and address limits and blocked-phone check as joinWithClassCode. The profile
+        has no class, `age_verified` false, and consent `pending` for every age: a self-declared adult gets
+        no self-consent (FR-100). Nicknames need not be unique. Students on this path are left out of the
+        research export (AGE_ASSURANCE.md).
       security: []
       requestBody:
         required: true
@@ -494,7 +503,7 @@ paths:
     post:
       tags: [consent]
       operationId: requestParentOtp
-      summary: Parent enters a phone number on the consent page and receives an SMS code (individual path, R2)
+      summary: Parent enters a phone number and receives an SMS code (not built; the family link replaced it, 10 Dec 2026)
       description: |
         Caps against SMS-pumping and abuse: 3 codes per link per day, 3 per phone number per day and
         20 per IP per hour. The response is the same whether or not an SMS was sent. The phone number is
@@ -526,7 +535,7 @@ paths:
     post:
       tags: [consent]
       operationId: verifyParentOtp
-      summary: Parent confirms or refuses consent with the SMS code (individual path, R2)
+      summary: Parent confirms or refuses consent with the SMS code (not built; see answerConsentPage)
       description: At most 5 attempts per code; codes expire after 10 minutes and are single use.
       security: []
       servers:
@@ -936,8 +945,10 @@ paths:
       operationId: createShareLink
       summary: Create a parent link (token shown once; only its hash is stored)
       description: >-
-        Only `report` links for now: parent consent by phone (`consent`, P-02) is post-MVP and answers 422 on
-        `scope`. The result must be one of the caller's own (another student's result, or none, answers 404), and
+        A `consent` link is the family OK (P-02, `/c/<token>`) for a student with no class: it lasts 7 days, a new
+        one revokes the older ones, and it needs the `individual_signup` switch (404 when off); a class student
+        gets 422 on `scope` (`not_allowed`), because their family uses the school's paper slip. For `report`
+        links the result must be one of the caller's own (another student's result, or none, answers 404), and
         parent or adult self consent must be in force (403 `consent_required`). The token is 22 characters from 62;
         the link lasts 30 days and always shows the result it was made for. At most 20 links a day per student.
       requestBody:
@@ -1069,7 +1080,12 @@ paths:
     get:
       tags: [parent]
       operationId: viewConsentPage
-      summary: Parent consent page (P-02)
+      summary: Family OK page (P-02)
+      description: |
+        For a student with no class. Shows the notice and asks the parent or guardian; after an OK it offers
+        to take it back (FR-70). Opening the page never records anything, so a link preview changes nothing.
+        Unknown, expired, used or revoked links all get the same 410 page; the same rate limits as /p/{token}.
+        404 when the `individual_signup` switch is off.
       security: []
       servers:
         - url: https://rahyaab.pk
@@ -1081,7 +1097,45 @@ paths:
           content:
             text/html:
               schema: { type: string }
+        '404': { description: Individual sign-up is switched off }
         '410': { description: Link expired or revoked }
+    post:
+      tags: [parent]
+      operationId: answerConsentPage
+      summary: The family's answer on P-02
+      description: |
+        A plain HTML form post (no script, no cookies). `yes` needs `relation` (mother, father, guardian) and
+        `guardian=yes` ("I am this student's parent or legal guardian"); it stores a consent with
+        `method=parent_link`, `notice_version=parent-link-2026-12`; the relation goes to the audit log only.
+        `no` stores nothing. `withdraw` (after an OK) sets `withdrawn_at` on the student's consents and
+        revokes their links; the profile is deleted 30 days later. Every answer uses the link up, except a
+        form with a mistake (422 page, link still usable). No contact data is asked for.
+      security: []
+      servers:
+        - url: https://rahyaab.pk
+      parameters:
+        - { $ref: '#/components/parameters/ShareTokenPath' }
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [yes, no, withdraw] }
+                relation: { type: string, enum: [mother, father, guardian] }
+                guardian: { type: string, const: 'yes' }
+      responses:
+        '200':
+          description: HTML page with the outcome
+          content:
+            text/html:
+              schema: { type: string }
+        '404': { description: Individual sign-up is switched off }
+        '410': { description: Link expired, used or revoked }
+        '422': { description: The form needs fixing (HTML page) }
+        '429': { description: Too many requests (HTML page) }
 
   /dash/classes:
     get:
@@ -1200,6 +1254,123 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+
+  /me/school-courses:
+    get:
+      tags: [courses]
+      operationId: listMySchoolCourses
+      summary: Courses from the student's own school (FR-115)
+      description: >-
+        Courses of the student's school while its licence is active, not removed, for every class or including the
+        student's class. Empty on the individual path. Needs no consent: school content only, nothing about the
+        student is stored. Shown in their own section, never mixed into the ranking (FR-110).
+      responses:
+        '200':
+          description: Oldest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/SchoolCourse' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /me/courses:
+    get:
+      tags: [courses]
+      operationId: listMyCourses
+      summary: The student's course list, with any teacher confirmation (FR-111, S-27)
+      responses:
+        '200':
+          description: Newest change first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/CourseStatus' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /me/courses/{courseId}:
+    parameters:
+      - { in: path, name: courseId, required: true, schema: { type: string, pattern: '^[a-z0-9_]{1,64}$' } }
+    put:
+      tags: [courses]
+      operationId: setMyCourse
+      summary: Save a course or mark it started or finished (FR-111)
+      description: |
+        The course id must be in courses.json (`422` with `errors.courses.unknown`). Needs a parent or self consent
+        in force (`403 consent_required`): until then the list stays on the phone. Only id, status and time are kept.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [status]
+              properties:
+                status: { type: string, enum: [saved, started, finished] }
+      responses:
+        '200':
+          description: The course as stored
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CourseStatus' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+    delete:
+      tags: [courses]
+      operationId: removeMyCourse
+      summary: Take a course off the list (and any confirmation with it)
+      responses:
+        '204': { description: Removed (or was not there) }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /dash/students/{studentId}/courses:
+    get:
+      tags: [courses, dashboard]
+      operationId: listStudentCourses
+      summary: A student's course list on the student page (D-04, FR-111)
+      description: Only for a student the caller can see on the dashboard (both consents in force); others get `404`.
+      security:
+        - staffSession: []
+      parameters:
+        - { in: path, name: studentId, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Newest change first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/CourseStatus' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /dash/students/{studentId}/courses/{courseId}/confirm:
+    post:
+      tags: [courses, dashboard]
+      operationId: confirmStudentCourse
+      summary: Confirm a started or finished course ("I saw the certificate" or "I know they went")
+      description: |
+        Confirms the status the student shows now; `confirmed_status` keeps what was confirmed if the student moves
+        on later. A saved course cannot be confirmed (`409 not_started`). Nothing is uploaded; audit-logged
+        (`dash.course_confirm`).
+      security:
+        - staffSession: []
+          csrfToken: []
+      parameters:
+        - { in: path, name: studentId, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: courseId, required: true, schema: { type: string, pattern: '^[a-z0-9_]{1,64}$' } }
+      responses:
+        '200':
+          description: The course with the confirmation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CourseStatus' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: The student has not started this course yet
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
 
   /dash/classes/{classId}/consent-slips:
     get:
@@ -1598,6 +1769,124 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /admin/plan:
+    get:
+      tags: [admin]
+      operationId: getSchoolPlan
+      summary: The school's licence, seats used and end date (FR-107)
+      description: >-
+        The licence in force (the same one a class-code join checks), else the one that ended last; all fields empty
+        when the school never had one. `seats_used` counts students with an active parent or self consent who are
+        not archived: unconsented joins use no seat. A school admin, for their own school (another school answers
+        404); a platform admin, for the school named by `school_id`; anyone else 403. No payment data. `Cache-Control`
+        no-store.
+      security:
+        - staffSession: []
+      parameters:
+        - { in: query, name: school_id, schema: { type: string, format: uuid }, description: Platform admins only }
+      responses:
+        '200':
+          description: The plan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SchoolPlan' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /admin/courses:
+    get:
+      tags: [admin, courses]
+      operationId: listSchoolCourses
+      summary: The school's own courses for its students (D-14, FR-115)
+      description: >-
+        Courses not removed, oldest first. A school admin, for their own school (another school answers 404); a
+        platform admin, for the school named by `school_id`; anyone else 403. `Cache-Control` no-store.
+      security:
+        - staffSession: []
+      parameters:
+        - { in: query, name: school_id, schema: { type: string, format: uuid }, description: Platform admins only }
+      responses:
+        '200':
+          description: The courses
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/AdminSchoolCourse' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [admin, courses]
+      operationId: addSchoolCourse
+      summary: Add a course the school has access to (FR-115)
+      description: |
+        Needs an active pilot or institution licence (`403 licence_inactive`). At most 50 courses per school
+        (`422 errors.school_courses.too_many`). Paths must be known path ids and topics known topic ids
+        (`errors.paths.unknown`, `errors.topics.unknown`); chosen classes must be this school's. The link must be
+        https with a real host name; tracking codes (`utm_*`, `fbclid`, `gclid`) are removed. Audit-logged
+        (`admin.course_add`).
+      security:
+        - staffSession: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SchoolCourseIn' }
+      responses:
+        '201':
+          description: Added
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminSchoolCourse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /admin/courses/{courseId}:
+    parameters:
+      - { in: path, name: courseId, required: true, schema: { type: string, pattern: '^school_[0-9a-f]{32}$' } }
+      - { in: query, name: school_id, schema: { type: string, format: uuid }, description: Platform admins only }
+    patch:
+      tags: [admin, courses]
+      operationId: editSchoolCourse
+      summary: Change some fields of a school course (the same rules as adding)
+      description: Needs an active licence (`403 licence_inactive`). Audit-logged (`admin.course_edit`).
+      security:
+        - staffSession: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SchoolCoursePatch' }
+      responses:
+        '200':
+          description: Changed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminSchoolCourse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+    delete:
+      tags: [admin, courses]
+      operationId: removeSchoolCourse
+      summary: Remove a school course
+      description: >-
+        Hides it from students; it stays in a student's My courses with its title so a teacher's confirmation is not
+        lost. Works without a licence. Audit-logged (`admin.course_remove`).
+      security:
+        - staffSession: []
+          csrfToken: []
+      responses:
+        '204': { description: Removed }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /admin/content-packs:
     post:
       tags: [admin]
@@ -1798,6 +2087,23 @@ paths:
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '200': { description: OK }
 
+  /features:
+    get:
+      tags: [admin]
+      operationId: features
+      summary: Optional paths this server offers, so the app shows only what works
+      security: []
+      responses:
+        '200':
+          description: Switches
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [individual_signup]
+                properties:
+                  individual_signup: { type: boolean }
+
 components:
   securitySchemes:
     studentAuth:
@@ -1963,7 +2269,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         type: { type: string, enum: [parent, assent, research, teacher_visibility, self] }
-        method: { type: string, enum: [school_form, otp, in_app, self] }
+        method: { type: string, enum: [school_form, otp, in_app, self, parent_link] }
         notice_version: { type: string }
         granted_at: { type: string, format: date-time }
         withdrawn_at: { type: [string, 'null'], format: date-time }
@@ -2346,7 +2652,7 @@ components:
         roster: { $ref: '#/components/schemas/RosterRow' }
         class_name: { type: string }
         school: { type: string }
-        consent_method: { type: [string, 'null'], enum: [school_form, otp, in_app, self, null] }
+        consent_method: { type: [string, 'null'], enum: [school_form, otp, in_app, self, parent_link, null] }
         recommendation:
           type: [object, 'null']
           properties:
@@ -2399,6 +2705,87 @@ components:
         class_id: { type: string, format: uuid }
         class_code: { type: string, examples: ['RYB-4K2'] }
         expires_at: { type: string, format: date-time }
+
+    SchoolCourseIn:
+      type: object
+      additionalProperties: false
+      required: [title, provider, mode, cost, paths]
+      properties:
+        title: { type: string, minLength: 3, maxLength: 80 }
+        provider: { type: string, minLength: 2, maxLength: 80 }
+        summary: { type: string, maxLength: 200 }
+        url: { type: [string, 'null'], maxLength: 300, description: https only; tracking codes removed }
+        mode: { type: string, enum: [online, physical, both] }
+        cost: { type: string, enum: [free, school_paid, paid] }
+        paths: { type: array, minItems: 1, maxItems: 6, items: { type: string } }
+        min_class: { type: [integer, 'null'], minimum: 8, maximum: 12 }
+        class_ids: { type: [array, 'null'], items: { type: string, format: uuid }, description: null means every class }
+        topics: { type: array, maxItems: 10, items: { type: string } }
+        school_id: { type: [string, 'null'], format: uuid, description: Platform admins only }
+
+    SchoolCoursePatch:
+      type: object
+      additionalProperties: false
+      description: Any fields of SchoolCourseIn except school_id; the result must pass the same rules.
+      properties:
+        title: { type: string }
+        provider: { type: string }
+        summary: { type: string }
+        url: { type: [string, 'null'] }
+        mode: { type: string }
+        cost: { type: string }
+        paths: { type: array, items: { type: string } }
+        min_class: { type: [integer, 'null'] }
+        class_ids: { type: [array, 'null'], items: { type: string, format: uuid } }
+        topics: { type: array, items: { type: string } }
+
+    SchoolCourse:
+      type: object
+      required: [id, source, title, provider, summary, url, mode, cost, paths, min_class, topics]
+      properties:
+        id: { type: string, pattern: '^school_[0-9a-f]{32}$' }
+        source: { type: string, enum: [school] }
+        title: { type: string }
+        provider: { type: string }
+        summary: { type: string }
+        url: { type: [string, 'null'] }
+        mode: { type: string, enum: [online, physical, both] }
+        cost: { type: string, enum: [free, school_paid, paid] }
+        paths: { type: array, items: { type: string } }
+        min_class: { type: [integer, 'null'] }
+        topics: { type: array, items: { type: string } }
+
+    AdminSchoolCourse:
+      allOf:
+        - { $ref: '#/components/schemas/SchoolCourse' }
+        - type: object
+          required: [class_ids, created_at, updated_at]
+          properties:
+            class_ids: { type: [array, 'null'], items: { type: string, format: uuid } }
+            created_at: { type: string, format: date-time }
+            updated_at: { type: string, format: date-time }
+
+    CourseStatus:
+      type: object
+      required: [course_id, title, status, updated_at, confirmed_status, confirmed_at]
+      properties:
+        course_id: { type: string }
+        title: { type: string, description: From courses.json }
+        status: { type: string, enum: [saved, started, finished] }
+        updated_at: { type: string, format: date-time }
+        confirmed_status: { type: [string, 'null'], enum: [started, finished, null], description: What a teacher confirmed }
+        confirmed_at: { type: [string, 'null'], format: date-time }
+
+    SchoolPlan:
+      type: object
+      required: [kind, seats, seats_used, starts_at, ends_at, active]
+      properties:
+        kind: { type: [string, 'null'], enum: [pilot, institution, null] }
+        seats: { type: [integer, 'null'], description: null means no seat limit (a pilot) }
+        seats_used: { type: integer, minimum: 0 }
+        starts_at: { type: [string, 'null'], format: date-time }
+        ends_at: { type: [string, 'null'], format: date-time }
+        active: { type: boolean }
 
     ConsentForm:
       type: object

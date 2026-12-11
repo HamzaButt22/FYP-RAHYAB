@@ -2,6 +2,8 @@
 
     GET /p/{token}              the report, server-rendered (Jinja2, autoescaped), no login, no app
     GET /p/static/{name}        parent.css, parent.js and the design tokens (tokens.css)
+    GET /c/{token}              the family OK page (P-02) for a student who joined with no class
+    POST /c/{token}             the family's answer: yes (with the guardian tick), no, or take the OK back
 
 Built from the **stored** result the link was made for, never recomputed (TC-SHARE-06). An unknown, expired or
 revoked link, a withdrawn consent or an archived student all get the same 410 page. Every response carries a
@@ -20,16 +22,19 @@ import json
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs
+from uuid import UUID
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 from jinja2 import Environment, FileSystemLoader, select_autoescape
-from sqlalchemy import Engine, text
+from sqlalchemy import Connection, Engine, text
 
 from rahyaab_api import staff_auth as sa
 from rahyaab_api.db import get_engine
 from rahyaab_api.ratelimit import digest, hit, peek
 from rahyaab_api.routers.results import frameworks, frameworks_dir
+from rahyaab_api.settings import Settings
 
 router = APIRouter(tags=["parent"])
 
@@ -56,6 +61,17 @@ HEADERS = {
     "Cache-Control": "no-store",
     "X-Robots-Tag": "noindex, nofollow",
 }
+
+# The family OK page posts its own form, so it may send a form to itself (and nowhere else).
+CONSENT_HEADERS = {
+    **HEADERS,
+    "Content-Security-Policy": HEADERS["Content-Security-Policy"].replace(
+        "form-action 'none'", "form-action 'self'"
+    ),
+}
+NOTICE_VERSION = "parent-link-2026-12"
+RELATIONS = [("mother", "Mother"), ("father", "Father"), ("guardian", "Guardian")]
+FORM_LIMIT = 2048  # bytes: the answer is three short fields
 
 TYPE_WORDS = {
     "R": "hands-on work",
@@ -274,3 +290,147 @@ def report_page(token: str, request: Request) -> Response:
         provisional=str(versions.get("irt", "")).startswith("m1-counts"),
     )
     return HTMLResponse(html, headers=HEADERS)
+
+
+# ------------------------------------------------------------------------------------------ family OK
+_CONSENT_LINK = text(
+    """
+    SELECT sl.id, st.id AS student_id, st.nickname,
+           (SELECT max(co.granted_at) FROM consent co WHERE co.student_id = st.id
+            AND co.type IN ('parent', 'self') AND co.withdrawn_at IS NULL) AS ok_since
+    FROM share_link sl JOIN student st ON st.id = sl.student_id
+    WHERE sl.token_hash = :h AND sl.scope = 'consent' AND sl.revoked_at IS NULL AND sl.expires_at > now()
+      AND st.archived_at IS NULL AND st.class_id IS NULL
+    """
+)
+
+
+def _consent_page(status: int = 200, **values: Any) -> HTMLResponse:
+    html = TEMPLATES.get_template("consent.html").render(relations=RELATIONS, **values)
+    return HTMLResponse(html, status_code=status, headers=CONSENT_HEADERS)
+
+
+def _family_switch(request: Request) -> bool:
+    settings: Settings = request.app.state.settings
+    return settings.individual_on
+
+
+@router.get("/c/{token}", response_class=HTMLResponse)
+def consent_page(token: str, request: Request) -> Response:
+    """Shows the notice and the question, or (after an OK) the way to take it back. Never records anything,
+    so a link preview fetching the page changes nothing."""
+    if not _family_switch(request):
+        return Response(status_code=404, headers=HEADERS)
+    engine = get_engine(request)
+    ip = request.client.host if request.client else "unknown"
+    if _limited(engine, ip):
+        return _too_many()
+    if len(token) != 22 or not token.isascii() or not token.isalnum():
+        return _too_many() if _count_unknown(engine, ip) else _gone()
+    with engine.begin() as conn:
+        row = conn.execute(_CONSENT_LINK, {"h": sa.token_digest(token)}).first()
+        if row is not None:
+            conn.execute(text("UPDATE share_link SET views = views + 1 WHERE id = :i"), {"i": row.id})
+    if row is None:
+        return _too_many() if _count_unknown(engine, ip) else _gone()
+    if row.ok_since is not None:
+        return _consent_page(state="granted", nickname=row.nickname, since=f"{row.ok_since:%d %B %Y}")
+    return _consent_page(state="ask", nickname=row.nickname)
+
+
+@router.post("/c/{token}", response_class=HTMLResponse)
+async def consent_answer(token: str, request: Request) -> Response:
+    if not _family_switch(request):
+        return Response(status_code=404, headers=HEADERS)
+    engine = get_engine(request)
+    ip = request.client.host if request.client else "unknown"
+    if _limited(engine, ip):
+        return _too_many()
+    if len(token) != 22 or not token.isascii() or not token.isalnum():
+        return _too_many() if _count_unknown(engine, ip) else _gone()
+    raw = await request.body()
+    form = {k: v[0] for k, v in parse_qs(raw[:FORM_LIMIT].decode("utf-8", "replace")).items()}
+    decision, relation = form.get("decision", ""), form.get("relation", "")
+    with engine.connect() as conn:
+        row = conn.execute(_CONSENT_LINK, {"h": sa.token_digest(token)}).first()
+    if row is None:
+        return _too_many() if _count_unknown(engine, ip) else _gone()
+
+    # A form with a mistake changes nothing, so the link still works for the next try.
+    asking = row.ok_since is None
+    if decision not in ("yes", "no", "withdraw"):
+        return _consent_page(
+            422, state="ask", nickname=row.nickname, error="Please press one of the buttons."
+        )
+    if decision == "yes" and asking and (relation not in dict(RELATIONS) or form.get("guardian") != "yes"):
+        return _consent_page(
+            422,
+            state="ask",
+            nickname=row.nickname,
+            relation=relation,
+            error="Please choose who you are, and tick that you are this student's parent or legal guardian.",
+        )
+
+    with engine.begin() as conn:
+        # The link is used up in the same step as the answer: of two answers sent together, only one counts.
+        used = conn.execute(
+            text(
+                "UPDATE share_link SET revoked_at = now() "
+                "WHERE id = :i AND revoked_at IS NULL AND expires_at > now() RETURNING id"
+            ),
+            {"i": row.id},
+        ).first()
+        if used is None:
+            state = "gone"
+        elif decision == "yes" and asking:
+            _record_ok(conn, row.student_id, relation)
+            state = "yes"
+        elif decision == "withdraw" and not asking:
+            _take_back(conn, row.student_id)
+            state = "withdrawn"
+        else:
+            state = "no"
+    if state == "gone":
+        return _gone()
+    return _consent_page(state=state, nickname=row.nickname)
+
+
+def _record_ok(conn: Connection, student_id: UUID, relation: str) -> None:
+    conn.execute(
+        text(
+            "INSERT INTO consent (student_id, type, method, notice_version) "
+            "VALUES (:s, 'parent', 'parent_link', :v)"
+        ),
+        {"s": student_id, "v": NOTICE_VERSION},
+    )
+    # The relation is kept only here: the consent row has no column for it, and no contact data exists.
+    conn.execute(
+        text(
+            "INSERT INTO audit_log (actor, action, object) "
+            "VALUES ('system:family', 'consent.parent_link', :o)"
+        ),
+        {"o": f"student:{student_id} relation:{relation}"},
+    )
+
+
+def _take_back(conn: Connection, student_id: UUID) -> None:
+    """FR-70: sync stops (the phone's next refresh says `withdrawn`) and report links close; the purge job
+    deletes the profile 30 days later."""
+    conn.execute(
+        text(
+            "UPDATE consent SET withdrawn_at = now() WHERE student_id = :s AND withdrawn_at IS NULL "
+            "AND type IN ('parent', 'self', 'research', 'teacher_visibility')"
+        ),
+        {"s": student_id},
+    )
+    conn.execute(
+        text("UPDATE share_link SET revoked_at = now() WHERE student_id = :s AND revoked_at IS NULL"),
+        {"s": student_id},
+    )
+    conn.execute(
+        text(
+            "INSERT INTO audit_log (actor, action, object) "
+            "VALUES ('system:family', 'consent.parent_link_withdraw', :o)"
+        ),
+        {"o": f"student:{student_id}"},
+    )

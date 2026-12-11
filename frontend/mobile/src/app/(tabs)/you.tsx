@@ -53,6 +53,12 @@ export default function YouScreen() {
         {tx('you.title')}
       </AppText>
       <DetailsRow profile={profile} />
+      <Button
+        kind="text"
+        label={tx('myCourses.title')}
+        accessibilityLabel={tx('myCourses.open')}
+        onPress={() => router.push('/my-courses')}
+      />
 
       <AppText variant="heading" accessibilityRole="header">
         {tx('settings.title')}

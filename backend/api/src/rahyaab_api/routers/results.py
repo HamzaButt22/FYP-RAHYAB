@@ -118,7 +118,9 @@ def _gather(
                               'value_choice')
               -- FR-101: after a class check-in, play less than 12 months old is reused; older play is not
               AND re.received_at > now() - interval '12 months'
-            ORDER BY re.event_id
+            -- runs in the order they started (UUIDv7 ids), then the run's own seq: two events in the same
+            -- millisecond have random event_id order, and a changed value pick must stay the later one
+            ORDER BY gr.id, re.seq
             """
         ),
         {"s": student_id},

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{# P-02 Family OK (FR-05 method c, FR-70; RFC-0004 as built 10 Dec 2026). DRAFT notice text: the ethics office
+   reviews it before the switch is turned on outside development. #}
+{% block title %}Family OK{% endblock %}
+{% block preview %}
+<meta property="og:title" content="Rahyaab: your child is asking for your OK">
+<meta property="og:description" content="Open to read what Rahyaab is and say yes or no.">
+{% endblock %}
+{% block children %}{% endblock %}
+{% block content %}
+<main id="consent">
+{% if state == "ask" %}
+  <p class="muted">Family OK</p>
+  <h1>{{ nickname }} is asking for your OK to use Rahyaab</h1>
+  <section class="card" aria-labelledby="what-title">
+    <h2 id="what-title">What is Rahyaab?</h2>
+    <p>An app for students in classes 8 to 12. Your child plays short games about what they enjoy and what they are good at. Rahyaab then suggests study paths that may fit, with reasons and a Plan B. It never gives one single answer.</p>
+  </section>
+  <section class="card" aria-labelledby="data-title">
+    <h2 id="data-title">What is kept</h2>
+    <ul class="reasons">
+      <li>A nickname, the class and an age group. Not the birth date.</li>
+      <li>What your child chooses in the games.</li>
+      <li>We never ask for their real name, phone number, email or photo. We do not ask for yours.</li>
+      <li>Until you say yes, nothing your child plays leaves their phone.</li>
+    </ul>
+  </section>
+  <section class="card" aria-labelledby="back-title">
+    <h2 id="back-title">You can change your mind</h2>
+    <p>Ask your child for a new family link and open it. You can take back your OK there. Their saved data is then deleted within 30 days. Your child can also delete everything from the app's settings.</p>
+  </section>
+
+  <form method="post" class="card" novalidate>
+    {% if error %}<p class="error" role="alert" id="form-error">{{ error }}</p>{% endif %}
+    <fieldset>
+      <legend>You are {{ nickname }}'s</legend>
+      {% for value, label in relations %}
+      <label class="choice"><input type="radio" name="relation" value="{{ value }}"{% if value == relation %} checked{% endif %}> {{ label }}</label>
+      {% endfor %}
+    </fieldset>
+    <label class="choice"><input type="checkbox" name="guardian" value="yes"{% if error %} aria-describedby="form-error"{% endif %}> I am this student's parent or legal guardian.</label>
+    <div class="actions">
+      <button type="submit" name="decision" value="yes" class="primary">Yes, I agree</button>
+      <button type="submit" name="decision" value="no">No, I don't agree</button>
+    </div>
+    <p class="small muted">This link works once, for 7 days.</p>
+  </form>
+{% elif state == "granted" %}
+  <p class="muted">Family OK</p>
+  <h1>You said OK for {{ nickname }} on {{ since }}</h1>
+  <p>If you want to take it back, press the button. {{ nickname }} can keep using the app, but nothing they play is saved any more, and their saved data is deleted within 30 days.</p>
+  <form method="post" class="card">
+    <div class="actions">
+      <button type="submit" name="decision" value="withdraw">Take back my OK</button>
+      <button type="submit" name="decision" value="no">Keep my OK</button>
+    </div>
+  </form>
+{% elif state == "yes" %}
+  <h1>Thank you</h1>
+  <p>Your OK for {{ nickname }} is saved. Their games are now saved too. You can close this page.</p>
+{% elif state == "withdrawn" %}
+  <h1>Your OK is taken back</h1>
+  <p>Nothing {{ nickname }} plays is saved any more. Their saved data will be deleted within 30 days.</p>
+{% else %}
+  <h1>Nothing has changed</h1>
+  <p>You can close this page. If you change your mind, ask {{ nickname }} for a new family link.</p>
+{% endif %}
+</main>
+{% endblock %}

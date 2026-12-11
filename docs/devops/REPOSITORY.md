@@ -33,8 +33,8 @@ The GitHub repository (`HamzaButt22/FYP-RAHYAB`) and the local folder (`W:\Devel
 | — | `infra/k8s/` (new: Kustomize base + staging and production overlays) | Deployment on Kubernetes when needed |
 | — | `infra/backup/` (new: backup image: `pg_dump` → `age` → off-site) | Nightly encrypted backups |
 | — | `.github/workflows/` (`ci.yml`, `security.yml`, `release.yml`, `mobile-build.yml`) and `.github/dependabot.yml` | CI/CD |
-| `career-game-prototype/` | `prototypes/career-game-prototype/` | Reference for porting the planning task and telemetry |
-| `RahYaab Application/` | `prototypes/rahyaab-application/` | Reference only. **Never give a build of it to students:** it shows a demo admin login, uses a non-cryptographic password hash, keeps data in plain storage, and has no role, ownership or consent checks (`docs/project/REVIEW_LOG.md`, prototype pack) |
+| `career-game-prototype/` | `archive/prototypes/career-game-prototype/` | Reference for porting the planning task and telemetry |
+| `RahYaab Application/` | `archive/prototypes/rahyaab-application/` | Reference only. **Never give a build of it to students:** it shows a demo admin login, uses a non-cryptographic password hash, keeps data in plain storage, and has no role, ownership or consent checks (`docs/project/REVIEW_LOG.md`, prototype pack) |
 | `riasec_career_game/`, `demos/big-five-game/`, `System Design/` | `archive/riasec-career-game/`, `archive/big-five-game/`, `archive/system-design-drawio/` | Superseded; kept for history. They can be removed from `main` later after a tag (§4) |
 
 The full layout is described in the root `README.md`.
@@ -85,7 +85,7 @@ git commit -m "chore: reorganise into frontend, backend, database and infra; add
 git merge origin/main
 ```
 
-Git usually applies `main`'s changes to the moved files by itself. If it reports conflicts, keep the new folder paths (`prototypes/rahyaab-application/…`, `archive/…`) and resolve each file, then `git add` it and `git commit`. Afterwards, stop tracking anything `.gitignore` now covers (for example the `.pyc` files `main` still had):
+Git usually applies `main`'s changes to the moved files by itself. If it reports conflicts, keep the new folder paths (`archive/prototypes/rahyaab-application/…`, `archive/…`) and resolve each file, then `git add` it and `git commit`. Afterwards, stop tracking anything `.gitignore` now covers (for example the `.pyc` files `main` still had):
 
 ```bash
 git ls-files -ci --exclude-standard

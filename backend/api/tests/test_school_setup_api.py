@@ -249,3 +249,48 @@ def test_tc_adm_06_a_new_code_stops_the_old_one(client: TestClient, school: Scho
         assert client.post(ROTATE, json={"class_id": str(foreign)}, headers=csrf).status_code == 404
     finally:
         other.cleanup()
+
+
+# ------------------------------------------------------------------------------------------- plan
+PLAN = "/v1/admin/plan"
+
+
+def test_tc_lic_03_plan_shows_the_licence_seats_used_and_end_date(client: TestClient, school: School) -> None:
+    world = school.world
+    world.set_licence("institution", seats=5)
+    class_id, code = world.add_class()
+    school.join(class_id, code)  # consented: uses a seat
+    school.join(class_id, code)
+    school.join(class_id, code, consented=False)  # an unconsented join uses no seat (FR-107)
+    head, _ = as_head(school)
+    r = client.get(PLAN)
+    assert r.status_code == 200 and r.headers["Cache-Control"] == "no-store"
+    plan = r.json()
+    assert (plan["kind"], plan["seats"], plan["seats_used"], plan["active"]) == ("institution", 5, 2, True)
+    assert plan["ends_at"] > plan["starts_at"]
+
+    world.set_licence("pilot")  # a pilot has no seat limit
+    plan = client.get(PLAN).json()
+    assert (plan["kind"], plan["seats"], plan["seats_used"], plan["active"]) == ("pilot", None, 2, True)
+
+    world.set_licence("institution", seats=5, expired=True)  # the last one ended: shown as ended
+    plan = client.get(PLAN).json()
+    assert (plan["kind"], plan["active"]) == ("institution", False)
+
+    world.set_licence(None)
+    plan = client.get(PLAN).json()
+    assert (plan["kind"], plan["active"], plan["ends_at"]) == (None, False, None)
+
+
+def test_tc_lic_03_only_school_admins_see_the_plan(client: TestClient, school: School) -> None:
+    client.cookies.clear()
+    assert client.get(PLAN).status_code == 401
+    for role in ("teacher", "counsellor"):
+        school.as_staff(school.add_staff(role))
+        assert client.get(PLAN).status_code == 403
+    other = World(school.admin)
+    try:
+        as_head(school)
+        assert client.get(f"{PLAN}?school_id={other.school_id}").status_code == 404
+    finally:
+        other.cleanup()

@@ -17,11 +17,10 @@ Final Year Project, BS Computer Science, Riphah International University (2026�
 | `infra/k8s/` | Kubernetes manifests (Kustomize: staging and production overlays) | `infra/k8s/README.md` |
 | `infra/backup/` | Nightly encrypted, off-site database backup image | `infra/backup/Dockerfile` |
 | `.github/` | CI/CD workflows, Dependabot, PR and issue templates | `docs/devops/CI_CD.md` |
-| `design/` | Brand, design tokens, 55 screen designs, game design and framework data | `design/README.md` |
-| `docs/` | SRS, MVP, plan, architecture, API spec, security, privacy, tests, research | `docs/README.md` |
+| `design/` | Brand, design tokens, screen designs, game design and framework data; the original game design documents in `design/game/sources/` | `design/README.md` |
+| `docs/` | SRS, MVP, plan, architecture, API spec, security, privacy, tests, research | `docs/README.md`; to review the project, `docs/project/AUDIT_GUIDE.md` |
 | `project-summary/` | One-page overview of the project so far | `project-summary/README.md` |
-| `prototypes/` | Earlier prototypes, kept as read-only reference | — |
-| `archive/` | Superseded work (Big Five demo, RIASEC browser game, draw.io diagrams) | — |
+| `archive/` | Read-only: superseded work (Big Five demo, RIASEC browser game, draw.io diagrams), the earlier prototypes (`archive/prototypes/`) and the stand-alone game builds G1–G4 (`archive/games/`) that the app's games were ported from | `docs/game/GAMES_INTEGRATION.md` |
 
 ## Quick start
 

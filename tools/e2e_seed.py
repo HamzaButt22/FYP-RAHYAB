@@ -7,7 +7,8 @@ role) and CODE_PEPPER set, as `tools/dev.py e2e` does. It refuses any database t
 
 Each run first deletes the previous run's "E2E Test School" (a fixed id), then makes, all invented:
 - the school, a pilot licence and class 9-E2E;
-- a teacher of that class with a random password (written only to the git-ignored state file);
+- a teacher of that class with a random password (written only to the git-ignored state file), and a school
+  admin with the same password (Plan page, D-13);
 - three Form A consent slips: A-0001 and A-0002 recorded with the teacher box ticked, A-0003 printed only;
 - two students who join through the running API with the claim codes of A-0001 and A-0002;
 - four weeks of play for each, inserted like backend/api/tests/test_results.py, then POST /results/compute;
@@ -45,6 +46,7 @@ API = os.environ.get("E2E_API_URL", "http://localhost:8000").rstrip("/")
 SCHOOL_ID = uuid.UUID("e2e00000-0000-4000-8000-000000000001")  # fixed, so the next run can remove it
 PACK = "e2e-2026.11.0"
 TEACHER = "e2e-teacher@example.test"
+HEAD = "e2e-head@example.test"  # a school admin, for the Plan page (D-13)
 RIASEC = "RIASEC"
 PAIRS = [f"{a}-{b}" for i, a in enumerate(RIASEC) for b in RIASEC[i + 1 :]]
 STUDENTS = [("Ayan_E2E", "IRCSEA"), ("Sana_E2E", "SAECIR")]  # invented nicknames and preferences
@@ -102,6 +104,8 @@ def remove_previous(conn: Connection) -> None:
     )
     conn.execute(text("DELETE FROM staff_user WHERE school_id = :s OR email = :e"), {"s": SCHOOL_ID, "e": TEACHER})
     conn.execute(text("DELETE FROM school WHERE id = :s"), {"s": SCHOOL_ID})
+    # The student who joined on their own (no class) for the family OK page (P-02).
+    conn.execute(text("DELETE FROM student WHERE class_id IS NULL AND nickname = :n"), {"n": ALONE})
     # Fresh counters for the browser: the parent page, staff sign-in and joins are rate limited per address.
     conn.execute(
         text(
@@ -109,6 +113,9 @@ def remove_previous(conn: Connection) -> None:
             "OR key LIKE 'staff\\_mfa\\_%' OR key LIKE 'share\\_%' OR key LIKE 'join:ip:%'"
         )
     )
+
+
+ALONE = "E2E_Alone"
 
 
 def device_key() -> str:
@@ -186,6 +193,13 @@ def main() -> None:
             {"s": SCHOOL_ID, "e": TEACHER, "h": sa.hash_password(password)},
         ).scalar_one()
         conn.execute(text("INSERT INTO staff_class (staff_id, class_id) VALUES (:s, :c)"), {"s": staff_id, "c": class_id})
+        conn.execute(
+            text(
+                "INSERT INTO staff_user (school_id, email, password_hash, role) "
+                "VALUES (:s, :e, :h, 'school_admin')"
+            ),
+            {"s": SCHOOL_ID, "e": HEAD, "h": sa.hash_password(password)},
+        )
         for serial, claim in claims.items():
             recorded = serial != "A-0003"
             conn.execute(
@@ -252,6 +266,18 @@ def main() -> None:
     for s in students:
         del s["token"], s["result_id"]  # the tests act as a parent and a teacher, never as the student
 
+    # A student on their own and a family link for the OK page (P-02; needs individual_signup on, as in dev).
+    body = {
+        "grade": 10,
+        "birth_year": 2010,
+        "birth_month": 3,
+        "nickname": ALONE,
+        "lang": "en",
+        "device": {"device_tier": "low", "os_major": 13, "app_version": "0.1.0", "public_key": device_key()},
+    }
+    alone = must(201, call("POST", "/auth/student/individual", body), "join on your own")
+    family = [must(201, call("POST", "/share-links", {"scope": "consent"}, alone["access_token"]), "family link")]
+
     STATE.parent.mkdir(parents=True, exist_ok=True)
     STATE.write_text(
         json.dumps(
@@ -259,15 +285,17 @@ def main() -> None:
                 "api": API,
                 "class": {"id": str(class_id), "name": "9-E2E"},
                 "teacher": {"email": TEACHER, "password": password},
+                "head": {"email": HEAD, "password": password},
                 "students": students,
                 "revoked_url": revoked["url"],
+                "alone": {"nickname": ALONE, "family_url": family[0]["url"]},
                 "forms": {"claimed": ["A-0001", "A-0002"], "printed": ["A-0003"]},
             },
             indent=2,
         ),
         encoding="utf-8",
     )
-    print(f"e2e seed: E2E Test School, class 9-E2E, 2 students with results, 3 links -> {STATE.relative_to(ROOT)}")
+    print(f"e2e seed: E2E Test School, class 9-E2E, 2 students with results, 3 links, 1 student on their own -> {STATE.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

@@ -1,24 +1,21 @@
-// Joining a class (POST /v1/auth/student/join), re-linking a profile with a teacher's code
+// Joining a class (POST /v1/auth/student/join) or on your own (POST /v1/auth/student/individual), the family
+// link for a student on their own (POST /v1/share-links scope consent, GET /v1/consents), re-linking a profile with a teacher's code
 // (POST /v1/auth/student/relink, FR-12) and claiming a consent slip (POST /v1/consents:claim),
 // with every server answer turned into something the screens can explain (forms-and-errors.md §2, §4).
 
 import Constants from 'expo-constants';
 
-import { postJson, type ApiResult } from '@/api/client';
+import { getJson, postJson, type ApiResult } from '@/api/client';
 import { getAccessToken, saveConsentState, saveTokens, type Session, type TokenPair } from '@/state/session';
 import { deviceInfo, getOrCreateKey } from '../../modules/device-key';
+import { joinRequest, type JoinFields } from './request';
+import { familyOkGiven, type ConsentRecord } from './rules';
 
 export type JoinField = 'class_code' | 'nickname' | 'grade' | 'birth_year' | 'birth_month';
 const JOIN_FIELDS: readonly string[] = ['class_code', 'nickname', 'grade', 'birth_year', 'birth_month'];
 
-export type JoinForm = {
-  classCode: string;
-  nickname: string;
-  grade: number;
-  birthYear: number;
-  birthMonth: number;
-  lang: 'en'; // English only (ADR-0016)
-};
+/** classCode null: joining on your own, with no class (only when the server offers it, see individualOffered). */
+export type JoinForm = JoinFields;
 
 /** Answers shared by joining and claiming. */
 type CommonOutcome =
@@ -73,16 +70,10 @@ async function thisDevice() {
 export async function joinClass(form: JoinForm): Promise<JoinOutcome> {
   const device = await thisDevice();
   if (!device) return { kind: 'failed' };
-  const result = await postJson<TokenPair>('/auth/student/join', {
-    class_code: form.classCode,
-    grade: form.grade,
-    birth_year: form.birthYear,
-    birth_month: form.birthMonth,
-    nickname: form.nickname,
-    lang: form.lang,
-    device,
-  });
-  if (result.ok) return { kind: 'joined', session: await saveTokens(result.data, form.nickname) };
+  const alone = form.classCode === null;
+  const { path, body } = joinRequest(form, device);
+  const result = await postJson<TokenPair>(path, body);
+  if (result.ok) return { kind: 'joined', session: await saveTokens(result.data, form.nickname, alone) };
   if (result.kind === 'problem' && result.status === 422) {
     if (result.code === 'age_out_of_range') return { kind: 'age_stop' };
     const errors = result.errors.filter((e): e is { field: JoinField; code: string } =>
@@ -119,4 +110,42 @@ export async function claimSlip(claimCode: string): Promise<ClaimOutcome> {
   if (result.kind === 'problem' && result.status === 422) return { kind: 'format' };
   if (result.kind === 'problem' && result.status === 401) return { kind: 'signed_out' };
   return common(result);
+}
+
+/** Does this server let students join with no class code? Offline or unsure: no (the button stays hidden). */
+export async function individualOffered(): Promise<boolean> {
+  const result = await getJson<{ individual_signup?: boolean }>('/features');
+  return result.ok && result.data.individual_signup === true;
+}
+
+export type FamilyLinkOutcome =
+  | { kind: 'made'; url: string }
+  | { kind: 'signed_out' }
+  | { kind: 'too_many'; minutes: number }
+  | { kind: 'offline' }
+  | { kind: 'failed' };
+
+/** A new family link (7 days); it replaces the one sent before. */
+export async function makeFamilyLink(): Promise<FamilyLinkOutcome> {
+  const access = await getAccessToken();
+  if (!access.ok) return { kind: access.reason === 'offline' ? 'offline' : 'signed_out' };
+  const result = await postJson<{ url: string }>('/share-links', { scope: 'consent' }, { accessToken: access.token });
+  if (result.ok) return { kind: 'made', url: result.data.url };
+  if (result.kind === 'problem' && result.status === 401) return { kind: 'signed_out' };
+  const other = common(result);
+  return other.kind === 'too_many' || other.kind === 'offline' ? other : { kind: 'failed' };
+}
+
+/** Has the family said OK on the link? Saves the new state when they have. */
+export async function checkFamilyOk(): Promise<'granted' | 'waiting' | 'signed_out' | 'offline' | 'failed'> {
+  const access = await getAccessToken();
+  if (!access.ok) return access.reason === 'offline' ? 'offline' : 'signed_out';
+  const result = await getJson<ConsentRecord[]>('/consents', { accessToken: access.token });
+  if (!result.ok) {
+    if (result.kind === 'offline') return 'offline';
+    return result.kind === 'problem' && result.status === 401 ? 'signed_out' : 'failed';
+  }
+  if (!familyOkGiven(result.data)) return 'waiting';
+  await saveConsentState('granted');
+  return 'granted';
 }

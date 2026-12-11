@@ -86,6 +86,33 @@ The phone number goes into `guardian_contact`, encrypted and in a separate role.
 - Not built: the PDF (`/p/{token}.pdf`, FR-69), the app's Share with family screen (S-14, next PR), and the
   retention job that deletes expired links (FR-84).
 
+## As built (10 Dec 2026): the family link for students on their own
+
+Hamza chose to build the individual path now **without SMS** (no gateway, no PTA sender ID). It sits behind the
+server setting `individual_signup` (on in development and test, **off in production until the supervisor and the
+ethics office agree**); `GET /v1/features` tells the app whether to show "Join on your own".
+
+- `POST /v1/auth/student/individual`: same age stop, limits and blocked-phone check as the class join; no class,
+  consent pending for every age (a self-declared adult gets no self-consent, FR-100).
+- `POST /v1/share-links` with `scope: consent`: only for a student with no class; 7 days; a new link closes the
+  old one. The app sends it through the phone's share sheet.
+- `GET /c/{token}` (P-02, `consent.html`): the notice (**draft text for the ethics review**), relation (mother,
+  father, guardian), the statement "I am this student's parent or legal guardian", **Yes / No**. Opening the page
+  records nothing, so a WhatsApp preview changes nothing. The page may post only to itself (CSP `form-action
+  'self'`), otherwise the same headers, limits and 410 page as `/p/{token}`.
+- `POST /c/{token}`: yes stores `consent(type = parent, method = parent_link, notice_version =
+  parent-link-2026-12)`; the relation goes only to the audit log (`consent.parent_link`). No phone, name or email
+  is asked for. Every answer uses the link up, except a form with a mistake.
+- Withdrawal (FR-70): a new link opened after an OK shows "Take back my OK": the student's consents get
+  `withdrawn_at`, their links close, the phone's next refresh says `withdrawn` (sync stops), and the purge job
+  deletes the profile 30 days later. `GET /v1/consents` (in the spec since v1, built now) lets the app check.
+- Research: `research_export` leaves out every student with no class (AGE_ASSURANCE.md).
+
+**What this proves, honestly:** less than an SMS code. Whoever holds the link (the student too) can press yes;
+the guardian statement and the audit trail are the only safeguards. That is why it is a separate method, kept
+out of research, and switched off in production. Tests: TC-IND-01 to 05 (`tests/test_individual_api.py`).
+Not built: SMS OTP (`/c/{token}/otp*`), subscriptions (FR-108).
+
 ## Security, privacy and accessibility
 
 - Opening a link by itself reveals only the nickname and the results the student chose to share. The student can hide task strengths before sharing.

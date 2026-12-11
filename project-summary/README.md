@@ -4,6 +4,8 @@ What has been done so far, in detail. Everything listed here is in this reposito
 
 16 Nov 2026: the interface is now English only (ADR-0016); entries below are kept as written.
 
+11 Dec 2026: for progress after 13 Nov see [`docs/project/DEV_LOG.md`](../docs/project/DEV_LOG.md), and for test and experiment results see [`docs/testing/EVIDENCE.md`](../docs/testing/EVIDENCE.md). The stand-alone games and the old prototypes are now in `archive/games/` and `archive/prototypes/`; the original game design documents are in `design/game/sources/`.
+
 ## 1. Research (`docs/research/`)
 
 - **3 full reports:**

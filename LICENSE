@@ -6,7 +6,7 @@ in whole or in part, without the prior written permission of the copyright holde
 
 Exceptions:
 - Third-party components keep their own licences, which are stated in their folders or package metadata
-  (for example prototypes/rahyaab-application/LICENSE for the Expo template code, the SIL OFL 1.1 fonts,
+  (for example archive/prototypes/rahyaab-application/LICENSE for the Expo template code, the SIL OFL 1.1 fonts,
   and the open-source libraries listed in each lockfile).
 - Data derived from the O*NET Database is used under CC BY 4.0: "This product includes information from the
   O*NET 31.0 Database by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA),

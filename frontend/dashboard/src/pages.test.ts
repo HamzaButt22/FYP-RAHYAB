@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bandsFor, daysSince, homeFor, lastGroup, parseRoute, percent, rankProblem, routeHash, validSection } from './api';
+import { bandsFor, canConfirm, courseProblems, type CourseRow, type SchoolCourseIn, daysSince, homeFor, lastGroup, parseRoute, percent, planView, rankProblem, routeHash, validSection, type SchoolPlan } from './api';
 import { lookup } from './i18n';
 
 const ID = '0b5e8a52-3f0e-4c4b-9d1a-2f6d7e8a9b01';
@@ -112,5 +112,88 @@ describe('school setup', () => {
       ...['classes', 'disable', 'enable', 'resetPassword', 'resetTwoStep'].map((a) => `school.done.${a}`),
     ];
     for (const key of keys) expect(lookup(key, { email: 'x' })).not.toBe(key);
+  });
+});
+
+describe('school plan (D-13, FR-107, TC-LIC-03)', () => {
+  const now = new Date('2026-12-09T10:00:00Z');
+  const base = { kind: 'institution' as const, seats: 5, seats_used: 2, starts_at: '2026-09-01T00:00:00Z', ends_at: '2026-12-31T00:00:00Z', active: true };
+
+  it('has its own address, for school admins only', () => {
+    expect(parseRoute('#/plan')).toEqual({ page: 'plan' });
+    expect(routeHash({ page: 'plan' })).toBe('#/plan');
+    expect(homeFor('school_admin', { page: 'plan' })).toEqual({ page: 'plan' });
+    expect(homeFor('teacher', { page: 'plan' })).toEqual({ page: 'classes' });
+    expect(homeFor('counsellor', { page: 'plan' })).toEqual({ page: 'classes' });
+  });
+
+  it('says the kind, seats used, end date and days left', () => {
+    const shown = (plan: SchoolPlan) => {
+      const v = planView(plan, now);
+      if (v.state === 'none') throw new Error('expected a plan');
+      return v;
+    };
+    expect(planView(base, now)).toEqual({ state: 'active', kind: 'institution', seats: { used: 2, total: 5, percent: 40, full: false }, endsOn: '31 Dec 2026', daysLeft: 22, soon: true });
+    expect(shown({ ...base, seats_used: 5 }).seats).toEqual({ used: 5, total: 5, percent: 100, full: true });
+    expect(shown({ ...base, ends_at: '2027-06-30T00:00:00Z' }).soon).toBe(false); // more than 30 days left
+    expect(shown({ ...base, kind: 'pilot', seats: null }).seats).toEqual({ used: 2, total: null, percent: null, full: false });
+    expect(planView({ ...base, active: false, ends_at: '2026-11-30T00:00:00Z' }, now)).toMatchObject({ state: 'ended', endsOn: '30 Nov 2026', daysLeft: 0 });
+    expect(planView({ kind: null, seats: null, seats_used: 0, starts_at: null, ends_at: null, active: false }, now)).toEqual({ state: 'none' });
+  });
+
+  it('has every line the page shows', () => {
+    for (const key of ['nav.plan', 'plan.title', 'plan.kind.pilot', 'plan.kind.institution', 'plan.seats', 'plan.seatsLabel', 'plan.kindLabel', 'plan.endsLabel', 'plan.noLimit', 'plan.full', 'plan.ends', 'plan.daysLeft', 'plan.soon', 'plan.ended', 'plan.none', 'plan.seatRule', 'plan.renew']) {
+      expect(lookup(key)).not.toBe(key);
+    }
+  });
+});
+
+describe('My courses on the student page (FR-111, TC-COURSE-05)', () => {
+  const row = (status: CourseRow['status'], confirmed: CourseRow['confirmed_status'] = null): CourseRow => ({
+    course_id: 'phet', title: 'PhET', status, updated_at: '2026-12-09T10:00:00Z', confirmed_status: confirmed, confirmed_at: null,
+  });
+  it('offers Confirm only for a started or finished course not yet confirmed at that status', () => {
+    expect(canConfirm(row('saved'))).toBe(false);
+    expect(canConfirm(row('started'))).toBe(true);
+    expect(canConfirm(row('started', 'started'))).toBe(false);
+    expect(canConfirm(row('finished', 'started'))).toBe(true); // TC-COURSE-06: moved on since
+    expect(canConfirm(row('finished', 'finished'))).toBe(false);
+  });
+  it('has words for every status and the confirm dialog', () => {
+    for (const s of ['saved', 'started', 'finished']) expect(lookup(`courses.status.${s}`)).not.toBe(`courses.status.${s}`);
+    for (const k of ['title', 'none', 'confirm', 'confirmAsk', 'confirmed', 'why']) expect(lookup(`courses.${k}`)).not.toBe(`courses.${k}`);
+  });
+});
+
+describe('school courses (D-14, FR-115, TC-SCOURSE-03)', () => {
+  const ok: SchoolCourseIn = {
+    title: 'Robotics club', provider: 'Our lab', summary: '', url: 'https://example.org/x', mode: 'physical',
+    cost: 'school_paid', paths: ['ics'], min_class: null, class_ids: null, topics: [],
+  };
+  it('has its own address, for school admins only', () => {
+    expect(parseRoute('#/courses')).toEqual({ page: 'courses' });
+    expect(routeHash({ page: 'courses' })).toBe('#/courses');
+    expect(homeFor('teacher', { page: 'courses' })).toEqual({ page: 'classes' });
+    expect(homeFor('school_admin', { page: 'courses' })).toEqual({ page: 'courses' });
+  });
+  it('checks the fields with the same rules as the server', () => {
+    expect(courseProblems(ok)).toEqual({});
+    expect(courseProblems({ ...ok, url: '' })).toEqual({}); // a link is optional
+    expect(courseProblems({ ...ok, title: 'ab', provider: 'x', url: 'http://example.org', paths: [] })).toEqual({
+      title: 'length', provider: 'length', url: 'format', paths: 'required',
+    });
+    expect(courseProblems({ ...ok, url: 'https://localhost/x' }).url).toBe('format');
+    expect(courseProblems({ ...ok, paths: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] }).paths).toBe('too_many');
+  });
+  it('has words for every field, choice and problem', () => {
+    const keys = [
+      'title', 'help', 'responsible', 'none', 'add', 'edit', 'save', 'cancel', 'remove', 'removeAsk', 'added', 'saved',
+      'removed', 'inactive', 'tooMany', 'fixFields', 'f.title', 'f.provider', 'f.summary', 'f.url', 'f.urlHelp', 'f.mode',
+      'f.cost', 'f.paths', 'f.minClass', 'f.anyClass', 'f.classes', 'f.allClasses', 'f.topics', 'f.topicsHelp',
+      'mode.online', 'mode.physical', 'mode.both', 'cost.free', 'cost.school_paid', 'cost.paid',
+      'err.length', 'err.format', 'err.required', 'err.too_many', 'err.unknown', 'err.not_allowed',
+    ];
+    for (const k of keys) expect(lookup(`schoolCourses.${k}`)).not.toBe(`schoolCourses.${k}`);
+    expect(lookup('nav.courses')).not.toBe('nav.courses');
   });
 });

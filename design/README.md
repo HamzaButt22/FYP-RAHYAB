@@ -23,6 +23,7 @@ Everything a developer needs to build Rahyaab's look, in one folder. Nothing out
 | `previews/` | Live, responsive previews in light and dark | — |
 | `game/GAME_DESIGN.md` | The final game design (v3): format, story, characters, tasks, frameworks, ML models, datasets, validation, scope | text |
 | `game/frameworks/` | RIASEC, Dil/Duniya pair schedule, abilities, work values, streams and gates, scoring settings, as JSON | JSON |
+| `game/sources/` | The original design documents of the three games: Valley Explorer (GDD, eight level specs, mockups), Apna Mela (design pack and mockups), Naya Shehar (design and measurement PDF). The app's games follow these; their code is in `archive/games/` | text, PDF |
 
 `APPROVED.md` lists every approved design and its editable master.
 

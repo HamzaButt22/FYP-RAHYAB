@@ -45,7 +45,7 @@ Rahyaab is designed not to collect names, phone numbers, CNIC or B-Form numbers,
 ## 5. Remaining risks, stated honestly
 
 - **A school register can itself be wrong.** We accept the school's record as the best evidence available without collecting IDs. The same register decides the student's class and board exams.
-- **Post-MVP individual path** (no school): age comes from the parent's OTP consent with a written guardian attestation, and the payment comes from an app-store account that requires an adult holder (ADR-0015). This is weaker than a school register, so individual users' data is **excluded from the research dataset** unless the ethics approval says otherwise.
+- **Individual path** (no school; built 10 Dec 2026 behind the `individual_signup` switch with a **family link** instead of SMS: the parent or guardian ticks a guardian statement on P-02, `method = parent_link`; anyone holding the link could press yes, so it proves less than an SMS code). Every age needs this OK, adults too. The planned SMS design: age comes from the parent's OTP consent with a written guardian attestation, and the payment comes from an app-store account that requires an adult holder (ADR-0015). This is weaker than a school register, so individual users' data is **excluded from the research dataset** unless the ethics approval says otherwise.
 - **Adults (18+) in research:** excluded unless the ethics approval covers them (FR-100), whatever path they joined by.
 
 ## 6. What to show the committee

@@ -113,6 +113,8 @@ The mobile app is debugged with Expo's own tools: run the `mobile: start Expo` t
 | Verify `streams.json` class 9–10 paths and gates with sources | Zahid (from Daniyal, 14 Nov) | FR-45, NFR-03 |
 | Ethics application submitted | Hamza (from Daniyal, 14 Nov) | §17 |
 
+**Later progress** (everything after Sprint 1) is in [`DEV_LOG.md`](DEV_LOG.md), and test results are in [`../testing/EVIDENCE.md`](../testing/EVIDENCE.md).
+
 **Status on 13 Nov 2026:** done and merged:
 - monorepo and CI; FastAPI skeleton; schema migration;
 - `POST /auth/student/join` (with age assurance and licences); signed token refresh; `POST /consents:claim` (#28);
