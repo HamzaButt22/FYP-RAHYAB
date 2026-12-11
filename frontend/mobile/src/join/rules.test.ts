@@ -10,6 +10,7 @@ import {
   claimCodeProblem,
   classCodeProblem,
   cleanNickname,
+  familyOkGiven,
   formatClaimCode,
   formatClassCode,
   isUnderMinimumAge,
@@ -101,4 +102,13 @@ test('the year picker reaches the stop screen and adult ages', () => {
   const years = birthYears({ year: 2026, month: 11 });
   assert.equal(years[0], 2018);
   assert.equal(years.at(-1), 1986);
+});
+
+// TC-IND-03 (phone side): a student who joined on their own learns the family said OK from GET /consents.
+test('familyOkGiven: a parent or self consent that is not withdrawn counts, nothing else does', () => {
+  assert.equal(familyOkGiven([]), false);
+  assert.equal(familyOkGiven([{ type: 'research', withdrawn_at: null }]), false);
+  assert.equal(familyOkGiven([{ type: 'parent', withdrawn_at: '2026-12-10T10:00:00Z' }]), false);
+  assert.equal(familyOkGiven([{ type: 'parent', withdrawn_at: null }]), true);
+  assert.equal(familyOkGiven([{ type: 'self' }]), true);
 });

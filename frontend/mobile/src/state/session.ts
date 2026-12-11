@@ -74,7 +74,7 @@ export async function loadRegistry(): Promise<Registry> {
 }
 
 /** A new sign-in from joining: the profile is added (or updated) and becomes the one playing. */
-export async function saveTokens(pair: TokenPair, nickname?: string): Promise<Session> {
+export async function saveTokens(pair: TokenPair, nickname?: string, alone?: boolean): Promise<Session> {
   await SecureStore.setItemAsync(tokenKey(pair.student_id), pair.refresh_token);
   const reg = await loadRegistry();
   const old = reg.list.find((p) => p.studentId === pair.student_id);
@@ -84,6 +84,7 @@ export async function saveTokens(pair: TokenPair, nickname?: string): Promise<Se
       nickname: nickname ?? old?.nickname ?? '',
       consentState: pair.consent_state,
       onboarded: old?.onboarded ?? false,
+      alone: alone ?? old?.alone,
     }),
   );
   access = { token: pair.access_token, expiresAt: expiry(pair), studentId: pair.student_id };

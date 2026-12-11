@@ -12,8 +12,10 @@ export type Seed = {
   api: string;
   class: { id: string; name: string };
   teacher: { email: string; password: string };
+  head: { email: string; password: string };
   students: Student[];
   revoked_url: string;
+  alone: { nickname: string; family_url: string };
   forms: { claimed: string[]; printed: string[] };
 };
 

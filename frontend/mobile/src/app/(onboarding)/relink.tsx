@@ -4,7 +4,7 @@
 // Games left unfinished on the old phone start again here; only what reached the server comes back.
 
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -15,7 +15,7 @@ import { Header } from '@/components/Header';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { TextInputBox, type TextInputHandle } from '@/components/TextInputBox';
-import { relinkProfile } from '@/join/joinApi';
+import { individualOffered, relinkProfile } from '@/join/joinApi';
 import { claimCodeProblem, formatClaimCode } from '@/join/rules';
 import { useAppState } from '@/state/AppState';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -39,6 +39,14 @@ export default function RelinkScreen() {
   const [code, setCode] = useState('');
   const [shown, setShown] = useState<keyof typeof MESSAGES | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [aloneOffered, setAloneOffered] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void individualOffered().then((on) => live && setAloneOffered(on));
+    return () => {
+      live = false;
+    };
+  }, []);
   const [busy, setBusy] = useState(false);
   const ref = useRef<TextInputHandle>(null);
 
@@ -108,6 +116,9 @@ export default function RelinkScreen() {
       <AppText variant="bodyL" color="muted">
         {t('relink.body')}
       </AppText>
+      {/* shortcut: a profile made without a class has no teacher to give a re-link code; a self-made code
+          (from the old phone) would need its own design and the ethics review of the individual path. */}
+      {aloneOffered ? <AppText color="muted">{t('relink.alone')}</AppText> : null}
       <Field label={t('relink.codeLabel')} hint={t('relink.codeHint')} message={message}>
         <TextInputBox
           ref={ref}

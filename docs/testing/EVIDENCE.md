@@ -1,0 +1,51 @@
+# Evidence register: tests, experiments and checks
+
+One page that lists what has been **run**, with its result and date, so the committee can see the testing and experiment evidence the FYP guide asks for (`docs/project/COMMITTEE_QA.md` §2–3). What is only **planned** is listed separately. Update the date and numbers every time you re-run something.
+
+## 1. Automated tests (run on 11 Dec 2026, working tree)
+
+| Suite | Command | Result |
+|---|---|---|
+| API (FastAPI, against PostgreSQL 16) | `python tools/dev.py test` | 298 passed |
+| Scoring package (Python) | `uv run pytest` in `backend/scoring` | 69 passed |
+| Phone app (TypeScript, Node test runner) | `npm test` in `frontend/mobile` | 308 passed |
+| Dashboard (Vitest) | `npm test` in `frontend/dashboard` | 32 passed |
+| Browser tests (Playwright: parent report, family OK page, dashboard, plan) | `python tools/dev.py e2e` | 14 tests in 4 files; **not re-run on 11 Dec** |
+| Typecheck and lint (phone app) | `npx tsc --noEmit`, `npx expo lint` | 0 type errors; 0 lint errors, 5 warnings |
+| Documents | `python tools/docs_audit.py` | 0 problems (115 FRs, 77 NFRs, 17 ADRs, 6 RFCs, 72 screens) |
+| Content data | `tools/check_concepts.py`, `check_courses.py`, `check_streams.py`, `check_names.py` | 0 problems (35 topics, 72 check items, 41 courses) |
+
+Every test name carries its `TC-` ID from [`TEST_CASES.md`](TEST_CASES.md). CI (`.github/workflows/ci.yml`) runs the same suites on every pull request, together with gitleaks and CodeQL.
+
+## 2. Experiments and simulations run so far
+
+| Date | What | Result | Where |
+|---|---|---|---|
+| 18 Nov 2026 | **Persona check:** 17 simulated students (fixed likes plus randomness, 200 plays each on the real 30-choice schedule) and pure random tapping, through the recommender | Clear students got the expected paths. Random tapping was first ranked 100% of the time; after the fix (differentiation ≥ 0.50 and repeated-pair agreement ≥ 0.60) it is ranked about 11% of the time and "fairly sure" about 1% | [`SCIENTIFIC_BASIS.md`](../project/SCIENTIFIC_BASIS.md) §4.3 |
+| Nov 2026 | **Golden profiles:** 200 synthetic students (seeded, no real data) run through the Python scorer; the phone's TypeScript copy must give the same top 3, bands, confidence and mode | Parity test passes in the phone suite above (TC-SCORE-02, T-PAR-03) | `backend/scoring/tools/golden_profiles.py`; `frontend/mobile/src/results/golden.json` |
+| 11 Nov 2026 | **O\*NET 31.0 path profiles** built from the O\*NET database | Written into `streams.json` with the O\*NET version and occupation codes | `tools/onet_profiles.py` |
+| Dec 2026 | **Games tested separately** before joining the app (Valley Explorer, Apna Mela, Naya Shehar) | Their own reports | `archive/games/G1-valley-explorer/COMPLETION_REPORT.md`, `archive/games/G3-naya-shehar/docs/TESTING.md` and `MEASUREMENT.md` |
+
+## 3. Checked by hand on an Android emulator (API 37)
+
+| Date | What was checked |
+|---|---|
+| 13–14 Nov | Join with a class code and the consent slip, end to end against the local API |
+| 11 Dec | Electronics bench: half adder pass and fail, Ohm's law, the DMM fuse and the bench supply's current limit, finding a faulty chip, dark mode with 200% text. Screenshots and a 70-second recording were shared with the team |
+
+## 4. Known failures and gaps (11 Dec 2026)
+
+- **TC-GAME-11 was flaky** (fixed 11 Dec): the result read events in `event_id` order, and two events in the same millisecond could swap, so a changed value pick was sometimes lost. Events are now read by run, then by the run's `seq`. The test passed 20 runs in a row after the fix.
+- **Browser tests** were not re-run on 11 Dec.
+- **Pinch-zoom on the bench** and the "removed" message were not checked on the emulator.
+
+## 5. Planned, not yet run
+
+| ID | What | When | Where |
+|---|---|---|---|
+| V1 | Feasibility simulation on 145,828 open RIASEC responses (target r ≥ .80) | **FYP-1, not yet run** | `SCIENTIFIC_BASIS.md` §5 |
+| V2–V8 | Pilot studies: validity against the O\*NET Mini Interest Profiler, reliability, usability (SUS ≥ 70), fairness | FYP-2, after ethics approval | `SCIENTIFIC_BASIS.md` §5–5.2 |
+| Baselines | Random, rules only, questionnaire only, Rahyaab; NDCG@3, top-3 hit rate, κ with a counsellor panel | FYP-2 | `SCIENTIFIC_BASIS.md` §5.2; ADR-0006 |
+| Load | Spike (300 joins in 60 s), soak (8 h), break-point | FYP-2 | `TEST_STRATEGY.md` §3.1 |
+
+No real student data has been collected. All tests use made-up data.

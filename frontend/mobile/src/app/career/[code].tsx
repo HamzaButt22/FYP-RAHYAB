@@ -1,12 +1,13 @@
 // S-16 Career detail (FR-61): one O*NET job a path leads to, its description, the interest types it suits, the
 // Pakistani paths that lead there (each opens its stream page, with what it needs first and its entry tests),
-// and O*NET's credit line. Bundled data (careers.json), so it works offline; the app never calls O*NET.
+// courses to try for those paths (FR-110), and O*NET's credit line. Bundled data (careers.json), so it works offline; the app never calls O*NET.
 
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/AppText';
+import { CourseList } from '@/components/CourseList';
 import { Header } from '@/components/Header';
 import { ListenButton } from '@/components/ListenButton';
 import { Screen } from '@/components/Screen';
@@ -70,6 +71,8 @@ export default function CareerScreen() {
           );
         })}
       </View>
+
+      <CourseList paths={career.paths} />
 
       {/* O*NET's CC BY 4.0 credit (tools/careers.py), on every career page */}
       <AppText variant="caption" color="muted">

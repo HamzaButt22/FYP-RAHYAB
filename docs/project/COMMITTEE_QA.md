@@ -31,12 +31,12 @@ Yes. The guide has **one** CCP framework with **nine characteristics**, and asks
 | "Our approach is better." | Baseline + experiment + quantitative comparison | Four baselines (random, rules only, questionnaire only, Rahyaab); NDCG@3, top-3 hit rate and κ against a blinded counsellor panel; a learned model is adopted only if it wins by ≥ .05 | `SCIENTIFIC_BASIS.md` §5.2; ADR-0006 | Design ready; results FYP-2 |
 | "The model is accurate." | Dataset + metrics + validation/test results | 145,828 open RIASEC responses for a **feasibility** simulation (V1, r ≥ .80); accuracy itself comes from the pilot: O*NET Mini Interest Profiler as the criterion (V2, r ≥ .50 with CI rules), reliability ≥ .70 (V4), with 5-fold cross-validated calibration | `SCIENTIFIC_BASIS.md` §5–5.2; `SRS.md` §14.4 | V1 in FYP-1; V2–V6 in FYP-2 |
 | "Our architecture is scalable." | Load/performance evidence | Load, spike (300 joins in 60 s), soak (8 h), break-point and chaos tests; p95 budgets; capacity plan | `TEST_STRATEGY.md` §3.1; `DEPLOYMENT.md`; NFR-75, NFR-76 | Plan ready; results FYP-2 |
-| "We worked as a team." | Git history + task allocation + contribution records | Branch and PR rules; every PR merge keeps its author's name (squash by default; the PR keeps every commit); issue templates; roles | `REPOSITORY.md`; `SRS.md` §13.2–13.3; `.github/` | Set-up ready; history builds from Sprint 1 |
+| "We worked as a team." | Git history + task allocation + contribution records | Branch and PR rules; every PR merge keeps its author's name (squash by default; the PR keeps every commit); issue templates; roles | `REPOSITORY.md`; `SRS.md` §13.2–13.3; `.github/` | Git history since 13 Oct 2026, summarised in `DEV_LOG.md` |
 | "We used modern tools." | Tool artifacts + demonstrated use | Expo/React Native, FastAPI, PostgreSQL, Docker, GitHub Actions, OpenAPI 3.1, PlantUML, IRT and ranking libraries | `SYSTEM_DESIGN.md`; ADRs; `BUILD_GUIDE.md` | Design ready; use shown in demos |
-| "Our requirements are complete." | SRS + stakeholder evidence | SRS v1.5 (108 FRs, 77 NFRs, MoSCoW, use cases, RTM); student, parent and teacher instruments; personas; edge cases | `SRS.md` §2, §9–11, §16–17; `EDGE_CASES.md` | SRS ready; survey results FYP-1 |
-| "Our software is reliable." | Test cases + results + failure analysis | 126 test cases with acceptance criteria; resilience and chaos suite; failure analysis per incident | `TEST_CASES.md`; `TEST_STRATEGY.md` | Cases ready; results from Sprint 1 on |
-| "Our design is appropriate." | Alternatives + trade-off analysis + justification | 14 ADRs and 4 RFCs, each with options and trade-offs; design rationale for every screen and mechanic | `docs/architecture/adr/`, `rfc/`; `DESIGN_RATIONALE.md` | Ready |
-| "The project was managed properly." | Gantt/sprints + progress logs | WBS and Gantt chart; sprint plan; MVP with a cut order | `PLAN.md`; `MVP.md`; `SRS.md` §13 | Plan ready; logs from Sprint 1 |
+| "Our requirements are complete." | SRS + stakeholder evidence | SRS v1.5 (115 FRs, 77 NFRs, MoSCoW, use cases, RTM); student, parent and teacher instruments; personas; edge cases | `SRS.md` §2, §9–11, §16–17; `EDGE_CASES.md` | SRS ready; survey results FYP-1 |
+| "Our software is reliable." | Test cases + results + failure analysis | 230 test cases with acceptance criteria; about 700 automated tests across the API, scoring, app and dashboard; resilience and chaos suite; failure analysis per incident | `TEST_CASES.md`; `TEST_STRATEGY.md`; `testing/EVIDENCE.md` | Automated results in `EVIDENCE.md`; load and chaos results FYP-2 |
+| "Our design is appropriate." | Alternatives + trade-off analysis + justification | 17 ADRs and 6 RFCs, each with options and trade-offs; design rationale for every screen and mechanic | `docs/architecture/adr/`, `rfc/`; `DESIGN_RATIONALE.md` | Ready |
+| "The project was managed properly." | Gantt/sprints + progress logs | WBS and Gantt chart; sprint plan; MVP with a cut order | `PLAN.md`; `MVP.md`; `SRS.md` §13; `DEV_LOG.md` | Plan ready; progress log in `DEV_LOG.md` |
 
 ## 3. What each semester must show (from the guide)
 
@@ -45,21 +45,21 @@ Yes. The guide has **one** CCP framework with **nine characteristics**, and asks
 | The guide expects | Rahyaab | Status |
 |---|---|---|
 | A clearly formulated, significant problem | `SRS.md` §3.1 | Ready |
-| Literature review and identified gap | `docs/research/reports/` (3 reports); gap stated in `SRS.md` §3.1 | Ready |
+| Literature review and identified gap | `docs/research/reports/` (4 reports); 12 full-text papers with notes (`docs/research/papers/`); gap stated in `SRS.md` §3.1 | Ready |
 | Requirements and constraints | `SRS.md` §9–10; `MVP.md` | Ready |
 | Proposed technical approach | `SCIENTIFIC_BASIS.md`; `SYSTEM_DESIGN.md` | Ready |
 | System, algorithm and software design | 35 diagrams, schema, OpenAPI, ADRs | Ready |
-| Feasibility | V1 simulation; budget-phone performance spike | **To do (FYP-1)** |
-| Initial working prototype | MVP R1 (`MVP.md`) | **To build** |
-| Project plan and progress evidence | `PLAN.md` + sprint records | Plan ready; records to build |
-| Active GitHub repository | Repository with branch protection and CI | **To set up** (`REPOSITORY.md`) |
+| Feasibility | V1 simulation; budget-phone performance spike | Persona check done (18 Nov, `EVIDENCE.md` §2); **V1 and the phone spike still to do (FYP-1)** |
+| Initial working prototype | MVP R1 (`MVP.md`) | Built: phone app with three games, results, Explore, Skill Labs and courses; API; dashboard; parent pages (`DEV_LOG.md`) |
+| Project plan and progress evidence | `PLAN.md` + `DEV_LOG.md` | Ready; log updated weekly |
+| Active GitHub repository | Repository with branch protection and CI | Active: pull requests with CI, Dependabot, gitleaks and CodeQL (`REPOSITORY.md`) |
 
 **FYP-2: complete implementation → testing/experiments → results → validation → delivery**
 
 | The guide expects | Rahyaab | Status |
 |---|---|---|
 | Complete implementation and integration | App, API, scoring, parent page, dashboard | FYP-2 |
-| Systematic testing or experiments | Test suite + pilot studies V2–V8 | FYP-2 |
+| Systematic testing or experiments | Test suite + pilot studies V2–V8 | Test suites running (`EVIDENCE.md`); pilots FYP-2 |
 | Quantitative results, compared with requirements and baselines | `SCIENTIFIC_BASIS.md` §5.2 tables | FYP-2 |
 | Analysis, limitations and future work | Threats to validity (`SCIENTIFIC_BASIS.md` §7) | Framework ready |
 | Final documentation, live demo, viva defence | Demo script (`SCIENTIFIC_BASIS.md` §6); this document | FYP-2 |

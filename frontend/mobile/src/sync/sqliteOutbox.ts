@@ -237,7 +237,10 @@ export async function openLocal(): Promise<{ outbox: SqliteOutbox; kv: SqliteKv 
   if (version < 2) {
     db.execSync('CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);');
   }
-  if (version < 3) {
+  // The column may already be there if an earlier upgrade stopped before saving the version (seen on a dev
+  // reload): adding it twice would stop the app from opening its database at all.
+  const hasOwner = db.getAllSync<{ name: string }>('PRAGMA table_info(outbox)').some((c) => c.name === 'student_id');
+  if (version < 3 && !hasOwner) {
     db.execSync('ALTER TABLE outbox ADD COLUMN student_id TEXT;');
   }
   db.execSync(`PRAGMA user_version = ${SCHEMA_VERSION};`);

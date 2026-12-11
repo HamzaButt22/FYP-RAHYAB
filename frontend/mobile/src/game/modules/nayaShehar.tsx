@@ -8,12 +8,13 @@
 // the app does those. Inside the app a week opens when the app's week loop gets there, not 7 days later.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { BackHandler, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { sheharSettings } from '../appSettings.ts';
 import { CONTRACT_VERSION, type GameModule, type GameModuleProps } from '../contract.ts';
 import { gamePrefix, sheharStore, type LocalKv } from '../localStore.ts';
+import { backAction } from '../sheharBack.ts';
 import { sheharToGameEvents } from '../sheharBridge.ts';
 import { useGameOrientation } from '../valley/game/orientation.ts';
 import { GameEngine } from '../shehar/game/engine/GameEngine.ts';
@@ -135,6 +136,22 @@ function Host({ target, finish }: { target: Week; finish: (completed: boolean) =
     }),
     [go, stack.length],
   );
+
+  // The phone's back button pauses during play instead of quitting the week (FR-15).
+  const stackRef = useRef(stack);
+  useEffect(() => {
+    stackRef.current = stack;
+  }, [stack]);
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      const action = backAction(stackRef.current);
+      if (action === 'pause') go('/pause', 'push');
+      else if (action === 'back') setStack((st) => st.slice(0, -1));
+      else finish(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [go, finish]);
 
   // Arriving straight on the week (a returning player): make sure it has started.
   useEffect(() => {

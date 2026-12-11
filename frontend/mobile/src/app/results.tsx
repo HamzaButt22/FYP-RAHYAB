@@ -1,7 +1,8 @@
 // S-10b Your paths (FR-46, FR-51, FR-53, FR-56): the top-3 cards with a fit band (dots and words, never
 // colour alone), 2-3 reasons, where each path can lead (doors from the rules engine), a Plan B and
 // "Why this?". Before enough play it says "one more week?" (FR-51) instead of guessing. No numeric scores.
-// A new result first opens as the Blueprint (FR-52, S-10): 5 short slides, then these cards.
+// A new result first opens as the Blueprint (FR-52, S-10): up to 6 short slides (the 3 best courses for the
+// paths among them, FR-110), then these cards. Each card's path page has the full "Courses to try".
 
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -11,10 +12,12 @@ import { useTranslation } from 'react-i18next';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Columns } from '@/components/Columns';
+import { useCourseSuggestions } from '@/components/CourseList';
 import { EmptyState } from '@/components/EmptyState';
 import { Header } from '@/components/Header';
 import { ListenButton } from '@/components/ListenButton';
 import { joinList } from '@/i18n/joinList';
+import { saveCourseInputs, type CourseInputs } from '@/library/courses';
 import { STREAMS } from '@/library/data';
 import { cardPreview, decisionFor, findPath, pathName } from '@/library/library';
 import { Screen } from '@/components/Screen';
@@ -88,6 +91,14 @@ export default function ResultsScreen() {
     const done = (slides: boolean) => setChecked({ id: resultId, slides });
     void getKv().then((kv) => done(kv.get<string>(seenKey) !== resultId), () => done(false));
   }, [resultId, seenKey]);
+  // The interest types and values of the newest result, kept so courses are ranked for this student on every
+  // page (FR-110), offline too.
+  const ready = state?.kind === 'ready' ? state.result : null;
+  useEffect(() => {
+    if (!ready || !studentId) return;
+    const inputs = { interests: ready.top_interests ?? [], values: ready.values ?? [], paths: ready.ranked.map((c) => c.stream_id) };
+    void getKv().then((kv) => saveCourseInputs(kv, studentId, inputs)).catch(() => undefined);
+  }, [ready, studentId]);
   const slides = checked?.id === resultId ? checked.slides : null; // null while checking, so the cards never flash
   const slidesDone = () => {
     if (resultId) setChecked({ id: resultId, slides: false });
@@ -155,12 +166,19 @@ function valuesLine(tx: Translate, values: string[]): string {
   return tx('results.valuesLine', { values: joinList(values.map((v) => tx(`results.value.${v}`)), tx('results.and')) });
 }
 
+const BLUEPRINT_COURSES = { now: 3, later: 0 };
+
 /** The Blueprint (FR-52, S-10): one idea per slide, read-aloud on each, Back / Next, and a way to skip. */
 function Blueprint({ result, onDone }: { result: Recommendation; onDone: () => void }) {
   const tx = useTx();
   const pathLabel = usePathLabel();
   const { colors } = useTheme();
   const slides = useMemo(() => blueprintSlides(result), [result]);
+  const inputs = useMemo<CourseInputs>(() => ({ interests: result.top_interests ?? [], values: result.values ?? [] }), [result]);
+  const courses = useCourseSuggestions(
+    result.ranked.map((c) => c.stream_id),
+    { limit: BLUEPRINT_COURSES, inputs }
+  ).result;
   const [i, setI] = useState(0);
   const slide = slides[i];
   const last = i + 1 === slides.length;
@@ -186,7 +204,13 @@ function Blueprint({ result, onDone }: { result: Recommendation; onDone: () => v
           ? [null, tx('results.blueprint.pathsTitle'), slide.ranked.map((c) => `${pathLabel(c.stream_id)}: ${tx(`results.band.${c.fit_band}`)}`)]
           : slide.kind === 'plan_b'
             ? [null, tx('results.blueprint.planBTitle'), [tx('results.blueprint.planBBody'), ...slide.ids.map(pathLabel)]]
-            : [null, tx('results.blueprint.nextTitle'), [tx('results.blueprint.nextBody'), tx('results.blueprint.disclaimer')]];
+            : slide.kind === 'courses'
+              ? [
+                  null,
+                  tx('results.blueprint.coursesTitle'),
+                  [tx('results.blueprint.coursesBody'), ...(courses?.now ?? []).map((x) => `${x.course.title} (${x.course.provider})`)],
+                ]
+              : [null, tx('results.blueprint.nextTitle'), [tx('results.blueprint.nextBody'), tx('results.blueprint.disclaimer')]];
   const spoken = [kicker, title, ...lines].filter(Boolean).join('. ');
   useEffect(() => AccessibilityInfo.announceForAccessibility(spoken), [spoken]); // a screen reader hears each new slide
 

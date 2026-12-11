@@ -2,7 +2,7 @@
 
 This guide is for a developer or an AI assistant preparing a **local demonstration** of the main Rahyaab application and the separate G4 Skill Labs prototype. It describes what to run, where to run it, and what to verify. It is not proof that every feature works. Windows PowerShell commands are shown one line at a time; open each terminal in the stated folder. Substitute your own repository path.
 
-For the full Android installation and Windows build troubleshooting, also read [NEW_DEVICE_SETUP.md](NEW_DEVICE_SETUP.md). The root [README](../../README.md) describes the repository. The standalone game's own instructions are in [G4-skill-labs/README.md](../../G4-skill-labs/README.md).
+For the full Android installation and Windows build troubleshooting, also read [NEW_DEVICE_SETUP.md](NEW_DEVICE_SETUP.md). The root [README](../../README.md) describes the repository. The standalone game's own instructions are in [archive/games/G4-skill-labs/README.md](../../archive/games/G4-skill-labs/README.md).
 
 ## 1. What is being demonstrated
 
@@ -11,7 +11,7 @@ For the full Android installation and Windows build troubleshooting, also read [
 | Student app | `frontend/mobile` | Onboarding, student journey, games, paths and results | Android development build, Metro and local API |
 | API and scoring | `backend/api`, `backend/scoring` | Student and staff operations, scoring and results | Local Docker stack |
 | Teacher dashboard | `frontend/dashboard` | Staff sign-in, classes and student progress | Browser, Vite and local API |
-| G4 Skill Labs | `G4-skill-labs` | Separate post-assessment game prototype with ten labs | Expo Go or a suitable development build, and its own Metro |
+| G4 Skill Labs | `archive/games/G4-skill-labs` | Separate post-assessment game prototype with ten labs | Expo Go or a suitable development build, and its own Metro |
 | Documents and design | `docs`, `design` | Requirements, architecture, screen designs and research | Files and browser |
 
 G4 is **standalone**: opening it does not demonstrate integration with the student app or real student results. Its sample profiles and class quest are demo content. Feature descriptions in README files can be older than the running code; check the current branch and actually exercise a feature before claiming it is complete.
@@ -77,7 +77,7 @@ git switch -c feature/describe-your-change
 Stage only the intended files; the following example is limited to G4 and this guide:
 
 ```powershell
-git add -A -- G4-skill-labs docs/project/DEMO_AND_GITHUB_GUIDE.md
+git add -A -- archive/games/G4-skill-labs docs/project/DEMO_AND_GITHUB_GUIDE.md
 git diff --cached --stat
 git diff --cached
 git status --short
@@ -173,7 +173,7 @@ Open the installed **Rahyaab** development app in the emulator and connect to th
 From the repository root, use a different terminal and port from the main app:
 
 ```powershell
-cd G4-skill-labs
+cd archive/games/G4-skill-labs
 pnpm install --frozen-lockfile
 pnpm exec expo start --port 8083 --localhost
 ```
@@ -184,7 +184,7 @@ In another terminal, with the emulator connected:
 adb reverse tcp:8083 tcp:8083
 ```
 
-Open the matching SDK-compatible Expo Go on the emulator and connect to `exp://127.0.0.1:8083`, or use the project URL printed by Expo. Metro for the main app and G4 must use different ports; do not stop an unfamiliar process to free a port. If Expo Go reports an SDK incompatibility, follow Expo's displayed instructions or use a matching development build. To preview on the laptop instead, run `pnpm web` from `G4-skill-labs`; web appearance and haptics are not a substitute for Android testing.
+Open the matching SDK-compatible Expo Go on the emulator and connect to `exp://127.0.0.1:8083`, or use the project URL printed by Expo. Metro for the main app and G4 must use different ports; do not stop an unfamiliar process to free a port. If Expo Go reports an SDK incompatibility, follow Expo's displayed instructions or use a matching development build. To preview on the laptop instead, run `pnpm web` from `archive/games/G4-skill-labs`; web appearance and haptics are not a substitute for Android testing.
 
 ### Terminal D: teacher dashboard, optional
 
@@ -220,7 +220,7 @@ pnpm test
 ```
 
 ```powershell
-cd G4-skill-labs
+cd archive/games/G4-skill-labs
 pnpm lint
 pnpm typecheck
 pnpm test

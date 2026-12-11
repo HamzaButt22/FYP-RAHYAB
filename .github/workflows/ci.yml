@@ -140,6 +140,10 @@ jobs:
         run: python tools/check_names.py
       - name: Stream rules have sources and verification levels
         run: python tools/check_streams.py
+      - name: Suggested courses have sources, fresh dates and no tracking links
+        run: python tools/check_courses.py
+      - name: Topic map and learning checks have sources and enough items
+        run: python tools/check_concepts.py
       - name: Kubernetes overlays render and match the API schemas
         run: |
           mkdir -p /tmp/k8s

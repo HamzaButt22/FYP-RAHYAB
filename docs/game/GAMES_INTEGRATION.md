@@ -1,7 +1,7 @@
 # Valley Explorer, Apna Mela and Naya Shehar inside Rahyaab
 
-The three full games replace the sample game data. The original game folders (`G1 valley-explorer`,
-`G2 apna-mela-mobile`, `G3-naya-shehar`, the design folders) and `archive/` were not touched: the app holds
+The three full games replace the sample game data. The original game folders (now in `archive/games/`: `archive/games/G1-valley-explorer`,
+`archive/games/G2-apna-mela-mobile`, `archive/games/G3-naya-shehar`, the design folders) and `archive/` were not touched: the app holds
 adapted copies.
 
 ## Where things are (`frontend/mobile`)

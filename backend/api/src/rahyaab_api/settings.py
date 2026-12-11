@@ -34,6 +34,15 @@ class Settings(BaseSettings):
     dashboard_url: str = "http://localhost:5173"
     # Where family links point (RFC-0004): the address that serves /p/<token>, no trailing slash.
     parent_link_base: str = "http://localhost:8000"
+    # Individual sign-up with a family link (FR-03 individual path, RFC-0004 as built 10 Dec 2026). Unset: on
+    # in development and test, off elsewhere, until the ethics office approves the method.
+    individual_signup: bool | None = None
+
+    @property
+    def individual_on(self) -> bool:
+        if self.individual_signup is not None:
+            return self.individual_signup
+        return self.app_env in ("development", "test")
 
     @field_validator("cors_allowed_origins", mode="before")
     @classmethod

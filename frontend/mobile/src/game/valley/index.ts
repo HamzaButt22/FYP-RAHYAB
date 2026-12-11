@@ -4,7 +4,7 @@
  *
  *   <ValleyExplorer adapter={adapter} />
  *
- * Ported from G1 valley-explorer (GAME_VERSION ve-2.2.0). The original folder is kept unchanged; changes made
+ * Ported from archive/games/G1-valley-explorer (GAME_VERSION ve-2.2.0). The original folder is kept unchanged; changes made
  * for the app are listed in docs/game/GAMES_INTEGRATION.md.
  */
 export { ValleyExplorer } from './ValleyExplorer';

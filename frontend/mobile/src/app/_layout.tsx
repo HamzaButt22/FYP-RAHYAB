@@ -59,6 +59,9 @@ function Navigation() {
           <Stack.Screen name="profile" />
           <Stack.Screen name="stream/[id]" />
           <Stack.Screen name="career/[code]" />
+          <Stack.Screen name="labs" />
+          <Stack.Screen name="check/[topic]" />
+          <Stack.Screen name="my-courses" />
         </Stack.Protected>
         <Stack.Protected guard={__DEV__}>
           <Stack.Screen name="game-lab" />

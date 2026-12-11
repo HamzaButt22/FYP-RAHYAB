@@ -131,3 +131,8 @@ AGENTS.md
 .continue/
 .windsurf/
 repository_map.txt
+
+# ---------------------------------------------------------------- research PDFs (publishers' copyright): kept on this machine only; the README files in these folders list each one
+docs/research/papers/*.pdf
+docs/research/curriculum/*.pdf
+docs/research/curriculum/*.PDF

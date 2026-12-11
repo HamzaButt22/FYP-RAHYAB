@@ -1,0 +1,1703 @@
+{
+ "version": "1.2.0",
+ "updated": "2026-12-09",
+ "about": "Courses Rahyaab suggests for each path (RFC-0006, FR-109). Research and sources: docs/research/reports/Course recommendations Pakistan.md. Checked in CI by tools/check_courses.py. start: now = a class 8-12 student (13-17) can begin; later = after Matric, after Inter or at 18. Plain links only: no tracking or referral codes (ADR-0007). Profile tags for personal ranking (RFC-0006 section 2): types = interest types the course suits; level 1 beginner, 2 intermediate, 3 university level; style self_paced | team | classroom; certificate true only when the provider says so; cost unknown = fee not published (never shown as free); after = good courses to do first.",
+ "courses": [
+  {
+   "id": "khan_pk",
+   "title": "Khan Academy Pakistan",
+   "provider": "Khan Academy",
+   "provider_type": "nonprofit",
+   "summary": "Free lessons and practice in maths and science that follow Pakistan's national syllabus, in English and Urdu.",
+   "url": "https://khanacademypakistan.org/",
+   "paths": [
+    "matric_science_bio",
+    "matric_science_cs",
+    "pre_medical",
+    "pre_engineering",
+    "ics",
+    "general_science",
+    "a_level_medical",
+    "a_level_engineering",
+    "a_level_computing",
+    "medicine",
+    "engineering",
+    "natural_sciences",
+    "computer_science"
+   ],
+   "start": "now",
+   "min_age": null,
+   "min_class": 8,
+   "cost": "free",
+   "mode": "online",
+   "language": [
+    "en",
+    "ur"
+   ],
+   "for": "everyone",
+   "practical": false,
+   "teacher_tools": "khan_class",
+   "verification": "primary",
+   "source": "Khan Academy Pakistan FAQ",
+   "source_url": "https://khanacademypakistan.org/faqs/",
+   "last_verified": "2026-12-09",
+   "types": [
+    "I",
+    "C"
+   ],
+   "level": 1,
+   "style": "self_paced",
+   "certificate": false
+  },
+  {
+   "id": "sabaq",
+   "title": "Sabaq video lessons and tests",
+   "provider": "Sabaq Foundation",
+   "provider_type": "nonprofit",
+   "summary": "Thousands of free video lessons and tests in Urdu for school subjects, up to FSc and O Level, including accounting.",
+   "url": "https://sabaq.pk/",
+   "paths": [
+    "matric_science_bio",
+    "matric_science_cs",
+    "matric_humanities",
+    "pre_medical",
+    "pre_engineering",
+    "ics",
+    "icom",
+    "general_science",
+    "fa_humanities"
+   ],
+   "start": "now",
+   "min_age": null,
+   "min_class": 8,
+   "cost": "free",
+   "mode": "online",
+   "language": [
+    "ur"
+   ],
+   "for": "everyone",
+   "practical": false,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "Sabaq: About us",
+   "source_url": "https://sabaq.pk/aboutus.php",
+   "last_verified": "2026-12-09",
+   "types": [
+    "I",
+    "C"
+   ],
+   "level": 1,
+   "style": "self_paced",
+   "certificate": false
+  },
+  {
+   "id": "code_org",
+   "title": "Code.org computer science courses",
+   "provider": "Code.org",
+   "provider_type": "nonprofit",
+   "summary": "Free beginner courses in coding and computer science, made for middle and high school.",
+   "url": "https://code.org/educate/curriculum/middle-school",
+   "paths": [
+    "matric_science_cs",
+    "matric_tech_computer",
+    "ics",
+    "a_level_computing",
+    "computer_science",
+    "it_skills"
+   ],
+   "start": "now",
+   "min_age": null,
+   "min_class": 8,
+   "cost": "free",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "for": "everyone",
+   "practical": true,
+   "teacher_tools": "code_org_section",
+   "verification": "primary",
+   "source": "Code.org middle school curricula",
+   "source_url": "https://code.org/educate/curriculum/middle-school",
+   "last_verified": "2026-12-09",
+   "types": [
+    "I",
+    "C"
+   ],
+   "level": 1,
+   "style": "self_paced",
+   "certificate": false
+  },
+  {
+   "id": "cs50x",
+   "title": "CS50x: Introduction to Computer Science",
+   "provider": "Harvard University (on edX)",
+   "provider_type": "university",
+   "summary": "Harvard's famous first course in programming. Free to learn, with a free CS50 certificate; a paid edX certificate is optional.",
+   "url": "https://cs50.harvard.edu/x/",
+   "paths": [
+    "ics",
+    "a_level_computing",
+    "computer_science",
+    "it_skills"
+   ],
+   "start": "now",
+   "min_age": 12,
+   "min_class": 10,
+   "cost": "free_learn_paid_certificate",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "for": "everyone",
+   "practical": true,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "CS50x FAQs",
+   "source_url": "https://cs50.harvard.edu/x/faqs/",
+   "last_verified": "2026-12-09",
+   "types": [
+    "I",
+    "C"
+   ],
+   "level": 2,
+   "style": "self_paced",
+   "certificate": true,
+   "after": [
+    "code_org",
+    "py4e"
+   ]
+  },
+  {
+   "id": "freecodecamp",
+   "title": "freeCodeCamp certifications",
+   "provider": "freeCodeCamp",
+   "provider_type": "nonprofit",
+   "summary": "Learn web development and Python by building small projects, and earn free certifications.",
+   "url": "https://www.freecodecamp.org/learn",
+   "paths": [
+    "ics",
+    "a_level_computing",
+    "computer_science",
+    "it_skills"
+   ],
+   "start": "now",
+   "min_age": null,
+   "min_class": 10,
+   "cost": "free",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "for": "everyone",
+   "practical": true,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "freeCodeCamp: certifications",
+   "source_url": "https://www.freecodecamp.org/news/freecodecamp-certifications/",
+   "last_verified": "2026-12-09",
+   "types": [
+    "I",
+    "C",
+    "A"
+   ],
+   "level": 2,
+   "style": "self_paced",
+   "certificate": true
+  },
+  {
+   "id": "ibm_skillsbuild_hs",
+   "title": "IBM SkillsBuild for High School Students",
+   "provider": "IBM",
+   "provider_type": "company",
+   "summary": "Free short courses in AI, cybersecurity, data and workplace skills for ages 13 to 18, with digital badges.",
+   "url": "https://skillsbuild.org/",
+   "paths": [
+    "ics",
+    "a_level_computing",
+    "computer_science",
+    "it_skills",
+    "business"
+   ],
+   "start": "now",
+   "min_age": 13,
+   "min_class": 8,
+   "cost": "free",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "for": "everyone",
+   "practical": false,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "IBM SkillsBuild FAQ",
+   "source_url": "https://skillsbuild.org/faq",
+   "last_verified": "2026-12-09",
+   "types": [
+    "I",
+    "C",
+    "E"
+   ],
+   "level": 1,
+   "style": "self_paced",
+   "certificate": true
+  },
+  {
+   "id": "cisco_netacad",
+   "title": "Cisco Networking Academy: free starter courses",
+   "provider": "Cisco",
+   "provider_type": "company",
+   "summary": "Free self-paced starter courses in networking, cybersecurity and programming, with no entry requirements.",
+   "url": "https://www.netacad.com/",
+   "paths": [
+    "ics",
+    "a_level_computing",
+    "computer_science",
+    "it_skills",
+    "dae",
+    "engineering_technology"
+   ],
+   "start": "now",
+   "min_age": null,
+   "min_class": 9,
+   "cost": "free",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "for": "everyone",
+   "practical": true,
+   "teacher_tools": "netacad_class",
+   "verification": "primary",
+   "source": "Cisco Networking Academy",
+   "source_url": "https://www.cisco.com/site/us/en/learn/training-certifications/training/netacad/index.html",
+   "last_verified": "2026-12-09",
+   "check_with": "The age rule was not found; check netacad.com sign-up terms with a parent or teacher",
+   "types": [
+    "R",
+    "I",
+    "C"
+   ],
+   "level": 1,
+   "style": "self_paced",
+   "certificate": true
+  },
+  {
+   "id": "phet",
+   "title": "PhET science simulations",
+   "provider": "University of Colorado Boulder",
+   "provider_type": "university",
+   "summary": "Free virtual labs: build circuits, mix chemicals and test forces on your screen. Works offline too.",
+   "url": "https://phet.colorado.edu/",
+   "paths": [
+    "matric_science_bio",
+    "matric_science_cs",
+    "pre_medical",
+    "pre_engineering",
+    "ics",
+    "general_science",
+    "a_level_medical",
+    "a_level_engineering",
+    "medicine",
+    "engineering",
+    "natural_sciences",
+    "dae",
+    "engineering_technology"
+   ],
+   "start": "now",
+   "min_age": null,
+   "min_class": 8,
+   "cost": "free",
+   "mode": "online",
+   "language": [
+    "en",
+    "ur"
+   ],
+   "for": "everyone",
+   "practical": true,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "PhET help centre",
+   "source_url": "https://phet.colorado.edu/en/help-center/running-sims/tablet",
+   "last_verified": "2026-12-09",
+   "check_with": "Urdu versions exist for some simulations only",
+   "types": [
+    "I",
+    "R"
+   ],
+   "level": 1,
+   "style": "self_paced",
+   "certificate": false
+  },
+  {
+   "id": "hhmi_biointeractive",
+   "title": "HHMI BioInteractive",
+   "provider": "Howard Hughes Medical Institute",
+   "provider_type": "nonprofit",
+   "summary": "Free biology videos, virtual labs and real data activities used by many high school science classes.",
+   "url": "https://www.biointeractive.org/",
+   "paths": [
+    "matric_science_bio",
+    "pre_medical",
+    "a_level_medical",
+    "medicine",
+    "nursing_allied",
+    "pharmacy",
+    "natural_sciences",
+    "agriculture_veterinary"
+   ],
+   "start": "now",
+   "min_age": null,
+   "min_class": 9,
+   "cost": "free",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "for": "everyone",
+   "practical": true,
+   "teacher_tools": null,
+   "verification": "reported",
+   "source": "AVID digital tools listing",
+   "source_url": "https://www.avid.org/digital-tools/biointeractive",
+   "last_verified": "2026-12-09",
+   "check_with": "Your biology teacher",
+   "types": [
+    "I"
+   ],
+   "level": 2,
+   "style": "self_paced",
+   "certificate": false
+  },
+  {
+   "id": "learnenglish_teens",
+   "title": "LearnEnglish Teens",
+   "provider": "British Council",
+   "provider_type": "nonprofit",
+   "summary": "Free reading, writing, listening and speaking practice for ages 13 to 17, with a free level test.",
+   "url": "https://learnenglishteens.britishcouncil.org/",
+   "paths": [
+    "matric_humanities",
+    "fa_humanities",
+    "a_level_humanities",
+    "social_sciences",
+    "law",
+    "education",
+    "media",
+    "business",
+    "hospitality_tourism"
+   ],
+   "start": "now",
+   "min_age": 13,
+   "min_class": 8,
+   "cost": "free",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "for": "everyone",
+   "practical": false,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "LearnEnglish Teens FAQ",
+   "source_url": "https://learnenglishteens.britishcouncil.org/frequently-asked-questions",
+   "last_verified": "2026-12-09",
+   "types": [
+    "S",
+    "A"
+   ],
+   "level": 1,
+   "style": "self_paced",
+   "certificate": false
+  },
+  {
+   "id": "technovation_girls",
+   "title": "Technovation Girls Pakistan",
+   "provider": "Technovation with Pakistan Science Club",
+   "provider_type": "nonprofit",
+   "summary": "A free 12-week programme where girls build an app in a team to solve a problem in their community.",
+   "url": "https://paksc.org/?p=9233",
+   "paths": [
+    "matric_science_cs",
+    "ics",
+    "a_level_computing",
+    "computer_science",
+    "it_skills",
+    "business",
+    "engineering"
+   ],
+   "start": "now",
+   "min_age": 8,
+   "min_class": 8,
+   "cost": "free",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "for": "girls",
+   "practical": true,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "Pakistan Science Club: Technovation Girls Pakistan",
+   "source_url": "https://paksc.org/?p=9233",
+   "last_verified": "2026-12-09",
+   "check_with": "The season runs once a year; check paksc.org for this year's dates",
+   "types": [
+    "E",
+    "I",
+    "A"
+   ],
+   "level": 2,
+   "style": "team",
+   "certificate": false
+  },
+  {
+   "id": "sbp_nflp_youth",
+   "title": "Financial literacy for youth (NFLP-Y)",
+   "provider": "State Bank of Pakistan (NIBAF)",
+   "provider_type": "government",
+   "summary": "Free lessons on saving, budgeting and banking, with a track for ages 13 to 17, in class and online.",
+   "url": "https://nibaf.sbp.org.pk/nflpy.html",
+   "paths": [
+    "icom",
+    "business",
+    "accounting_professional",
+    "social_sciences"
+   ],
+   "start": "now",
+   "min_age": 13,
+   "min_class": 8,
+   "cost": "free",
+   "mode": "both",
+   "cities": [
+    "45 districts"
+   ],
+   "language": [
+    "en",
+    "ur"
+   ],
+   "for": "everyone",
+   "practical": false,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "NIBAF: NFLP-Y",
+   "source_url": "https://nibaf.sbp.org.pk/nflpy.html",
+   "last_verified": "2026-12-09",
+   "types": [
+    "C",
+    "E"
+   ],
+   "level": 1,
+   "style": "classroom",
+   "certificate": false
+  },
+  {
+   "id": "moma_modern_art_you",
+   "title": "Modern Art & You",
+   "provider": "Museum of Modern Art (MoMA)",
+   "provider_type": "nonprofit",
+   "summary": "A free 4-week course on looking at, talking about and making modern art.",
+   "url": "https://go.moma.org/moma-course/coursera",
+   "paths": [
+    "matric_humanities",
+    "matric_tech_fashion",
+    "fa_humanities",
+    "a_level_humanities",
+    "arts_design",
+    "fine_arts_fashion",
+    "media"
+   ],
+   "start": "now",
+   "min_age": null,
+   "min_class": 9,
+   "cost": "free",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "for": "everyone",
+   "practical": false,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "MoMA: Modern Art & You",
+   "source_url": "https://go.moma.org/moma-course/coursera",
+   "last_verified": "2026-12-09",
+   "types": [
+    "A"
+   ],
+   "level": 1,
+   "style": "self_paced",
+   "certificate": false
+  },
+  {
+   "id": "vu_lectures",
+   "title": "Virtual University lectures and free short courses",
+   "provider": "Virtual University of Pakistan",
+   "provider_type": "university",
+   "summary": "Thousands of free university lectures on YouTube, plus free short online courses in digital skills and programming.",
+   "url": "https://ocw.vu.edu.pk/",
+   "paths": [
+    "medicine",
+    "engineering",
+    "computer_science",
+    "business",
+    "natural_sciences",
+    "social_sciences",
+    "law",
+    "education",
+    "media",
+    "accounting_professional",
+    "it_skills"
+   ],
+   "start": "now",
+   "min_age": null,
+   "min_class": 11,
+   "cost": "free",
+   "mode": "online",
+   "language": [
+    "en",
+    "ur"
+   ],
+   "for": "everyone",
+   "practical": false,
+   "teacher_tools": null,
+   "verification": "reported",
+   "source": "ProPakistani, 3 Sep 2026",
+   "source_url": "https://propakistani.pk/2026/09/03/virtual-university-opens-registration-for-free-online-courses/",
+   "last_verified": "2026-12-09",
+   "check_with": "vu.edu.pk for open courses and dates",
+   "types": [
+    "I",
+    "C"
+   ],
+   "level": 3,
+   "style": "self_paced",
+   "certificate": false
+  },
+  {
+   "id": "prcs_first_aid",
+   "title": "First aid training",
+   "provider": "Pakistan Red Crescent Society",
+   "provider_type": "ngo",
+   "summary": "Hands-on first aid and CPR training that schools and colleges can arrange for their students.",
+   "url": "https://prcs.org.pk/first-aid-2/",
+   "paths": [
+    "matric_science_bio",
+    "matric_tech_health",
+    "pre_medical",
+    "nursing_diploma_early",
+    "medicine",
+    "nursing_allied",
+    "pharmacy"
+   ],
+   "start": "now",
+   "min_age": null,
+   "min_class": 8,
+   "cost": "unknown",
+   "mode": "physical",
+   "cities": [
+    "Many cities"
+   ],
+   "language": [
+    "en",
+    "ur"
+   ],
+   "for": "everyone",
+   "practical": true,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "PRCS: First aid",
+   "source_url": "https://prcs.org.pk/first-aid-2/",
+   "last_verified": "2026-12-09",
+   "check_with": "Ask your school to contact the Red Crescent branch in your province",
+   "types": [
+    "S",
+    "R"
+   ],
+   "level": 1,
+   "style": "classroom",
+   "certificate": false,
+   "cost_note": "Cost depends on the Red Crescent branch"
+  },
+  {
+   "id": "nca_summer_camp",
+   "title": "NCA summer camp",
+   "provider": "National College of Arts",
+   "provider_type": "university",
+   "summary": "A two-week summer camp in drawing, painting, sculpture, video and graphic design.",
+   "url": "https://www.nca.edu.pk/",
+   "paths": [
+    "matric_humanities",
+    "matric_tech_fashion",
+    "fa_humanities",
+    "arts_design",
+    "fine_arts_fashion",
+    "media"
+   ],
+   "start": "now",
+   "min_age": null,
+   "min_class": 8,
+   "cost": "unknown",
+   "cost_note": "Fee not published; ask NCA",
+   "mode": "physical",
+   "cities": [
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi"
+   ],
+   "language": [
+    "en",
+    "ur"
+   ],
+   "for": "everyone",
+   "practical": true,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "NCA summer camp course outline 2025",
+   "source_url": "https://www.nca.edu.pk/prospectus/summer-camp-course-outline-17-6-25.pdf",
+   "last_verified": "2026-12-09",
+   "check_with": "nca.edu.pk each May for dates and fees",
+   "types": [
+    "A",
+    "R"
+   ],
+   "level": 1,
+   "style": "classroom",
+   "certificate": false
+  },
+  {
+   "id": "lums_summer_school",
+   "title": "LUMS Summer School (secondary school)",
+   "provider": "Lahore University of Management Sciences",
+   "provider_type": "university",
+   "summary": "A summer programme at a top university for O Level, Matric and IB students, with a choice of subjects.",
+   "url": "https://summer.lums.edu.pk/summerschool-courses.html",
+   "paths": [
+    "business",
+    "social_sciences",
+    "computer_science",
+    "law",
+    "media",
+    "natural_sciences"
+   ],
+   "start": "now",
+   "min_age": null,
+   "min_class": 9,
+   "cost": "paid",
+   "cost_note": "PKR 80,000 programme fee listed for 2026 (the page also says TBA); hostel extra",
+   "mode": "physical",
+   "cities": [
+    "Lahore"
+   ],
+   "language": [
+    "en"
+   ],
+   "for": "everyone",
+   "practical": false,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "LUMS Summer School, Session 1 (O-Level or equivalent)",
+   "source_url": "https://summer.lums.edu.pk/course-details.php?cid=169",
+   "last_verified": "2026-12-09",
+   "check_with": "LUMS Summer School office for the confirmed fee",
+   "types": [
+    "E",
+    "S",
+    "I"
+   ],
+   "level": 2,
+   "style": "classroom",
+   "certificate": false
+  },
+  {
+   "id": "digiskills",
+   "title": "DigiSkills.pk",
+   "provider": "Ministry of IT and Telecom (Ignite)",
+   "provider_type": "government",
+   "summary": "Free online courses in freelancing, graphic design, digital marketing and more, with e-certificates.",
+   "url": "https://www.digiskills.pk/",
+   "paths": [
+    "it_skills",
+    "computer_science",
+    "business",
+    "media",
+    "arts_design"
+   ],
+   "start": "later",
+   "min_age": null,
+   "min_class": 11,
+   "cost": "free",
+   "mode": "online",
+   "language": [
+    "en",
+    "ur"
+   ],
+   "for": "everyone",
+   "practical": true,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "DigiSkills.pk",
+   "source_url": "https://www.digiskills.pk/",
+   "last_verified": "2026-12-09",
+   "check_with": "Courses open in batches; check digiskills.pk for entry rules and dates",
+   "types": [
+    "E",
+    "A",
+    "C"
+   ],
+   "level": 2,
+   "style": "self_paced",
+   "certificate": true
+  },
+  {
+   "id": "navttc",
+   "title": "Hunarmand Pakistan and PM Youth Skills courses",
+   "provider": "NAVTTC",
+   "provider_type": "government",
+   "summary": "Free 3 to 6 month skills courses in trades, technology and AI, with help finding work.",
+   "url": "https://navttc.gov.pk/?p=98",
+   "paths": [
+    "matric_technical",
+    "matric_tech_trade",
+    "matric_tech_agriculture",
+    "matric_tech_computer",
+    "tech_vocational",
+    "dae",
+    "engineering_technology",
+    "hospitality_tourism",
+    "agriculture_veterinary",
+    "it_skills"
+   ],
+   "start": "later",
+   "min_age": 18,
+   "min_class": 10,
+   "cost": "free",
+   "mode": "both",
+   "cities": [
+    "Many cities"
+   ],
+   "language": [
+    "en",
+    "ur"
+   ],
+   "for": "everyone",
+   "practical": true,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "NAVTTC: For students and youth",
+   "source_url": "https://navttc.gov.pk/?p=98",
+   "last_verified": "2026-12-09",
+   "check_with": "Age and education rules differ by course; check navttc.gov.pk",
+   "types": [
+    "R",
+    "C"
+   ],
+   "level": 2,
+   "style": "classroom",
+   "certificate": false
+  },
+  {
+   "id": "tevta_short_courses",
+   "title": "TEVTA short courses",
+   "provider": "TEVTA Punjab",
+   "provider_type": "government",
+   "summary": "Free evening and short courses such as AutoCAD and trades at government technical colleges, for boys and girls.",
+   "url": "https://www.tevta.gop.pk/",
+   "paths": [
+    "matric_technical",
+    "matric_tech_trade",
+    "matric_tech_computer",
+    "tech_vocational",
+    "dae",
+    "engineering_technology"
+   ],
+   "start": "later",
+   "min_age": null,
+   "min_class": 10,
+   "cost": "free",
+   "mode": "physical",
+   "cities": [
+    "Punjab"
+   ],
+   "language": [
+    "en",
+    "ur"
+   ],
+   "for": "everyone",
+   "practical": true,
+   "teacher_tools": null,
+   "verification": "reported",
+   "source": "Eduvision",
+   "source_url": "https://www.eduvision.edu.pk/edu_news/tevta-short-course-admission-under-skill-sector-plan-news-2536",
+   "last_verified": "2026-12-09",
+   "check_with": "Your nearest government technical college (Matric certificate needed)",
+   "types": [
+    "R"
+   ],
+   "level": 2,
+   "style": "classroom",
+   "certificate": false
+  },
+  {
+   "id": "psdf",
+   "title": "PSDF skills training",
+   "provider": "Punjab Skills Development Fund",
+   "provider_type": "government",
+   "summary": "Free skills training in Punjab, some with a monthly stipend, including digital courses for women.",
+   "url": "https://www.psdf.org.pk/",
+   "paths": [
+    "tech_vocational",
+    "matric_tech_fashion",
+    "matric_tech_trade",
+    "it_skills",
+    "hospitality_tourism",
+    "fine_arts_fashion"
+   ],
+   "start": "later",
+   "min_age": 18,
+   "min_class": 10,
+   "cost": "free",
+   "mode": "both",
+   "cities": [
+    "Punjab"
+   ],
+   "language": [
+    "en",
+    "ur"
+   ],
+   "for": "everyone",
+   "practical": true,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "PSDF: Mein Digital",
+   "source_url": "https://www.psdf.org.pk/empowering-rural-women",
+   "last_verified": "2026-12-09",
+   "check_with": "Age limits differ by course (for example 19 to 40 for the women's digital track); check psdf.org.pk",
+   "types": [
+    "R",
+    "E"
+   ],
+   "level": 2,
+   "style": "classroom",
+   "certificate": false
+  },
+  {
+   "id": "bano_qabil",
+   "title": "Bano Qabil IT courses",
+   "provider": "Alkhidmat Foundation",
+   "provider_type": "ngo",
+   "summary": "Free 3-month courses in web development, graphic design, digital marketing and freelancing.",
+   "url": "https://alkhidmat.org/banoqabil",
+   "paths": [
+    "it_skills",
+    "computer_science",
+    "media",
+    "arts_design",
+    "business"
+   ],
+   "start": "later",
+   "min_age": null,
+   "min_class": 10,
+   "cost": "free",
+   "mode": "physical",
+   "cities": [
+    "Many cities"
+   ],
+   "language": [
+    "en",
+    "ur"
+   ],
+   "for": "everyone",
+   "practical": true,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "Alkhidmat: Bano Qabil",
+   "source_url": "https://alkhidmat.org/banoqabil",
+   "last_verified": "2026-12-09",
+   "check_with": "Your nearest Bano Qabil centre for age rules and entry tests",
+   "types": [
+    "A",
+    "E",
+    "I"
+   ],
+   "level": 2,
+   "style": "classroom",
+   "certificate": true
+  },
+  {
+   "id": "smit",
+   "title": "Saylani Mass IT Training",
+   "provider": "Saylani Welfare Trust",
+   "provider_type": "ngo",
+   "summary": "Mostly free courses in web and app development, AI and e-commerce, after an entry test.",
+   "url": "https://www.saylanimit.com/",
+   "paths": [
+    "it_skills",
+    "computer_science"
+   ],
+   "start": "later",
+   "min_age": null,
+   "min_class": 10,
+   "cost": "free",
+   "mode": "physical",
+   "cities": [
+    "Many cities"
+   ],
+   "language": [
+    "en",
+    "ur"
+   ],
+   "for": "everyone",
+   "practical": true,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "SMIT",
+   "source_url": "https://www.saylanimit.com/",
+   "last_verified": "2026-12-09",
+   "check_with": "Some courses need Matric and your own laptop; check the course page",
+   "types": [
+    "I",
+    "C"
+   ],
+   "level": 2,
+   "style": "classroom",
+   "certificate": false
+  },
+  {
+   "id": "secp_jamapunji",
+   "title": "Jamapunji investor education",
+   "provider": "Securities and Exchange Commission of Pakistan",
+   "provider_type": "government",
+   "summary": "Learn how saving, investing and the stock market work, through SECP's Jamapunji website and seminars.",
+   "url": "https://www.jamapunji.pk/",
+   "paths": [
+    "icom",
+    "business",
+    "accounting_professional"
+   ],
+   "start": "later",
+   "min_age": null,
+   "min_class": 11,
+   "cost": "free",
+   "mode": "both",
+   "cities": [
+    "University seminars"
+   ],
+   "language": [
+    "en",
+    "ur"
+   ],
+   "for": "everyone",
+   "practical": false,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "SECP: Jamapunji",
+   "source_url": "https://www.secp.gov.pk/media-center/event-gallery/secp-and-icmap-sign-mou-to-promote-investor-education-and-awareness/",
+   "last_verified": "2026-12-09",
+   "check_with": "Seminars are mostly at universities; the website is open to all",
+   "types": [
+    "E",
+    "C"
+   ],
+   "level": 2,
+   "style": "classroom",
+   "certificate": false
+  },
+  {
+   "id": "mit_ocw",
+   "title": "MIT OpenCourseWare",
+   "provider": "Massachusetts Institute of Technology (MIT)",
+   "provider_type": "university",
+   "summary": "Free lecture videos, notes and past exams from real MIT courses in physics, maths, biology and computing. No sign-up needed.",
+   "url": "https://ocw.mit.edu/",
+   "paths": [
+    "pre_engineering",
+    "pre_medical",
+    "a_level_engineering",
+    "a_level_medical",
+    "engineering",
+    "medicine",
+    "natural_sciences",
+    "computer_science"
+   ],
+   "start": "now",
+   "min_age": null,
+   "min_class": 11,
+   "cost": "free",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "practical": false,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "MIT OpenCourseWare: Get started",
+   "source_url": "https://www.ocw.mit.edu/pages/get-started",
+   "last_verified": "2026-12-09",
+   "check_with": "University level: start with Khan Academy if the lectures feel too hard",
+   "for": "everyone",
+   "types": [
+    "I",
+    "R"
+   ],
+   "level": 3,
+   "style": "self_paced",
+   "certificate": false,
+   "after": [
+    "khan_pk"
+   ]
+  },
+  {
+   "id": "mit_ocw_python",
+   "title": "MIT 6.0001: Introduction to Computer Science and Programming in Python",
+   "provider": "Massachusetts Institute of Technology (MIT)",
+   "provider_type": "university",
+   "summary": "MIT's first programming course for beginners: lecture videos, notes and problem sets, free and with no sign-up.",
+   "url": "https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/",
+   "paths": [
+    "ics",
+    "a_level_computing",
+    "computer_science",
+    "it_skills",
+    "engineering"
+   ],
+   "start": "now",
+   "min_age": null,
+   "min_class": 11,
+   "cost": "free",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "practical": true,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "MIT OCW 6.0001 course page",
+   "source_url": "https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/",
+   "last_verified": "2026-12-09",
+   "for": "everyone",
+   "types": [
+    "I",
+    "C"
+   ],
+   "level": 3,
+   "style": "self_paced",
+   "certificate": false,
+   "after": [
+    "py4e",
+    "code_org"
+   ]
+  },
+  {
+   "id": "cs50_ai",
+   "title": "CS50's Introduction to Artificial Intelligence with Python",
+   "provider": "Harvard University (on edX)",
+   "provider_type": "university",
+   "summary": "Harvard's course on how AI works: search, games, machine learning and language, with Python projects. Do CS50x or a Python course first.",
+   "url": "https://cs50.harvard.edu/ai/",
+   "paths": [
+    "ics",
+    "a_level_computing",
+    "computer_science",
+    "it_skills"
+   ],
+   "start": "now",
+   "min_age": 13,
+   "min_class": 11,
+   "cost": "free_learn_paid_certificate",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "practical": true,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "CS50 AI",
+   "source_url": "https://cs50.harvard.edu/ai/",
+   "last_verified": "2026-12-09",
+   "for": "everyone",
+   "types": [
+    "I",
+    "C"
+   ],
+   "level": 3,
+   "style": "self_paced",
+   "certificate": true,
+   "after": [
+    "cs50x",
+    "py4e",
+    "mit_ocw_python"
+   ]
+  },
+  {
+   "id": "harvard_justice",
+   "title": "Justice",
+   "provider": "Harvard University (on edX)",
+   "provider_type": "university",
+   "summary": "Harvard's famous course on right and wrong: fairness, rights and hard choices, with real cases to argue about.",
+   "url": "https://www.harvardonline.harvard.edu/course/justice",
+   "paths": [
+    "law",
+    "social_sciences",
+    "fa_humanities",
+    "a_level_humanities",
+    "education",
+    "media"
+   ],
+   "start": "now",
+   "min_age": 13,
+   "min_class": 11,
+   "cost": "free_learn_paid_certificate",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "practical": false,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "Harvard Online: Justice",
+   "source_url": "https://www.harvardonline.harvard.edu/course/justice",
+   "last_verified": "2026-12-09",
+   "check_with": "Needs an edX account (not for under 13); ask a parent to help you sign up. The certificate costs money",
+   "for": "everyone",
+   "types": [
+    "S",
+    "I"
+   ],
+   "level": 3,
+   "style": "self_paced",
+   "certificate": false
+  },
+  {
+   "id": "yale_psychology",
+   "title": "Introduction to Psychology",
+   "provider": "Yale University",
+   "provider_type": "university",
+   "summary": "Yale's course on how people think, feel, learn and grow, with free lectures.",
+   "url": "https://online.yale.edu/courses/introduction-psychology",
+   "paths": [
+    "social_sciences",
+    "education",
+    "medicine",
+    "nursing_allied",
+    "fa_humanities",
+    "a_level_humanities"
+   ],
+   "start": "now",
+   "min_age": 13,
+   "min_class": 11,
+   "cost": "free_learn_paid_certificate",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "practical": false,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "Yale Online: Introduction to Psychology",
+   "source_url": "https://online.yale.edu/courses/introduction-psychology",
+   "last_verified": "2026-12-09",
+   "check_with": "On Coursera, under 18s need a parent or guardian involved; the lectures are also free on YouTube",
+   "for": "everyone",
+   "types": [
+    "I",
+    "S"
+   ],
+   "level": 3,
+   "style": "self_paced",
+   "certificate": false
+  },
+  {
+   "id": "yale_financial_markets",
+   "title": "Financial Markets",
+   "provider": "Yale University",
+   "provider_type": "university",
+   "summary": "A Nobel Prize winner explains banks, stocks, insurance and risk, and how markets can do good.",
+   "url": "https://online.yale.edu/courses/financial-markets",
+   "paths": [
+    "icom",
+    "business",
+    "accounting_professional"
+   ],
+   "start": "now",
+   "min_age": 13,
+   "min_class": 11,
+   "cost": "free_learn_paid_certificate",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "practical": false,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "Yale Online: Financial Markets",
+   "source_url": "https://online.yale.edu/courses/financial-markets",
+   "last_verified": "2026-12-09",
+   "check_with": "On Coursera, under 18s need a parent or guardian involved; free viewing may not always be offered",
+   "for": "everyone",
+   "types": [
+    "E",
+    "C"
+   ],
+   "level": 3,
+   "style": "self_paced",
+   "certificate": false,
+   "after": [
+    "sbp_nflp_youth"
+   ]
+  },
+  {
+   "id": "code_in_place",
+   "title": "Code in Place",
+   "provider": "Stanford University",
+   "provider_type": "university",
+   "summary": "Stanford's free beginner Python course, taught live in small online groups by volunteer teachers.",
+   "url": "https://codeinplace.stanford.edu/",
+   "paths": [
+    "matric_science_cs",
+    "ics",
+    "a_level_computing",
+    "computer_science",
+    "it_skills"
+   ],
+   "start": "now",
+   "min_age": 16,
+   "min_class": 10,
+   "cost": "free",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "practical": true,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "Code in Place",
+   "source_url": "https://codeinplace.stanford.edu/",
+   "last_verified": "2026-12-09",
+   "check_with": "Places are limited and applications open once a year (spring). Other sites say 16 and over; ask codeinplace@stanford.edu",
+   "for": "everyone",
+   "types": [
+    "I",
+    "C"
+   ],
+   "level": 2,
+   "style": "classroom",
+   "certificate": false
+  },
+  {
+   "id": "elements_of_ai",
+   "title": "Elements of AI",
+   "provider": "University of Helsinki",
+   "provider_type": "university",
+   "summary": "A free beginner course on what AI is and what it can and cannot do. No maths or coding needed.",
+   "url": "https://www.elementsofai.com/",
+   "paths": [
+    "ics",
+    "a_level_computing",
+    "computer_science",
+    "it_skills",
+    "business",
+    "social_sciences"
+   ],
+   "start": "now",
+   "min_age": null,
+   "min_class": 9,
+   "cost": "free",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "practical": false,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "Elements of AI",
+   "source_url": "https://www.elementsofai.com/",
+   "last_verified": "2026-12-09",
+   "for": "everyone",
+   "types": [
+    "I",
+    "C",
+    "E"
+   ],
+   "level": 1,
+   "style": "self_paced",
+   "certificate": false
+  },
+  {
+   "id": "py4e",
+   "title": "Python for Everybody",
+   "provider": "University of Michigan (Dr. Charles Severance)",
+   "provider_type": "university",
+   "summary": "A friendly first course in Python with free videos, a free book and practice exercises.",
+   "url": "https://www.py4e.com/",
+   "paths": [
+    "matric_science_cs",
+    "ics",
+    "a_level_computing",
+    "computer_science",
+    "it_skills"
+   ],
+   "start": "now",
+   "min_age": null,
+   "min_class": 9,
+   "cost": "free",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "practical": true,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "py4e.com",
+   "source_url": "https://www.py4e.com/",
+   "last_verified": "2026-12-09",
+   "for": "everyone",
+   "types": [
+    "I",
+    "C"
+   ],
+   "level": 1,
+   "style": "self_paced",
+   "certificate": false
+  },
+  {
+   "id": "khan_global",
+   "title": "Khan Academy: economics, finance and advanced science",
+   "provider": "Khan Academy",
+   "provider_type": "nonprofit",
+   "summary": "Free lessons and practice in economics, personal finance and advanced biology, chemistry and physics.",
+   "url": "https://www.khanacademy.org/",
+   "paths": [
+    "icom",
+    "business",
+    "accounting_professional",
+    "social_sciences",
+    "pre_medical",
+    "pre_engineering",
+    "a_level_medical",
+    "a_level_engineering",
+    "medicine",
+    "engineering",
+    "natural_sciences"
+   ],
+   "start": "now",
+   "min_age": null,
+   "min_class": 9,
+   "cost": "free",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "practical": false,
+   "teacher_tools": "khan_class",
+   "verification": "primary",
+   "source": "Khan Academy for teachers",
+   "source_url": "https://www.khanacademy.org/teachers",
+   "last_verified": "2026-12-09",
+   "for": "everyone",
+   "types": [
+    "I",
+    "C"
+   ],
+   "level": 2,
+   "style": "self_paced",
+   "certificate": false
+  },
+  {
+   "id": "tinkercad",
+   "title": "Tinkercad: 3D design and electronics",
+   "provider": "Autodesk",
+   "provider_type": "company",
+   "summary": "Design 3D objects and build and test circuits with Arduino on screen, for free in the browser.",
+   "url": "https://www.tinkercad.com/",
+   "paths": [
+    "matric_technical",
+    "matric_tech_trade",
+    "pre_engineering",
+    "a_level_engineering",
+    "dae",
+    "tech_vocational",
+    "engineering",
+    "engineering_technology",
+    "arts_design"
+   ],
+   "start": "now",
+   "min_age": null,
+   "min_class": 8,
+   "cost": "free",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "practical": true,
+   "teacher_tools": "tinkercad_class",
+   "verification": "primary",
+   "source": "Autodesk: Terms of service for Tinkercad",
+   "source_url": "https://www.autodesk.com/company/legal-notices-trademarks/terms-of-service-autodesk360-web-services/terms-of-service-for-tinkercad",
+   "last_verified": "2026-12-09",
+   "check_with": "Under 13 needs a parent's approval or a teacher's class",
+   "for": "everyone",
+   "types": [
+    "R",
+    "A",
+    "I"
+   ],
+   "level": 1,
+   "style": "self_paced",
+   "certificate": false
+  },
+  {
+   "id": "autodesk_education",
+   "title": "Autodesk Education: Fusion and AutoCAD",
+   "provider": "Autodesk",
+   "provider_type": "company",
+   "summary": "Free student access to the design software engineers and architects use, for learning only.",
+   "url": "https://www.autodesk.com/education/home",
+   "paths": [
+    "pre_engineering",
+    "a_level_engineering",
+    "dae",
+    "engineering",
+    "engineering_technology",
+    "arts_design"
+   ],
+   "start": "now",
+   "min_age": null,
+   "min_class": 11,
+   "cost": "free",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "practical": true,
+   "teacher_tools": "autodesk_educator",
+   "verification": "primary",
+   "source": "Autodesk education eligibility",
+   "source_url": "https://www.autodesk.com/in/support/account/education/students-educators/eligibility",
+   "last_verified": "2026-12-09",
+   "check_with": "You must show you are a student at a recognised school (a school document), or a teacher with an education plan gives you access. Ask a parent before sharing documents",
+   "after": [
+    "tinkercad"
+   ],
+   "for": "everyone",
+   "types": [
+    "R",
+    "A",
+    "I"
+   ],
+   "level": 2,
+   "style": "self_paced",
+   "certificate": false
+  },
+  {
+   "id": "kaggle_learn",
+   "title": "Kaggle Learn: data and machine learning",
+   "provider": "Kaggle (Google)",
+   "provider_type": "company",
+   "summary": "Short free courses in Python, data and machine learning that run in your browser, no powerful computer needed.",
+   "url": "https://www.kaggle.com/learn",
+   "paths": [
+    "ics",
+    "a_level_computing",
+    "computer_science",
+    "it_skills"
+   ],
+   "start": "now",
+   "min_age": null,
+   "min_class": 11,
+   "cost": "free",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "practical": true,
+   "teacher_tools": null,
+   "verification": "reported",
+   "source": "MEI guidance on using Kaggle with students",
+   "source_url": "https://mei.org.uk/wp-content/uploads/2025/02/mei-ds-kaggle-guidance.pdf",
+   "last_verified": "2026-12-09",
+   "check_with": "Under 16, a parent or guardian sets up the account; check kaggle.com/terms",
+   "after": [
+    "py4e",
+    "cs50x"
+   ],
+   "for": "everyone",
+   "types": [
+    "I",
+    "C"
+   ],
+   "level": 2,
+   "style": "self_paced",
+   "certificate": false
+  },
+  {
+   "id": "duke_physiology",
+   "title": "Introductory Human Physiology",
+   "provider": "Duke University (on Coursera)",
+   "provider_type": "university",
+   "summary": "How the heart, lungs, kidneys and other body systems work, with medical examples.",
+   "url": "https://www.coursera.org/learn/physiology",
+   "paths": [
+    "pre_medical",
+    "a_level_medical",
+    "medicine",
+    "nursing_allied",
+    "pharmacy"
+   ],
+   "start": "now",
+   "min_age": 13,
+   "min_class": 11,
+   "cost": "free_learn_paid_certificate",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "practical": false,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "Coursera: Introductory Human Physiology",
+   "source_url": "https://www.coursera.org/learn/physiology",
+   "last_verified": "2026-12-09",
+   "check_with": "On Coursera, under 18s need a parent or guardian involved",
+   "after": [
+    "khan_global",
+    "hhmi_biointeractive"
+   ],
+   "for": "everyone",
+   "types": [
+    "I",
+    "S"
+   ],
+   "level": 3,
+   "style": "self_paced",
+   "certificate": false
+  },
+  {
+   "id": "jhu_psych_first_aid",
+   "title": "Psychological First Aid",
+   "provider": "Johns Hopkins University (on Coursera)",
+   "provider_type": "university",
+   "summary": "How to calmly help someone who is upset after an emergency or crisis. About 6 hours.",
+   "url": "https://www.coursera.org/learn/psychological-first-aid",
+   "paths": [
+    "medicine",
+    "nursing_allied",
+    "social_sciences",
+    "education"
+   ],
+   "start": "now",
+   "min_age": 13,
+   "min_class": 11,
+   "cost": "free_learn_paid_certificate",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "practical": false,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "Coursera: Psychological First Aid",
+   "source_url": "https://www.coursera.org/learn/psychological-first-aid",
+   "last_verified": "2026-12-09",
+   "check_with": "On Coursera, under 18s need a parent or guardian involved. It talks about crises, so have an adult you can talk to",
+   "after": [
+    "prcs_first_aid"
+   ],
+   "for": "everyone",
+   "types": [
+    "S",
+    "I"
+   ],
+   "level": 2,
+   "style": "self_paced",
+   "certificate": false
+  },
+  {
+   "id": "canva_design_school",
+   "title": "Canva Design School: Graphic Design Basics",
+   "provider": "Canva",
+   "provider_type": "company",
+   "summary": "A free 12-lesson beginner course on colour, fonts, layout and making designs people notice.",
+   "url": "https://www.canva.com/design-school/courses/graphic-design-basics-from-the-experts/",
+   "paths": [
+    "matric_humanities",
+    "matric_tech_fashion",
+    "arts_design",
+    "fine_arts_fashion",
+    "media",
+    "it_skills",
+    "business"
+   ],
+   "start": "now",
+   "min_age": null,
+   "min_class": 8,
+   "cost": "free",
+   "mode": "online",
+   "language": [
+    "en"
+   ],
+   "practical": true,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "Canva Design School course page",
+   "source_url": "https://www.canva.com/design-school/courses/graphic-design-basics-from-the-experts/",
+   "last_verified": "2026-12-09",
+   "check_with": "Canva's age rule was not found; ask a parent before making an account",
+   "for": "everyone",
+   "types": [
+    "A",
+    "E"
+   ],
+   "level": 1,
+   "style": "self_paced",
+   "certificate": false
+  },
+  {
+   "id": "psc_stem_camp",
+   "title": "Pakistan Science Club STEM camps",
+   "provider": "Pakistan Science Club",
+   "provider_type": "nonprofit",
+   "summary": "Summer camps where you build electric circuits, machines and robots with other students.",
+   "url": "https://paksc.org/camp",
+   "paths": [
+    "matric_science_cs",
+    "matric_technical",
+    "general_science",
+    "pre_engineering",
+    "a_level_engineering",
+    "engineering",
+    "engineering_technology"
+   ],
+   "start": "now",
+   "min_age": null,
+   "min_class": 8,
+   "cost": "unknown",
+   "cost_note": "Fee not published; ask Pakistan Science Club",
+   "mode": "physical",
+   "cities": [
+    "Islamabad"
+   ],
+   "language": [
+    "en",
+    "ur"
+   ],
+   "practical": true,
+   "teacher_tools": null,
+   "verification": "primary",
+   "source": "Pakistan Science Club: Islamabad STEM Camp 4.0",
+   "source_url": "https://paksc.org/?p=12805",
+   "last_verified": "2026-12-09",
+   "check_with": "Camps run in summer for ages 11 to 16; ask Pakistan Science Club for dates and fees",
+   "for": "everyone",
+   "types": [
+    "R",
+    "I",
+    "A"
+   ],
+   "level": 1,
+   "style": "classroom",
+   "certificate": false
+  }
+ ]
+}

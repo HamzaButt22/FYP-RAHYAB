@@ -119,7 +119,7 @@ design/             Brand (logo, mascot, app icons), tokens (json, css, theme.ts
                     game/GAME_DESIGN.md, game/frameworks/*.json
 docs/               README.md, project/ (this brief, SRS, screens, CI/CD, contributing), research/, archive/
 src/                Expo app (current scaffold)
-prototypes/career-game-prototype/  Python engine the scoring package grows from
+archive/prototypes/career-game-prototype/  Python engine the scoring package grows from
 ```
 
 **Planned as the build grows:**

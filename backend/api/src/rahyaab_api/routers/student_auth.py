@@ -120,6 +120,24 @@ class JoinRequest(BaseModel):
         return cleaned
 
 
+class IndividualJoinRequest(BaseModel):
+    """Joining with no class code (FR-03 individual path): consent follows by the family link."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    grade: int = Field(ge=8, le=12)  # the student's own answer: there is no class to take it from
+    birth_year: int = Field(ge=1950, le=9999)
+    birth_month: int = Field(ge=1, le=12)
+    nickname: str = Field(max_length=100)
+    lang: Literal["en"]
+    device: DeviceInfo
+
+    @field_validator("nickname")
+    @classmethod
+    def _nickname(cls, value: str) -> str:
+        return JoinRequest._nickname(value)
+
+
 class RelinkRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
@@ -231,6 +249,58 @@ def join_with_class_code(
     request: Request,
     settings: Annotated[Settings, Depends(app_settings)],
 ) -> TokenPair:
+    engine, declared_band = _admit(body, request)
+    try:
+        return _create_profile(engine, settings, body, declared_band)
+    except IntegrityError as e:
+        if getattr(getattr(e.orig, "diag", None), "constraint_name", None) == NICKNAME_KEY:
+            raise ProblemError(
+                422,
+                "validation_error",
+                "Some fields need fixing",
+                errors=[field_error("nickname", "taken")],
+            ) from None
+        raise
+    except _CodeRejected:
+        raise _not_accepted() from None
+    except _ClaimRejected as rejected:
+        count_claim_failure(engine, rejected.class_id, body.device.public_key)
+        raise _not_accepted() from None
+
+
+@router.post("/student/individual", status_code=201, response_model=TokenPair)
+def join_individually(
+    body: IndividualJoinRequest,
+    request: Request,
+    settings: Annotated[Settings, Depends(app_settings)],
+) -> TokenPair:
+    """No class code: a profile with no class, consent pending until the family link (RFC-0004). Everyone on
+    this path needs a family OK, adults too: a self-declared age is never verified (FR-100)."""
+    if not settings.individual_on:
+        raise ProblemError(404, "not_found", "Not found")
+    engine, declared_band = _admit(body, request)
+    with engine.begin() as conn:
+        student_id: UUID = conn.execute(
+            text(
+                """
+                INSERT INTO student (class_id, nickname, grade, age_band, age_verified)
+                VALUES (NULL, :nickname, :grade, :band, false) RETURNING id
+                """
+            ),
+            {"nickname": body.nickname, "grade": body.grade, "band": declared_band},
+        ).scalar_one()
+        device_id, refresh = _add_device(conn, settings, student_id, body.device)
+    return TokenPair(
+        access_token=access_token(settings, student_id, device_id),
+        refresh_token=refresh,
+        expires_in=settings.access_token_minutes * 60,
+        student_id=student_id,
+        consent_state="pending",
+    )
+
+
+def _admit(body: JoinRequest | IndividualJoinRequest, request: Request) -> tuple[Engine, str]:
+    """The checks every join shares: the neutral age stop, the phone and address limits, a blocked phone."""
     months = age_in_months(body.birth_year, body.birth_month, datetime.now(PAKISTAN).date())
     if months < MIN_AGE * 12:
         # The neutral stop: one code for every out-of-range age; nothing is stored (FR-04, TC-EDGE-06).
@@ -252,23 +322,28 @@ def join_with_class_code(
     enforce(engine, IP_LIMIT, _client_ip(request))
     if device_is_blocked(engine, key_hash):
         raise _device_blocked()
+    return engine, declared_band
 
-    try:
-        return _create_profile(engine, settings, body, declared_band)
-    except IntegrityError as e:
-        if getattr(getattr(e.orig, "diag", None), "constraint_name", None) == NICKNAME_KEY:
-            raise ProblemError(
-                422,
-                "validation_error",
-                "Some fields need fixing",
-                errors=[field_error("nickname", "taken")],
-            ) from None
-        raise
-    except _CodeRejected:
-        raise _not_accepted() from None
-    except _ClaimRejected as rejected:
-        count_claim_failure(engine, rejected.class_id, body.device.public_key)
-        raise _not_accepted() from None
+
+def _add_device(
+    conn: Connection, settings: Settings, student_id: UUID, device: DeviceInfo
+) -> tuple[UUID, str]:
+    device_id: UUID = conn.execute(
+        text(
+            """
+            INSERT INTO device (student_id, device_tier, os_major, public_key, app_version)
+            VALUES (:s, :tier, :os, :key, :ver) RETURNING id
+            """
+        ),
+        {
+            "s": student_id,
+            "tier": device.device_tier,
+            "os": device.os_major,
+            "key": device.public_key,
+            "ver": device.app_version,
+        },
+    ).scalar_one()
+    return device_id, _store_refresh_token(conn, settings, device_id, family_id=None)
 
 
 def _create_profile(engine: Engine, settings: Settings, body: JoinRequest, declared_band: str) -> TokenPair:
@@ -304,22 +379,7 @@ def _create_profile(engine: Engine, settings: Settings, body: JoinRequest, decla
                 "band": declared_band,  # provisional until a recorded slip brings the register's band
             },
         ).scalar_one()
-        device_id: UUID = conn.execute(
-            text(
-                """
-                INSERT INTO device (student_id, device_tier, os_major, public_key, app_version)
-                VALUES (:s, :tier, :os, :key, :ver) RETURNING id
-                """
-            ),
-            {
-                "s": student_id,
-                "tier": body.device.device_tier,
-                "os": body.device.os_major,
-                "key": body.device.public_key,
-                "ver": body.device.app_version,
-            },
-        ).scalar_one()
-        refresh = _store_refresh_token(conn, settings, device_id, family_id=None)
+        device_id, refresh = _add_device(conn, settings, student_id, body.device)
 
         consent_state: ConsentState = "pending"
         if body.claim_code:
@@ -373,6 +433,11 @@ def _seat_is_free(conn: Connection, school_id: UUID, seats: int | None) -> bool:
     """A seat is used by a student with active parent or self consent, never by an unconsented join."""
     if seats is None:
         return True
+    return seats_used(conn, school_id) < seats
+
+
+def seats_used(conn: Connection, school_id: UUID) -> int:
+    """Students of the school holding a seat: active parent or self consent, not archived (FR-107)."""
     used = conn.execute(
         text(
             """
@@ -385,7 +450,7 @@ def _seat_is_free(conn: Connection, school_id: UUID, seats: int | None) -> bool:
         ),
         {"s": school_id},
     ).scalar_one()
-    return int(used) < seats
+    return int(used)
 
 
 def claim_slip(

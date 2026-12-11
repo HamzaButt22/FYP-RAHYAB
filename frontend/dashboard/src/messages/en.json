@@ -4,7 +4,9 @@
     "classes": "Classes",
     "school": "School and teachers",
     "panel": "Panel labelling",
-    "research": "Research export"
+    "research": "Research export",
+    "plan": "Plan",
+    "courses": "Courses for students"
   },
   "roster": {
     "title": "Class {{name}}",
@@ -395,5 +397,99 @@
     "exportBody": "A ZIP file with the students whose families said yes to research. Each student is a code: there are no names, nicknames, schools, classes or dates. Small groups are hidden so nobody can be picked out. It also has the panel's rankings and how much the panel agreed.",
     "logged": "Each download is logged. Keep the file on the research drive only.",
     "download": "Download (ZIP)"
+  },
+  "plan": {
+    "title": "Your school's plan",
+    "kind": {
+      "pilot": "Pilot",
+      "institution": "Institution licence"
+    },
+    "seats": "{{used}} of {{total}}",
+    "seatsLabel": "Seats used",
+    "noLimit": "{{used}} students with family OK. No seat limit.",
+    "full": "All seats are used. New students can still join, but their family OK cannot be added until a seat is free.",
+    "ends": "Ends on {{date}}",
+    "daysLeft": "{{n}} days left",
+    "soon": "Your plan ends soon. Students cannot join with a class code after it ends.",
+    "ended": "Your plan ended on {{date}}. Students cannot join with a class code. Students who already joined keep their results.",
+    "none": "Your school has no plan yet. Students cannot join with a class code until it has one.",
+    "seatRule": "A seat is used only when a student's family OK is added. Students who joined without it use no seat.",
+    "renew": "To add seats or renew, contact the Rahyaab team.",
+    "kindLabel": "Plan",
+    "endsLabel": "Ends on"
+  },
+  "courses": {
+    "title": "Courses",
+    "why": "Courses the student saved in the app. Confirm one when you have seen the certificate or know they went. Nothing is uploaded.",
+    "none": "No courses on the student's list yet.",
+    "status": {
+      "saved": "Saved",
+      "started": "Started",
+      "finished": "Finished"
+    },
+    "confirm": "Confirm",
+    "confirmLabel": "Confirm {{course}} as {{status}}",
+    "confirmAsk": "Confirm {{course}} for {{name}} as {{status}}? The student will see that you confirmed it.",
+    "confirmed": "Confirmed: {{status}}, {{date}}"
+  },
+  "schoolCourses": {
+    "title": "Courses for your students",
+    "help": "Add courses your school can give its students: your own clubs and classes, a partner's course, or a platform you pay for. Students see them under \"From your school\" on their path pages.",
+    "responsible": "Your school is responsible for these courses and links. Students may open the links on their phones.",
+    "none": "No courses yet.",
+    "add": "Add a course",
+    "edit": "Change {{title}}",
+    "save": "Save",
+    "cancel": "Cancel",
+    "remove": "Remove",
+    "removeLabel": "Remove {{title}}",
+    "editLabel": "Change {{title}}",
+    "removeAsk": "Remove {{title}}? Students will no longer see it. Students who saved it keep it on their list.",
+    "added": "{{title}} was added.",
+    "saved": "{{title}} was saved.",
+    "removed": "{{title}} was removed.",
+    "inactive": "Your school's plan is not active, so you can't add or change courses. Students can't see them until the plan is renewed.",
+    "tooMany": "Your school already has 50 courses. Remove one to add another.",
+    "fixFields": "Some fields need fixing.",
+    "colCourse": "Course",
+    "colFor": "For",
+    "colActions": "Actions",
+    "allClassesShort": "All classes",
+    "f": {
+      "title": "Course name",
+      "provider": "Who runs it",
+      "summary": "What students do (up to 200 letters)",
+      "url": "Link (optional)",
+      "urlHelp": "Starts with https://. Tracking codes are removed.",
+      "mode": "Where",
+      "cost": "Cost for students",
+      "paths": "Paths it fits (1 to 6)",
+      "minClass": "Lowest class",
+      "anyClass": "Any class",
+      "classes": "Which classes see it",
+      "allClasses": "All classes",
+      "chosenClasses": "Only these classes",
+      "topics": "Topics it covers (optional)",
+      "topicsHelp": "Students who finish it are offered the check for these topics."
+    },
+    "mode": {
+      "online": "Online",
+      "physical": "In person",
+      "both": "Online and in person"
+    },
+    "cost": {
+      "free": "Free",
+      "school_paid": "Paid by the school",
+      "paid": "Students pay"
+    },
+    "err": {
+      "length": "This is too short or too long.",
+      "format": "Use a full link that starts with https://",
+      "required": "Pick at least one.",
+      "too_many": "Pick fewer.",
+      "unknown": "Pick from the list.",
+      "not_allowed": "Pick your own school's classes."
+    },
+    "editShort": "Change"
   }
 }

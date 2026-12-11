@@ -1,6 +1,6 @@
 # Full-text paper notes for Rahyaab
 
-Source folder: `W:\Development\papers` (12 PDFs). Text was extracted with pypdf and read in full. The 392-page GREduc proceedings were searched, and only the relevant paper was read in full.
+Source folder: `docs/research/papers/` (12 PDFs, kept on this machine only and not pushed; see its README). Text was extracted with pypdf and read in full. The 392-page GREduc proceedings were searched, and only the relevant paper was read in full.
 
 Conventions:
 - **Page numbers are journal page numbers** unless marked "PDF p." (the page inside the PDF file).

@@ -47,13 +47,17 @@ export function patchJson<T>(path: string, body: unknown, options: Options = {})
   });
 }
 
+export function putJson<T>(path: string, body: unknown, options: Options = {}): Promise<ApiResult<T>> {
+  return request<T>('PUT', path, body, options);
+}
+
 /** DELETE: success is usually `204 No Content`, so `data` is null. */
 export function deleteJson<T = null>(path: string, options: Options = {}): Promise<ApiResult<T>> {
   return request<T>('DELETE', path, undefined, options);
 }
 
 async function request<T>(
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
   path: string,
   body: unknown,
   options: Options

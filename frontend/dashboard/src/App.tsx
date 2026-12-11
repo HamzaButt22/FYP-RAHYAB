@@ -2,7 +2,8 @@
 // lives in an HttpOnly cookie the API sets; this code only asks GET /auth/staff/me who is signed in.
 // Invite and reset emails open /reset#token=...: the token is read once and removed from the address bar.
 // After sign-in: your classes (D-02), a class roster (D-03) and a student summary (D-04), chosen by the address
-// (#/classes, #/class/<id>, #/student/<id>), so the browser's Back button works.
+// (#/classes, #/class/<id>, #/student/<id>), so the browser's Back button works. School admins also have their
+// school (D-09, #/school) and its plan (D-13, #/plan).
 
 import { useEffect, useState } from 'react';
 
@@ -12,6 +13,8 @@ import { Forgot, ResetPassword, SignIn, TwoStep } from './AuthScreens';
 import { I18nProvider, useI18n } from './i18n';
 import { FormsPage } from './FormsPage';
 import { PanelPage, ResearchPage } from './ResearchPage';
+import { PlanPage } from './PlanPage';
+import { SchoolCoursesPage } from './SchoolCoursesPage';
 import { SchoolPage } from './SchoolPage';
 import { ClassesPage, RosterPage, Shell, StudentPage } from './Pages';
 import { SessionProvider, useSession } from './session';
@@ -117,6 +120,10 @@ function RoutedPage() {
       <StudentPage key={route.id} studentId={route.id} classId={route.classId} />
     ) : route.page === 'school' ? (
       <SchoolPage />
+    ) : route.page === 'plan' ? (
+      <PlanPage />
+    ) : route.page === 'courses' ? (
+      <SchoolCoursesPage />
     ) : route.page === 'panel' ? (
       <PanelPage />
     ) : route.page === 'research' ? (
@@ -124,6 +131,6 @@ function RoutedPage() {
     ) : (
       <ClassesPage />
     );
-  const active = route.page === 'school' || route.page === 'panel' || route.page === 'research' ? route.page : 'classes';
+  const active = route.page === 'school' || route.page === 'plan' || route.page === 'courses' || route.page === 'panel' || route.page === 'research' ? route.page : 'classes';
   return <Shell active={active}>{page}</Shell>;
 }

@@ -5,8 +5,9 @@
 // right. The server checks everything again (backend/api/src/rahyaab_api/routers/student_auth.py).
 // An under-13 birth date goes to a neutral stop screen and nothing is sent (FR-04).
 // After joining: S-04 (the family's consent slip), or Home if a slip was already claimed.
+// With `alone=1` (FR-03 individual path) there is no class code: S-04 then sends a family link instead.
 
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -68,6 +69,7 @@ export default function JoinScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { signedIn, finishOnboarding } = useAppState();
+  const alone = useLocalSearchParams<{ alone?: string }>().alone === '1';
 
   const [code, setCode] = useState('');
   const [nickname, setNickname] = useState('');
@@ -89,7 +91,7 @@ export default function JoinScreen() {
 
   // ------------------------------------------------------------------------------ the rules, live
   const problems: Shown = {
-    code: code ? classCodeProblem(code) : 'required',
+    code: alone ? null : code ? classCodeProblem(code) : 'required',
     nickname: nickname.trim() ? nicknameProblem(cleanNickname(nickname)) : 'required',
     grade: grade === null ? 'required' : null,
     birth: birthYear === null || birthMonth === null ? 'required' : null,
@@ -159,7 +161,7 @@ export default function JoinScreen() {
     }
     setBusy(true);
     const outcome = await joinClass({
-      classCode: code,
+      classCode: alone ? null : code,
       nickname: cleanNickname(nickname),
       grade: grade!,
       birthYear: birthYear!,
@@ -222,14 +224,15 @@ export default function JoinScreen() {
       }
     >
       <Header
-        title={t('onboarding.join.header')}
+        title={t(alone ? 'onboarding.join.aloneHeader' : 'onboarding.join.header')}
         onBack={() => router.back()}
-        help={t('onboarding.join.help')}
+        help={t(alone ? 'onboarding.join.aloneHelp' : 'onboarding.join.help')}
       />
       <AppText variant="displayL" accessibilityRole="header">
         {t('onboarding.join.title')}
       </AppText>
 
+      {alone ? <AppText color="muted">{t('onboarding.join.aloneNote')}</AppText> : (
       <Field label={t('onboarding.join.codeLabel')} hint={t('onboarding.join.codeHint')} message={fieldMessage('code', visited.code && !problems.code)}>
         <TextInputBox
           ref={codeRef}
@@ -254,6 +257,7 @@ export default function JoinScreen() {
           onSubmitEditing={() => nicknameRef.current?.focus()}
         />
       </Field>
+      )}
 
       {codeFailures >= HELP_AFTER_FAILURES ? (
         <HelpCard title={t('onboarding.join.codeHelpTitle')} body={t('onboarding.join.codeHelpBody')} />

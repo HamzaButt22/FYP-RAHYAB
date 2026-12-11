@@ -1,0 +1,840 @@
+{
+  "version": "1.0.0",
+  "updated": "2026-12-09",
+  "about": "Topic map per path group (FR-114, RFC-0006 section 7). One map feeds which Skill Labs fit a path, which learning checks exist, and which courses cover a topic. \"checked\" topics cite learning outcome (SLO) codes read from the National Curriculum of Pakistan 2022-23 progression grids on 9 Dec 2026; SLO codes were read from scanned PDFs, so a few digits may be off. \"reported\" topics are common Intermediate subjects that still need a subject teacher to check them against a board syllabus.",
+  "groups": [
+    {
+      "id": "pre_medical",
+      "title": "Pre-Medical",
+      "paths": [
+        "pre_medical"
+      ]
+    },
+    {
+      "id": "pre_engineering",
+      "title": "Pre-Engineering",
+      "paths": [
+        "pre_engineering"
+      ]
+    },
+    {
+      "id": "ics",
+      "title": "ICS",
+      "paths": [
+        "ics"
+      ]
+    },
+    {
+      "id": "commerce",
+      "title": "Commerce",
+      "paths": [
+        "icom"
+      ]
+    },
+    {
+      "id": "humanities",
+      "title": "Humanities",
+      "paths": [
+        "fa_humanities"
+      ]
+    },
+    {
+      "id": "technical",
+      "title": "Technical",
+      "paths": [
+        "dae",
+        "tech_vocational"
+      ]
+    }
+  ],
+  "topics": [
+    {
+      "id": "forces_motion",
+      "title": "Forces and motion",
+      "summary": "How pushes and pulls change motion: vectors, momentum and turning in circles.",
+      "paths": [
+        "pre_engineering",
+        "ics"
+      ],
+      "grade": 11,
+      "source": "National Curriculum of Pakistan 2022-23, Physics Progression Grid, grades 9-12",
+      "source_url": "https://mail.fbise.edu.pk/Curriculum/22-23/15_%20NCP%20Physics%20PG%209-%2012.pdf",
+      "slo": [
+        "P-11-B-01",
+        "P-11-B-11",
+        "P-11-B-14"
+      ],
+      "verification": "checked",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "khan_pk",
+        "phet",
+        "mit_ocw"
+      ],
+      "labs": []
+    },
+    {
+      "id": "waves_oscillations",
+      "title": "Waves and swinging motion",
+      "summary": "How things swing back and forth, and how sound and light waves travel and mix.",
+      "paths": [
+        "pre_engineering"
+      ],
+      "grade": 11,
+      "source": "National Curriculum of Pakistan 2022-23, Physics Progression Grid, grades 9-12",
+      "source_url": "https://mail.fbise.edu.pk/Curriculum/22-23/15_%20NCP%20Physics%20PG%209-%2012.pdf",
+      "slo": [
+        "P-11-D-05",
+        "P-12-D-03",
+        "P-12-D-17"
+      ],
+      "verification": "checked",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "phet",
+        "khan_pk"
+      ],
+      "labs": []
+    },
+    {
+      "id": "heat_thermodynamics",
+      "title": "Heat and energy",
+      "summary": "What heat does inside a gas or a solid, and why energy is never lost.",
+      "paths": [
+        "pre_engineering"
+      ],
+      "grade": 11,
+      "source": "National Curriculum of Pakistan 2022-23, Physics Progression Grid, grades 9-12",
+      "source_url": "https://mail.fbise.edu.pk/Curriculum/22-23/15_%20NCP%20Physics%20PG%209-%2012.pdf",
+      "slo": [
+        "P-11-C-02",
+        "P-11-C-08",
+        "P-11-C-11"
+      ],
+      "verification": "checked",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "khan_pk",
+        "phet"
+      ],
+      "labs": []
+    },
+    {
+      "id": "electric_fields",
+      "title": "Electric fields and capacitors",
+      "summary": "How charges push and pull, and how a capacitor stores energy.",
+      "paths": [
+        "pre_engineering",
+        "ics"
+      ],
+      "grade": 12,
+      "source": "National Curriculum of Pakistan 2022-23, Physics Progression Grid, grades 9-12",
+      "source_url": "https://mail.fbise.edu.pk/Curriculum/22-23/15_%20NCP%20Physics%20PG%209-%2012.pdf",
+      "slo": [
+        "P-12-E-04",
+        "P-12-E-05",
+        "P-12-E-07"
+      ],
+      "verification": "checked",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "phet",
+        "khan_pk"
+      ],
+      "labs": [
+        "circuits"
+      ]
+    },
+    {
+      "id": "light_photons",
+      "title": "Light as tiny packets",
+      "summary": "Why light sometimes acts like a stream of packets called photons.",
+      "paths": [
+        "pre_engineering"
+      ],
+      "grade": 12,
+      "source": "National Curriculum of Pakistan 2022-23, Physics Progression Grid, grades 9-12",
+      "source_url": "https://mail.fbise.edu.pk/Curriculum/22-23/15_%20NCP%20Physics%20PG%209-%2012.pdf",
+      "slo": [
+        "P-12-F-02",
+        "P-12-F-05",
+        "P-12-F-08"
+      ],
+      "verification": "checked",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "phet",
+        "khan_pk"
+      ],
+      "labs": []
+    },
+    {
+      "id": "algebra_functions",
+      "title": "Algebra and functions",
+      "summary": "Using letters for unknown numbers, and drawing how one thing changes with another.",
+      "paths": [
+        "pre_engineering",
+        "ics",
+        "icom",
+        "dae"
+      ],
+      "grade": 11,
+      "source": "National Curriculum of Pakistan 2022-23, Mathematics Progression Grid, grades 9-12 (scanned; chapters not read yet)",
+      "source_url": "https://mail.fbise.edu.pk/Curriculum/22-23/NCP%20Mathematics%20PG%209-12.pdf",
+      "slo": [],
+      "verification": "reported",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "khan_pk",
+        "sabaq"
+      ],
+      "labs": [
+        "algebraScale"
+      ],
+      "check_with": "A subject teacher, against your board's Intermediate syllabus"
+    },
+    {
+      "id": "chemical_bonding",
+      "title": "How atoms join",
+      "summary": "Why atoms share or give away electrons, and what shape that gives a molecule.",
+      "paths": [
+        "pre_medical",
+        "pre_engineering"
+      ],
+      "grade": 11,
+      "source": "National Curriculum of Pakistan 2022-23, Chemistry Progression Grid, grades 9-12",
+      "source_url": "https://mail.fbise.edu.pk/Curriculum/22-23/14_%20NCP%20Chemistry%20PG%209%20-%2012.pdf",
+      "slo": [
+        "C-11-B-32",
+        "C-11-B-33",
+        "C-11-B-36"
+      ],
+      "verification": "checked",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "khan_pk",
+        "phet"
+      ],
+      "labs": []
+    },
+    {
+      "id": "rates_equilibrium",
+      "title": "Reaction speed and balance",
+      "summary": "What makes a reaction fast or slow, and when it stops changing.",
+      "paths": [
+        "pre_medical",
+        "pre_engineering"
+      ],
+      "grade": 11,
+      "source": "National Curriculum of Pakistan 2022-23, Chemistry Progression Grid, grades 9-12",
+      "source_url": "https://mail.fbise.edu.pk/Curriculum/22-23/14_%20NCP%20Chemistry%20PG%209%20-%2012.pdf",
+      "slo": [
+        "C-11-B-109",
+        "C-11-B-116",
+        "C-11-B-120"
+      ],
+      "verification": "checked",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "khan_pk",
+        "phet"
+      ],
+      "labs": [
+        "chemBalance"
+      ]
+    },
+    {
+      "id": "hydrocarbons",
+      "title": "Hydrocarbons",
+      "summary": "Compounds made only of carbon and hydrogen, like the gas in a stove.",
+      "paths": [
+        "pre_medical",
+        "pre_engineering"
+      ],
+      "grade": 11,
+      "source": "National Curriculum of Pakistan 2022-23, Chemistry Progression Grid, grades 9-12",
+      "source_url": "https://mail.fbise.edu.pk/Curriculum/22-23/14_%20NCP%20Chemistry%20PG%209%20-%2012.pdf",
+      "slo": [
+        "C-11-E-01",
+        "C-11-E-02",
+        "C-11-E-13"
+      ],
+      "verification": "checked",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "khan_pk",
+        "sabaq"
+      ],
+      "labs": []
+    },
+    {
+      "id": "cells",
+      "title": "Cells",
+      "summary": "The tiny parts every living thing is made of, and what each part does.",
+      "paths": [
+        "pre_medical"
+      ],
+      "grade": 11,
+      "source": "National Curriculum of Pakistan 2022-23, Biology Progression Grid, grades 9-12",
+      "source_url": "https://mail.fbise.edu.pk/Curriculum/22-23/13_NCP%20Biology%20PG%209-%2012.pdf",
+      "slo": [
+        "B-11-D-01",
+        "B-11-D-02"
+      ],
+      "verification": "checked",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "khan_pk",
+        "hhmi_biointeractive"
+      ],
+      "labs": []
+    },
+    {
+      "id": "biomolecules",
+      "title": "Molecules of life",
+      "summary": "Carbohydrates, proteins, fats and nucleic acids: what they are and why we need them.",
+      "paths": [
+        "pre_medical"
+      ],
+      "grade": 11,
+      "source": "National Curriculum of Pakistan 2022-23, Biology Progression Grid, grades 9-12",
+      "source_url": "https://mail.fbise.edu.pk/Curriculum/22-23/13_NCP%20Biology%20PG%209-%2012.pdf",
+      "slo": [
+        "B-11-C-03",
+        "B-11-C-06",
+        "B-11-C-12"
+      ],
+      "verification": "checked",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "khan_pk",
+        "hhmi_biointeractive"
+      ],
+      "labs": []
+    },
+    {
+      "id": "enzymes",
+      "title": "Enzymes",
+      "summary": "Proteins that speed up reactions in the body, and what stops them working.",
+      "paths": [
+        "pre_medical"
+      ],
+      "grade": 11,
+      "source": "National Curriculum of Pakistan 2022-23, Biology Progression Grid, grades 9-12",
+      "source_url": "https://mail.fbise.edu.pk/Curriculum/22-23/13_NCP%20Biology%20PG%209-%2012.pdf",
+      "slo": [
+        "B-11-F-01",
+        "B-11-F-02",
+        "B-11-F-03"
+      ],
+      "verification": "checked",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "khan_pk",
+        "hhmi_biointeractive"
+      ],
+      "labs": []
+    },
+    {
+      "id": "inheritance",
+      "title": "Inheritance and blood groups",
+      "summary": "How traits pass from parents to children, with blood groups as the example.",
+      "paths": [
+        "pre_medical"
+      ],
+      "grade": 11,
+      "source": "National Curriculum of Pakistan 2022-23, Biology Progression Grid, grades 9-12",
+      "source_url": "https://mail.fbise.edu.pk/Curriculum/22-23/13_NCP%20Biology%20PG%209-%2012.pdf",
+      "slo": [
+        "B-11-H-15",
+        "B-11-H-16"
+      ],
+      "verification": "checked",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "khan_pk",
+        "hhmi_biointeractive"
+      ],
+      "labs": []
+    },
+    {
+      "id": "digestion",
+      "title": "Digestion",
+      "summary": "How the body breaks food down and takes it into the blood.",
+      "paths": [
+        "pre_medical"
+      ],
+      "grade": 12,
+      "source": "National Curriculum of Pakistan 2022-23, Biology Progression Grid, grades 9-12",
+      "source_url": "https://mail.fbise.edu.pk/Curriculum/22-23/13_NCP%20Biology%20PG%209-%2012.pdf",
+      "slo": [
+        "B-12-R-24",
+        "B-12-R-26",
+        "B-12-R-29"
+      ],
+      "verification": "checked",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "duke_physiology",
+        "khan_pk"
+      ],
+      "labs": [
+        "triage"
+      ]
+    },
+    {
+      "id": "nervous_system",
+      "title": "Nerves and signals",
+      "summary": "How nerve cells carry messages between the body and the brain.",
+      "paths": [
+        "pre_medical"
+      ],
+      "grade": 12,
+      "source": "National Curriculum of Pakistan 2022-23, Biology Progression Grid, grades 9-12",
+      "source_url": "https://mail.fbise.edu.pk/Curriculum/22-23/13_NCP%20Biology%20PG%209-%2012.pdf",
+      "slo": [
+        "B-12-G-03",
+        "B-12-G-05",
+        "B-12-G-06"
+      ],
+      "verification": "checked",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "duke_physiology",
+        "khan_pk"
+      ],
+      "labs": [
+        "triage"
+      ]
+    },
+    {
+      "id": "computer_systems",
+      "title": "Computer systems",
+      "summary": "The parts of a computer and network, and how data travels between them.",
+      "paths": [
+        "ics"
+      ],
+      "grade": 11,
+      "source": "National Curriculum of Pakistan 2022-23, Computer Science Progression Grid, grades 9-12",
+      "source_url": "https://mail.fbise.edu.pk/Curriculum/22-23/9_%2012%20NCP%20Computer%20Science%20PG.pdf",
+      "slo": [
+        "CS-11-A",
+        "CS-12-A"
+      ],
+      "verification": "checked",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "cisco_netacad",
+        "code_org"
+      ],
+      "labs": []
+    },
+    {
+      "id": "algorithms",
+      "title": "Algorithms",
+      "summary": "Step-by-step plans that solve problems, and how to test them.",
+      "paths": [
+        "ics"
+      ],
+      "grade": 11,
+      "source": "National Curriculum of Pakistan 2022-23, Computer Science Progression Grid, grades 9-12",
+      "source_url": "https://mail.fbise.edu.pk/Curriculum/22-23/9_%2012%20NCP%20Computer%20Science%20PG.pdf",
+      "slo": [
+        "CS-11-B",
+        "CS-12-B"
+      ],
+      "verification": "checked",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "cs50x",
+        "code_org"
+      ],
+      "labs": [
+        "logicGrid"
+      ]
+    },
+    {
+      "id": "programming",
+      "title": "Programming",
+      "summary": "Writing code with variables, loops and functions, and fixing bugs.",
+      "paths": [
+        "ics"
+      ],
+      "grade": 11,
+      "source": "National Curriculum of Pakistan 2022-23, Computer Science Progression Grid, grades 9-12",
+      "source_url": "https://mail.fbise.edu.pk/Curriculum/22-23/9_%2012%20NCP%20Computer%20Science%20PG.pdf",
+      "slo": [
+        "CS-11-C",
+        "CS-12-C"
+      ],
+      "verification": "checked",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "py4e",
+        "code_in_place",
+        "cs50x"
+      ],
+      "labs": [
+        "bugHunter"
+      ]
+    },
+    {
+      "id": "data_ai",
+      "title": "Data and AI",
+      "summary": "How computers collect and sort data, and what machine learning is.",
+      "paths": [
+        "ics"
+      ],
+      "grade": 11,
+      "source": "National Curriculum of Pakistan 2022-23, Computer Science Progression Grid, grades 9-12",
+      "source_url": "https://mail.fbise.edu.pk/Curriculum/22-23/9_%2012%20NCP%20Computer%20Science%20PG.pdf",
+      "slo": [
+        "CS-11-D",
+        "CS-12-D"
+      ],
+      "verification": "checked",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "kaggle_learn",
+        "elements_of_ai"
+      ],
+      "labs": []
+    },
+    {
+      "id": "computing_impacts",
+      "title": "Computers and people",
+      "summary": "Using technology safely and fairly, and how it changes lives.",
+      "paths": [
+        "ics"
+      ],
+      "grade": 11,
+      "source": "National Curriculum of Pakistan 2022-23, Computer Science Progression Grid, grades 9-12",
+      "source_url": "https://mail.fbise.edu.pk/Curriculum/22-23/9_%2012%20NCP%20Computer%20Science%20PG.pdf",
+      "slo": [
+        "CS-11-F",
+        "CS-12-F"
+      ],
+      "verification": "checked",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "elements_of_ai",
+        "ibm_skillsbuild_hs"
+      ],
+      "labs": []
+    },
+    {
+      "id": "double_entry",
+      "title": "Double-entry bookkeeping",
+      "summary": "Every deal is written twice: once where money comes from, once where it goes.",
+      "paths": [
+        "icom"
+      ],
+      "grade": 11,
+      "source": "Common Intermediate subject, not yet checked against a board syllabus",
+      "source_url": null,
+      "slo": [],
+      "verification": "reported",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "khan_global",
+        "sabaq"
+      ],
+      "labs": [],
+      "check_with": "A subject teacher, against your board's Intermediate syllabus"
+    },
+    {
+      "id": "financial_statements",
+      "title": "Financial statements",
+      "summary": "Profit and loss and the balance sheet: how a business shows how it is doing.",
+      "paths": [
+        "icom"
+      ],
+      "grade": 12,
+      "source": "Common Intermediate subject, not yet checked against a board syllabus",
+      "source_url": null,
+      "slo": [],
+      "verification": "reported",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "khan_global",
+        "yale_financial_markets"
+      ],
+      "labs": [],
+      "check_with": "A subject teacher, against your board's Intermediate syllabus"
+    },
+    {
+      "id": "demand_supply",
+      "title": "Demand and supply",
+      "summary": "Why prices go up and down when people want more or there is less to sell.",
+      "paths": [
+        "icom",
+        "fa_humanities"
+      ],
+      "grade": 11,
+      "source": "Common Intermediate subject, not yet checked against a board syllabus",
+      "source_url": null,
+      "slo": [],
+      "verification": "reported",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "khan_global",
+        "sabaq"
+      ],
+      "labs": [],
+      "check_with": "A subject teacher, against your board's Intermediate syllabus"
+    },
+    {
+      "id": "money_banking",
+      "title": "Money and banking",
+      "summary": "What banks do with savings and loans, and how to keep money safe.",
+      "paths": [
+        "icom"
+      ],
+      "grade": 11,
+      "source": "Common Intermediate subject, not yet checked against a board syllabus",
+      "source_url": null,
+      "slo": [],
+      "verification": "reported",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "sbp_nflp_youth",
+        "secp_jamapunji"
+      ],
+      "labs": [],
+      "check_with": "A subject teacher, against your board's Intermediate syllabus"
+    },
+    {
+      "id": "business_organisation",
+      "title": "Kinds of business",
+      "summary": "Sole owners, partnerships and companies: who owns what and who takes the risk.",
+      "paths": [
+        "icom"
+      ],
+      "grade": 11,
+      "source": "Common Intermediate subject, not yet checked against a board syllabus",
+      "source_url": null,
+      "slo": [],
+      "verification": "reported",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "ibm_skillsbuild_hs",
+        "khan_global"
+      ],
+      "labs": [],
+      "check_with": "A subject teacher, against your board's Intermediate syllabus"
+    },
+    {
+      "id": "english_writing",
+      "title": "Reading and writing in English",
+      "summary": "Understanding a text and writing clear paragraphs, letters and essays.",
+      "paths": [
+        "fa_humanities",
+        "icom"
+      ],
+      "grade": 11,
+      "source": "National Curriculum of Pakistan 2022-23, English Progression Grid (not read yet)",
+      "source_url": "https://mail.fbise.edu.pk/Curriculum/22-23/9_12%20NCP%20English%20PG%201-12.pdf",
+      "slo": [],
+      "verification": "reported",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "learnenglish_teens"
+      ],
+      "labs": [],
+      "check_with": "A subject teacher, against your board's Intermediate syllabus"
+    },
+    {
+      "id": "pakistan_history",
+      "title": "Pakistan history",
+      "summary": "How Pakistan was made and how its government works today.",
+      "paths": [
+        "fa_humanities"
+      ],
+      "grade": 11,
+      "source": "National Curriculum of Pakistan 2022-23, Pakistan Studies Progression Grid, grades 9-12 (not read yet)",
+      "source_url": "https://mail.fbise.edu.pk/Curriculum/22-23/9-12_%20Pak%20Studies%20PG.pdf",
+      "slo": [],
+      "verification": "reported",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "sabaq"
+      ],
+      "labs": [],
+      "check_with": "A subject teacher, against your board's Intermediate syllabus"
+    },
+    {
+      "id": "civics_rights",
+      "title": "Rights and government",
+      "summary": "Citizens' rights and duties, laws, and how leaders are chosen.",
+      "paths": [
+        "fa_humanities"
+      ],
+      "grade": 11,
+      "source": "Common Intermediate subject, not yet checked against a board syllabus",
+      "source_url": null,
+      "slo": [],
+      "verification": "reported",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "harvard_justice",
+        "sabaq"
+      ],
+      "labs": [],
+      "check_with": "A subject teacher, against your board's Intermediate syllabus"
+    },
+    {
+      "id": "psychology_mind",
+      "title": "How the mind works",
+      "summary": "How people learn, remember and feel, and how habits form.",
+      "paths": [
+        "fa_humanities"
+      ],
+      "grade": 11,
+      "source": "Common Intermediate subject, not yet checked against a board syllabus",
+      "source_url": null,
+      "slo": [],
+      "verification": "reported",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "yale_psychology"
+      ],
+      "labs": [
+        "mindsetLab"
+      ],
+      "check_with": "A subject teacher, against your board's Intermediate syllabus"
+    },
+    {
+      "id": "society_family",
+      "title": "Family and society",
+      "summary": "How families, groups and communities shape the way people live.",
+      "paths": [
+        "fa_humanities"
+      ],
+      "grade": 11,
+      "source": "Common Intermediate subject, not yet checked against a board syllabus",
+      "source_url": null,
+      "slo": [],
+      "verification": "reported",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "vu_lectures",
+        "yale_psychology"
+      ],
+      "labs": [
+        "familyTalk"
+      ],
+      "check_with": "A subject teacher, against your board's Intermediate syllabus"
+    },
+    {
+      "id": "electrical_wiring",
+      "title": "Wiring and electrical safety",
+      "summary": "How house wiring works, and how to stay safe with electricity.",
+      "paths": [
+        "dae",
+        "tech_vocational"
+      ],
+      "grade": 11,
+      "source": "Common Intermediate subject, not yet checked against a board syllabus",
+      "source_url": null,
+      "slo": [],
+      "verification": "reported",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "navttc",
+        "tevta_short_courses"
+      ],
+      "labs": [
+        "circuits"
+      ],
+      "check_with": "A subject teacher, against your board's Intermediate syllabus"
+    },
+    {
+      "id": "technical_drawing",
+      "title": "Technical drawing",
+      "summary": "Drawing objects from the front, side and top so others can make them.",
+      "paths": [
+        "dae",
+        "tech_vocational"
+      ],
+      "grade": 11,
+      "source": "Common Intermediate subject, not yet checked against a board syllabus",
+      "source_url": null,
+      "slo": [],
+      "verification": "reported",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "tinkercad",
+        "autodesk_education"
+      ],
+      "labs": [
+        "spatialNet"
+      ],
+      "check_with": "A subject teacher, against your board's Intermediate syllabus"
+    },
+    {
+      "id": "measurement_tools",
+      "title": "Measuring and tools",
+      "summary": "Using rulers, gauges and hand tools carefully and accurately.",
+      "paths": [
+        "dae",
+        "tech_vocational"
+      ],
+      "grade": 11,
+      "source": "Common Intermediate subject, not yet checked against a board syllabus",
+      "source_url": null,
+      "slo": [],
+      "verification": "reported",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "tevta_short_courses",
+        "navttc"
+      ],
+      "labs": [],
+      "check_with": "A subject teacher, against your board's Intermediate syllabus"
+    },
+    {
+      "id": "computer_hardware",
+      "title": "Computer hardware and networks",
+      "summary": "Putting a computer together and connecting it to a network.",
+      "paths": [
+        "dae",
+        "tech_vocational"
+      ],
+      "grade": 11,
+      "source": "Common Intermediate subject, not yet checked against a board syllabus",
+      "source_url": null,
+      "slo": [],
+      "verification": "reported",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "cisco_netacad",
+        "navttc"
+      ],
+      "labs": [],
+      "check_with": "A subject teacher, against your board's Intermediate syllabus"
+    },
+    {
+      "id": "solar_power",
+      "title": "Solar power",
+      "summary": "How solar panels make electricity and how a small system is set up.",
+      "paths": [
+        "dae",
+        "tech_vocational"
+      ],
+      "grade": 11,
+      "source": "Common Intermediate subject, not yet checked against a board syllabus",
+      "source_url": null,
+      "slo": [],
+      "verification": "reported",
+      "last_verified": "2026-12-09",
+      "courses": [
+        "navttc",
+        "psdf"
+      ],
+      "labs": [
+        "circuits"
+      ],
+      "check_with": "A subject teacher, against your board's Intermediate syllabus"
+    }
+  ]
+}

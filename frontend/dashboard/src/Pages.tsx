@@ -8,12 +8,14 @@ import { useState, type ReactNode } from 'react';
 import logo from '../../../design/brand/logo/svg/branch-light.svg';
 import {
   ApiError,
+  canConfirm,
   dash,
   daysSince,
   PANEL_ROLES,
   percent,
   routeHash,
   type ClassSummary,
+  type CourseRow,
   type Flag,
   type RosterRow,
   type StudentSummary,
@@ -23,7 +25,7 @@ import { Status, useLoad } from './load';
 import { useSession } from './session';
 
 // ----------------------------------------------------------------------------------------- shell
-export function Shell({ active, children }: { active: 'classes' | 'school' | 'panel' | 'research'; children: ReactNode }) {
+export function Shell({ active, children }: { active: 'classes' | 'school' | 'plan' | 'courses' | 'panel' | 'research'; children: ReactNode }) {
   const { t } = useI18n();
   const { me, signOut } = useSession();
   return (
@@ -62,6 +64,24 @@ export function Shell({ active, children }: { active: 'classes' | 'school' | 'pa
             aria-current={active === 'school' ? 'page' : undefined}
           >
             {t('nav.school')}
+          </a>
+        ) : null}
+        {me.role === 'school_admin' ? (
+          <a
+            className={active === 'plan' ? 'nav on' : 'nav'}
+            href={routeHash({ page: 'plan' })}
+            aria-current={active === 'plan' ? 'page' : undefined}
+          >
+            {t('nav.plan')}
+          </a>
+        ) : null}
+        {me.role === 'school_admin' ? (
+          <a
+            className={active === 'courses' ? 'nav on' : 'nav'}
+            href={routeHash({ page: 'courses' })}
+            aria-current={active === 'courses' ? 'page' : undefined}
+          >
+            {t('nav.courses')}
           </a>
         ) : null}
         <div className="side-foot">
@@ -160,6 +180,71 @@ function RelinkCode({ studentId, nickname }: { studentId: string; nickname: stri
       <p className="muted small">{t('student.relink.why')}</p>
       {failed ? <p role="alert">{t('dash.error')}</p> : null}
     </div>
+  );
+}
+
+/** FR-111: the student's own course list; a teacher confirms a started or finished course. Nothing is uploaded. */
+function Courses({ studentId, nickname }: { studentId: string; nickname: string }) {
+  const { t } = useI18n();
+  const { me, signedOut } = useSession();
+  const [courses, retry] = useLoad(() => dash.courses(studentId), `courses:${studentId}`);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  async function confirm(c: CourseRow) {
+    const status = t(`courses.status.${c.status}`);
+    if (!window.confirm(t('courses.confirmAsk', { course: c.title, name: nickname, status }))) return;
+    setBusy(c.course_id);
+    setFailed(false);
+    try {
+      await dash.confirmCourse(studentId, c.course_id, me.csrf_token);
+      retry();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) signedOut();
+      else setFailed(true);
+    }
+    setBusy(null);
+  }
+
+  return (
+    <section className="card section">
+      <h2 className="h2">{t('courses.title')}</h2>
+      <p className="muted small no-print">{t('courses.why')}</p>
+      {courses.status !== 'ok' ? (
+        <Status state={courses} retry={retry} />
+      ) : courses.data.length === 0 ? (
+        <p className="muted">{t('courses.none')}</p>
+      ) : (
+        <ul className="paths">
+          {courses.data.map((c) => (
+            <li key={c.course_id}>
+              <span>{c.title}</span>
+              <span className="chip">{t(`courses.status.${c.status}`)}</span>
+              {c.confirmed_status && c.confirmed_at ? (
+                <span className="muted small">
+                  {t('courses.confirmed', {
+                    status: t(`courses.status.${c.confirmed_status}`),
+                    date: new Date(c.confirmed_at).toLocaleDateString('en-GB'),
+                  })}
+                </span>
+              ) : null}
+              {canConfirm(c) ? (
+                <button
+                  type="button"
+                  className="btn secondary no-print"
+                  disabled={busy !== null}
+                  aria-label={t('courses.confirmLabel', { course: c.title, status: t(`courses.status.${c.status}`) })}
+                  onClick={() => void confirm(c)}
+                >
+                  {t('courses.confirm')}
+                </button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      {failed ? <p role="alert">{t('dash.error')}</p> : null}
+    </section>
   );
 }
 
@@ -413,6 +498,7 @@ export function StudentPage({ studentId, classId }: { studentId: string; classId
         </div>
       </header>
       <RelinkCode studentId={studentId} nickname={row.nickname} />
+      <Courses studentId={studentId} nickname={row.nickname} />
 
       <section className="card section">
         <h2 className="h2">

@@ -14,6 +14,7 @@ from rahyaab_api.problems import FIELD_CODES, ProblemError, field_error, problem
 from rahyaab_api.routers import (
     consent_records,
     consents,
+    courses,
     dashboard,
     events,
     health,
@@ -21,6 +22,7 @@ from rahyaab_api.routers import (
     profile,
     research,
     results,
+    school_courses,
     school_setup,
     share_links,
     staff_auth,
@@ -94,6 +96,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(school_setup.router, prefix="/v1")
     app.include_router(share_links.router, prefix="/v1")
     app.include_router(research.router, prefix="/v1")
+    app.include_router(courses.router, prefix="/v1")
+    app.include_router(school_courses.router, prefix="/v1")
     app.include_router(parent.router)  # /p/<token>: the family page lives at the site root (RFC-0004)
     return app
 

@@ -1,7 +1,9 @@
 // S-02 Welcome (FR-02): the promise card, and "I already have a profile" for a student moving to a new phone
-// (S-29, FR-12). The other two onboarding cards come with the onboarding screens.
+// (S-29, FR-12), and "Join on your own" when the server offers individual sign-up (FR-03). The other two
+// onboarding cards come with the onboarding screens.
 
 import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { Lock } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +12,7 @@ import { AppText } from '@/components/AppText';
 import { ReadableText } from '@/components/ReadableText';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
+import { individualOffered } from '@/join/joinApi';
 import { useAppState } from '@/state/AppState';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
@@ -23,11 +26,26 @@ export default function WelcomeScreen() {
   const { t } = useTranslation();
   const { colors, scheme } = useTheme();
   const { profiles } = useAppState();
+  const [alone, setAlone] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void individualOffered().then((on) => live && setAlone(on));
+    return () => {
+      live = false;
+    };
+  }, []);
   return (
     <Screen
       footer={
         <>
           <Button label={t('onboarding.welcome.start')} onPress={() => router.push('/join')} />
+          {alone ? (
+            <Button
+              kind="text"
+              label={t('onboarding.welcome.alone')}
+              onPress={() => router.push({ pathname: '/join', params: { alone: '1' } })}
+            />
+          ) : null}
           <Button kind="text" label={t('relink.start')} onPress={() => router.push('/relink')} />
           {/* Adding a student on a shared phone (FR-07): the way back to the others. */}
           {profiles.length > 0 ? (

@@ -13,10 +13,12 @@ interface Props<T extends string | number> {
   onChange: (value: T) => void;
   /** Spoken label for one option, e.g. "Class 9". */
   optionLabel: (value: T) => string;
+  /** Shown text when it differs from the value, e.g. "In series" for 'series'. */
+  display?: (value: T) => string;
   invalid?: boolean;
 }
 
-export function ChoiceRow<T extends string | number>({ options, value, onChange, optionLabel, invalid }: Props<T>) {
+export function ChoiceRow<T extends string | number>({ options, value, onChange, optionLabel, display, invalid }: Props<T>) {
   const { colors } = useTheme();
   return (
     <View
@@ -40,7 +42,7 @@ export function ChoiceRow<T extends string | number>({ options, value, onChange,
             ]}
           >
             <AppText variant="title" align="center">
-              {String(option)}
+              {display ? display(option) : String(option)}
             </AppText>
           </Pressable>
         );

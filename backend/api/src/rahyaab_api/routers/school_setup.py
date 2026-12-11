@@ -6,6 +6,7 @@
     GET   /admin/classes               classes of the school and whether their code still works
     POST  /admin/classes               add a class; its code is shown once
     POST  /admin/codes:rotate          a new code for a class (the old one stops at once); shown once
+    GET   /admin/plan                  the school's licence: kind, seats used of seats, start and end (FR-107)
 
 Who: a school admin, for their own school only; a platform admin, for the school named by `school_id`.
 Teachers, counsellors and researchers get 403. Another school's staff or classes answer 404.
@@ -34,6 +35,7 @@ from rahyaab_api import staff_auth as sa
 from rahyaab_api.db import get_engine
 from rahyaab_api.problems import ProblemError, field_error
 from rahyaab_api.routers.staff_auth import EMAIL
+from rahyaab_api.routers.student_auth import seats_used
 from rahyaab_api.settings import Settings
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -131,6 +133,17 @@ class NewCode(BaseModel):
     class_id: UUID
     class_code: str
     expires_at: datetime
+
+
+class PlanOut(BaseModel):
+    """The licence in force, else the one that ended last; all empty when the school never had one."""
+
+    kind: Literal["pilot", "institution"] | None
+    seats: int | None  # null: no seat limit (a pilot)
+    seats_used: int
+    starts_at: datetime | None
+    ends_at: datetime | None
+    active: bool
 
 
 class RotateIn(BaseModel):
@@ -355,3 +368,37 @@ def rotate_code(
         ).scalar_one()
     no_store(response)
     return NewCode(class_id=body.class_id, class_code=code, expires_at=expires)
+
+
+@router.get("/plan", response_model=PlanOut, dependencies=[Depends(no_store)])
+def plan(
+    request: Request,
+    staff: Annotated[sa.CurrentStaff, Depends(sa.current_staff)],
+    school_id: Annotated[UUID | None, Query()] = None,
+) -> PlanOut:
+    with get_engine(request).connect() as conn:
+        school = _school(conn, staff, school_id)
+        # The same licence the join uses (student_auth._active_licence_seats); without one, the latest.
+        row = conn.execute(
+            text(
+                """
+                SELECT kind, seats, starts_at, ends_at, (starts_at <= now() AND ends_at > now()) AS active
+                FROM licence WHERE school_id = :s AND kind IN ('pilot', 'institution')
+                ORDER BY (starts_at <= now() AND ends_at > now()) DESC,
+                         seats IS NOT NULL, seats DESC, ends_at DESC
+                LIMIT 1
+                """
+            ),
+            {"s": school},
+        ).one_or_none()
+        used = seats_used(conn, school)
+    if row is None:
+        return PlanOut(kind=None, seats=None, seats_used=used, starts_at=None, ends_at=None, active=False)
+    return PlanOut(
+        kind=row.kind,
+        seats=row.seats,
+        seats_used=used,
+        starts_at=row.starts_at,
+        ends_at=row.ends_at,
+        active=row.active,
+    )

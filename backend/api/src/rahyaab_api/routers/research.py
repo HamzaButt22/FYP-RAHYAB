@@ -236,6 +236,7 @@ def research_export(
                 SELECT st.id, st.grade, coalesce(st.board, '') AS board, st.age_band
                 FROM student st
                 WHERE st.archived_at IS NULL
+                  AND st.class_id IS NOT NULL  -- students on their own are left out (AGE_ASSURANCE.md)
                   AND EXISTS (SELECT 1 FROM consent co WHERE co.student_id = st.id
                               AND co.type = 'research' AND co.withdrawn_at IS NULL)
                   AND EXISTS (SELECT 1 FROM consent co WHERE co.student_id = st.id

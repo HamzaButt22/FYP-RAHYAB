@@ -4,11 +4,13 @@
 // as AB23-CD45. Entering it here binds the consent to this student (POST /v1/consents:claim). "Later"
 // is always allowed: the student can look around, but nothing they play is saved until consent exists.
 // Reached right after joining, and later from the Home banner.
+// A student who joined on their own (no class, FR-03) has no slip: they send their family a link instead
+// (P-02, RFC-0004), and check here when the family has said OK.
 
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { FileSignature } from 'lucide-react-native';
+import { Share, StyleSheet, View } from 'react-native';
+import { FileSignature, Send } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/AppText';
@@ -20,7 +22,7 @@ import { Notice } from '@/components/Notice';
 import { ReadableText } from '@/components/ReadableText';
 import { Screen } from '@/components/Screen';
 import { TextInputBox, type TextInputHandle } from '@/components/TextInputBox';
-import { claimSlip } from '@/join/joinApi';
+import { checkFamilyOk, claimSlip, makeFamilyLink } from '@/join/joinApi';
 import { claimCodeProblem, formatClaimCode } from '@/join/rules';
 import { useAppState } from '@/state/AppState';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -38,18 +40,15 @@ const MESSAGES = {
 } as const;
 
 export default function ConsentScreen() {
-  const { t } = useTranslation();
-  const { colors } = useTheme();
-  const { onboardingDone, finishOnboarding, consentGranted, signOut } = useAppState();
+  const { profiles, session } = useAppState();
+  const alone = profiles.find((p) => p.studentId === session?.studentId)?.alone === true;
+  return alone ? <FamilyLinkConsent /> : <SlipConsent />;
+}
 
-  const [code, setCode] = useState('');
-  const [shown, setShown] = useState<keyof typeof MESSAGES | null>(null);
-  const [failures, setFailures] = useState(0);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const ref = useRef<TextInputHandle>(null);
-
-  async function leave() {
+/** Leaves S-04: back to where the student came from, or on to Home at the end of onboarding. */
+function useLeave() {
+  const { onboardingDone, finishOnboarding } = useAppState();
+  return async () => {
     if (onboardingDone) {
       backOrHome(); // came from the Home banner
       return;
@@ -57,7 +56,99 @@ export default function ConsentScreen() {
     await finishOnboarding();
     // This screen stays reachable after onboarding, so move on explicitly once the tabs are unlocked.
     setTimeout(() => router.replace('/home'), 0);
+  };
+}
+
+function FamilyLinkConsent() {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const { onboardingDone, consentGranted, signOut } = useAppState();
+  const leave = useLeave();
+  const [busy, setBusy] = useState<'send' | 'check' | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function send() {
+    if (busy) return;
+    setNotice(null);
+    setBusy('send');
+    const outcome = await makeFamilyLink();
+    setBusy(null);
+    switch (outcome.kind) {
+      case 'made':
+        setNotice(t('consent.link.sent'));
+        Share.share({ message: t('consent.link.message', { url: outcome.url }) }).catch(() => undefined);
+        return;
+      case 'signed_out':
+        await signOut(true);
+        return;
+      case 'too_many':
+        setNotice(t('consent.link.tooMany'));
+        return;
+      case 'offline':
+        setNotice(t('consent.errors.offline'));
+        return;
+      case 'failed':
+        setNotice(t('onboarding.join.errors.failed'));
+    }
   }
+
+  async function check() {
+    if (busy) return;
+    setNotice(null);
+    setBusy('check');
+    const result = await checkFamilyOk();
+    setBusy(null);
+    if (result === 'granted') {
+      await consentGranted();
+      await leave();
+    } else if (result === 'waiting') setNotice(t('consent.link.waiting'));
+    else if (result === 'signed_out') await signOut(true);
+    else setNotice(t(result === 'offline' ? 'consent.errors.offline' : 'onboarding.join.errors.failed'));
+  }
+
+  return (
+    <Screen
+      footer={
+        <View style={styles.footer}>
+          {notice ? <Notice text={notice} /> : null}
+          <Button label={busy === 'send' ? t('consent.link.sending') : t('consent.link.send')} onPress={send} disabled={!!busy} />
+          <Button
+            kind="text"
+            label={busy === 'check' ? t('consent.link.checking') : t('consent.link.check')}
+            onPress={check}
+            disabled={!!busy}
+          />
+          <Button kind="text" label={t('consent.later')} onPress={leave} disabled={!!busy} />
+        </View>
+      }
+    >
+      <Header title={t('consent.header')} onBack={onboardingDone ? backOrHome : undefined} help={t('consent.link.help')} />
+      <AppText variant="displayL" accessibilityRole="header">
+        {t('consent.link.title')}
+      </AppText>
+      <View style={[styles.how, { backgroundColor: colors.sunken }]}>
+        <Send color={colors.secondaryText} size={28} accessibilityElementsHidden importantForAccessibility="no" />
+        <View style={styles.howText}>
+          <ReadableText id="consent-link" text={t('consent.link.body')} />
+        </View>
+      </View>
+      <AppText color="muted">{t('consent.waiting')}</AppText>
+    </Screen>
+  );
+}
+
+function SlipConsent() {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const { onboardingDone, consentGranted, signOut } = useAppState();
+  const leave = useLeave();
+
+  const [code, setCode] = useState('');
+  const [shown, setShown] = useState<keyof typeof MESSAGES | null>(null);
+  const [failures, setFailures] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const ref = useRef<TextInputHandle>(null);
 
   async function claim() {
     if (busy) return;

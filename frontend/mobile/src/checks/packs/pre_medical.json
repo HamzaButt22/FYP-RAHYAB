@@ -1,0 +1,477 @@
+{
+  "version": "0.1.0",
+  "updated": "2026-12-09",
+  "group": "pre_medical",
+  "status": "draft: written 9 Dec 2026, needs review by a subject teacher before the pilot (RFC-0006 open question 2)",
+  "about": "Learning check items (FR-112). 3 items per depth per topic; no timer; never a grade. Topics come from concepts.json.",
+  "items": [
+    {
+      "id": "cells.r1",
+      "topic": "cells",
+      "depth": "remember",
+      "question": "What is the basic unit of life?",
+      "options": [
+        "The atom",
+        "The organ",
+        "The cell"
+      ],
+      "answer": 2,
+      "why": "All living things are made of cells, and a cell is the smallest thing that is alive."
+    },
+    {
+      "id": "cells.r2",
+      "topic": "cells",
+      "depth": "remember",
+      "question": "Which part of a cell makes most of its energy?",
+      "options": [
+        "Cell wall",
+        "Nucleus",
+        "Mitochondrion"
+      ],
+      "answer": 2,
+      "why": "Mitochondria carry out respiration and release energy for the cell."
+    },
+    {
+      "id": "cells.r3",
+      "topic": "cells",
+      "depth": "remember",
+      "question": "Which part is found in plant cells but not in animal cells?",
+      "options": [
+        "Cell membrane",
+        "Cell wall",
+        "Ribosome"
+      ],
+      "answer": 1,
+      "why": "Plant cells have a stiff cell wall made of cellulose; animal cells do not."
+    },
+    {
+      "id": "cells.u1",
+      "topic": "cells",
+      "depth": "understand",
+      "question": "Why does a muscle cell have many mitochondria?",
+      "options": [
+        "It needs a lot of energy to move",
+        "It needs to make the cell wall",
+        "It needs to store water"
+      ],
+      "answer": 0,
+      "why": "Muscles use a lot of energy, so their cells have many mitochondria to release it."
+    },
+    {
+      "id": "cells.u2",
+      "topic": "cells",
+      "depth": "understand",
+      "question": "Why is the cell membrane called \"partly open\"?",
+      "options": [
+        "It lets nothing in",
+        "It lets every substance in",
+        "It lets some substances in and keeps others out"
+      ],
+      "answer": 2,
+      "why": "The membrane controls what enters and leaves, so the inside of the cell stays steady."
+    },
+    {
+      "id": "cells.u3",
+      "topic": "cells",
+      "depth": "understand",
+      "question": "A cell has no nucleus. What kind of cell is it most likely to be?",
+      "options": [
+        "A nerve cell",
+        "A leaf cell",
+        "A bacterium"
+      ],
+      "answer": 2,
+      "why": "Bacteria are prokaryotes: their DNA is loose in the cell, not inside a nucleus."
+    },
+    {
+      "id": "cells.a1",
+      "topic": "cells",
+      "depth": "apply",
+      "question": "A drug stops ribosomes from working. What will the cell no longer be able to make?",
+      "options": [
+        "Proteins",
+        "Sugar from sunlight",
+        "Water"
+      ],
+      "answer": 0,
+      "why": "Ribosomes join amino acids into proteins, so blocking them stops protein making."
+    },
+    {
+      "id": "cells.a2",
+      "topic": "cells",
+      "depth": "apply",
+      "question": "Under a microscope you see a cell with a cell wall and green chloroplasts. Where did it most likely come from?",
+      "options": [
+        "A leaf",
+        "A human cheek",
+        "Blood"
+      ],
+      "answer": 0,
+      "why": "Chloroplasts and a cell wall together point to a plant cell that makes food from light."
+    },
+    {
+      "id": "cells.a3",
+      "topic": "cells",
+      "depth": "apply",
+      "question": "A cell is put in very salty water and shrinks. What happened?",
+      "options": [
+        "The cell made new water",
+        "Salt moved out of the cell",
+        "Water moved out of the cell"
+      ],
+      "answer": 2,
+      "why": "Water moves from where there is more water (inside) to where there is less (the salty water)."
+    },
+    {
+      "id": "biomolecules.r1",
+      "topic": "biomolecules",
+      "depth": "remember",
+      "question": "Which of these is a carbohydrate?",
+      "options": [
+        "Starch",
+        "Oil",
+        "Insulin"
+      ],
+      "answer": 0,
+      "why": "Starch is a long chain of glucose units, so it is a carbohydrate."
+    },
+    {
+      "id": "biomolecules.r2",
+      "topic": "biomolecules",
+      "depth": "remember",
+      "question": "Proteins are made of long chains of what?",
+      "options": [
+        "Glucose",
+        "Fatty acids",
+        "Amino acids"
+      ],
+      "answer": 2,
+      "why": "Proteins are chains of amino acids folded into a shape."
+    },
+    {
+      "id": "biomolecules.r3",
+      "topic": "biomolecules",
+      "depth": "remember",
+      "question": "Which molecule carries genetic information?",
+      "options": [
+        "DNA",
+        "Glycogen",
+        "Cellulose"
+      ],
+      "answer": 0,
+      "why": "DNA is a nucleic acid; its order of bases stores genetic information."
+    },
+    {
+      "id": "biomolecules.u1",
+      "topic": "biomolecules",
+      "depth": "understand",
+      "question": "Why do animals store energy as fat and not only as glycogen?",
+      "options": [
+        "Fat is a protein",
+        "Fat dissolves in water easily",
+        "Fat stores more energy in less weight"
+      ],
+      "answer": 2,
+      "why": "Each gram of fat holds about twice the energy of a gram of carbohydrate."
+    },
+    {
+      "id": "biomolecules.u2",
+      "topic": "biomolecules",
+      "depth": "understand",
+      "question": "In sickle-cell anaemia, one amino acid in haemoglobin is changed. Why does that matter?",
+      "options": [
+        "It changes the protein's shape and how it works",
+        "It makes the blood sweeter",
+        "It turns the protein into fat"
+      ],
+      "answer": 0,
+      "why": "A protein's job depends on its shape, and its shape depends on the order of amino acids."
+    },
+    {
+      "id": "biomolecules.u3",
+      "topic": "biomolecules",
+      "depth": "understand",
+      "question": "Why can humans not digest cellulose, though it is made of glucose?",
+      "options": [
+        "It is a protein",
+        "We lack the enzyme that breaks its links",
+        "It has no glucose"
+      ],
+      "answer": 1,
+      "why": "Cellulose has glucose joined in a way our enzymes cannot break, so it passes through as fibre."
+    },
+    {
+      "id": "biomolecules.a1",
+      "topic": "biomolecules",
+      "depth": "apply",
+      "question": "A food test turns blue-black with iodine. What does the food contain?",
+      "options": [
+        "Starch",
+        "Protein",
+        "Fat"
+      ],
+      "answer": 0,
+      "why": "Iodine solution turns blue-black when starch is present."
+    },
+    {
+      "id": "biomolecules.a2",
+      "topic": "biomolecules",
+      "depth": "apply",
+      "question": "An athlete wants a quick energy source before a race. Which is best?",
+      "options": [
+        "A glucose drink",
+        "A glass of plain water",
+        "A plate of fried food"
+      ],
+      "answer": 0,
+      "why": "Glucose is absorbed fast and used directly in respiration; fat is slow to digest."
+    },
+    {
+      "id": "biomolecules.a3",
+      "topic": "biomolecules",
+      "depth": "apply",
+      "question": "A diet has no meat, eggs, milk or beans. Which nutrient is most likely to be low?",
+      "options": [
+        "Carbohydrate",
+        "Water",
+        "Protein"
+      ],
+      "answer": 2,
+      "why": "Meat, eggs, milk and beans are the main sources of protein."
+    },
+    {
+      "id": "enzymes.r1",
+      "topic": "enzymes",
+      "depth": "remember",
+      "question": "What kind of molecule is almost every enzyme?",
+      "options": [
+        "Sugar",
+        "Protein",
+        "Fat"
+      ],
+      "answer": 1,
+      "why": "Enzymes are proteins with a special shape."
+    },
+    {
+      "id": "enzymes.r2",
+      "topic": "enzymes",
+      "depth": "remember",
+      "question": "What is the part of an enzyme where the substrate fits called?",
+      "options": [
+        "The active site",
+        "The membrane",
+        "The nucleus"
+      ],
+      "answer": 0,
+      "why": "The substrate binds at the active site, where the reaction happens."
+    },
+    {
+      "id": "enzymes.r3",
+      "topic": "enzymes",
+      "depth": "remember",
+      "question": "What do enzymes do to the speed of a reaction?",
+      "options": [
+        "Slow it down",
+        "Speed it up",
+        "Stop it forever"
+      ],
+      "answer": 1,
+      "why": "Enzymes are catalysts: they make reactions faster without being used up."
+    },
+    {
+      "id": "enzymes.u1",
+      "topic": "enzymes",
+      "depth": "understand",
+      "question": "Why does a high fever harm enzymes in the body?",
+      "options": [
+        "Heat makes them grow bigger",
+        "Heat changes their shape so the substrate no longer fits",
+        "Heat turns them into DNA"
+      ],
+      "answer": 1,
+      "why": "Too much heat denatures an enzyme: its active site loses its shape."
+    },
+    {
+      "id": "enzymes.u2",
+      "topic": "enzymes",
+      "depth": "understand",
+      "question": "In the \"induced fit\" idea, what happens when the substrate arrives?",
+      "options": [
+        "The substrate turns into an enzyme",
+        "The enzyme breaks apart",
+        "The active site changes shape a little to grip it"
+      ],
+      "answer": 2,
+      "why": "The active site moulds around the substrate, holding it tightly for the reaction."
+    },
+    {
+      "id": "enzymes.u3",
+      "topic": "enzymes",
+      "depth": "understand",
+      "question": "Why does each enzyme work on only one kind of substrate?",
+      "options": [
+        "Enzymes are very small",
+        "Only one shape fits its active site",
+        "Enzymes only work at night"
+      ],
+      "answer": 1,
+      "why": "The active site has a fixed shape, so only a matching substrate fits."
+    },
+    {
+      "id": "enzymes.a1",
+      "topic": "enzymes",
+      "depth": "apply",
+      "question": "Stomach enzymes work best in acid. What happens to them when they reach the less acidic small intestine?",
+      "options": [
+        "They become fats",
+        "They stop working well",
+        "They work faster"
+      ],
+      "answer": 1,
+      "why": "Each enzyme has a best pH; outside it, the enzyme works poorly or not at all."
+    },
+    {
+      "id": "enzymes.a2",
+      "topic": "enzymes",
+      "depth": "apply",
+      "question": "Washing powder with enzymes cleans best in warm water, not boiling water. Why?",
+      "options": [
+        "Boiling water denatures the enzymes",
+        "Boiling water is too clean",
+        "Warm water has more soap"
+      ],
+      "answer": 0,
+      "why": "Warmth speeds enzymes up, but very high heat destroys their shape."
+    },
+    {
+      "id": "enzymes.a3",
+      "topic": "enzymes",
+      "depth": "apply",
+      "question": "A drug has the same shape as an enzyme's substrate. What will it most likely do?",
+      "options": [
+        "Speed the reaction up",
+        "Turn into the enzyme",
+        "Block the active site and slow the reaction"
+      ],
+      "answer": 2,
+      "why": "A look-alike molecule can sit in the active site and stop the real substrate getting in."
+    },
+    {
+      "id": "inheritance.r1",
+      "topic": "inheritance",
+      "depth": "remember",
+      "question": "What are different forms of the same gene called?",
+      "options": [
+        "Cells",
+        "Alleles",
+        "Chromosomes"
+      ],
+      "answer": 1,
+      "why": "Alleles are versions of one gene, such as the A and B blood-group alleles."
+    },
+    {
+      "id": "inheritance.r2",
+      "topic": "inheritance",
+      "depth": "remember",
+      "question": "How many alleles for one gene does a person usually inherit?",
+      "options": [
+        "One",
+        "Four",
+        "Two, one from each parent"
+      ],
+      "answer": 2,
+      "why": "You get one copy from your mother and one from your father."
+    },
+    {
+      "id": "inheritance.r3",
+      "topic": "inheritance",
+      "depth": "remember",
+      "question": "Which blood group has both A and B markers on the red blood cells?",
+      "options": [
+        "O",
+        "A",
+        "AB"
+      ],
+      "answer": 2,
+      "why": "In group AB, the A and B alleles are both shown (codominance)."
+    },
+    {
+      "id": "inheritance.u1",
+      "topic": "inheritance",
+      "depth": "understand",
+      "question": "Why is a person with alleles A and O in blood group A?",
+      "options": [
+        "O is dominant over A",
+        "A is dominant over O",
+        "Blood group does not depend on alleles"
+      ],
+      "answer": 1,
+      "why": "The O allele makes no marker, so the A marker shows."
+    },
+    {
+      "id": "inheritance.u2",
+      "topic": "inheritance",
+      "depth": "understand",
+      "question": "What does \"codominance\" mean for blood group AB?",
+      "options": [
+        "One allele hides the other",
+        "Neither allele shows",
+        "Both alleles show fully"
+      ],
+      "answer": 2,
+      "why": "With codominance, both alleles are expressed at the same time."
+    },
+    {
+      "id": "inheritance.u3",
+      "topic": "inheritance",
+      "depth": "understand",
+      "question": "Two parents both have blood group A. Can their child have group O?",
+      "options": [
+        "Only if the child is a boy",
+        "No, never",
+        "Yes, if both parents carry an O allele"
+      ],
+      "answer": 2,
+      "why": "Parents who are AO can each pass on O, giving an OO child."
+    },
+    {
+      "id": "inheritance.a1",
+      "topic": "inheritance",
+      "depth": "apply",
+      "question": "One parent is AB and the other is O. Which blood groups can their children have?",
+      "options": [
+        "AB or O",
+        "Only O",
+        "A or B"
+      ],
+      "answer": 2,
+      "why": "The children get A or B from one parent and O from the other: AO (group A) or BO (group B)."
+    },
+    {
+      "id": "inheritance.a2",
+      "topic": "inheritance",
+      "depth": "apply",
+      "question": "A child is group O. Which parent pair is NOT possible?",
+      "options": [
+        "AO and AO",
+        "AO and BO",
+        "AB and O"
+      ],
+      "answer": 2,
+      "why": "An AB parent always passes on A or B, so an OO child is not possible."
+    },
+    {
+      "id": "inheritance.a3",
+      "topic": "inheritance",
+      "depth": "apply",
+      "question": "A patient with group O needs blood. Which donor group is safe?",
+      "options": [
+        "A",
+        "O",
+        "AB"
+      ],
+      "answer": 1,
+      "why": "Group O blood has antibodies against A and B, so it can only safely receive group O."
+    }
+  ]
+}

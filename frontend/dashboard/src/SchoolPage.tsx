@@ -13,14 +13,14 @@ import { useSession } from './session';
 type Action = 'disable' | 'enable' | 'resetPassword' | 'resetTwoStep';
 
 /** Runs a change and turns a 401 into sign-in; returns the error code, or null when it worked. */
-function useChange() {
+export function useChange() {
   const { me, signedOut } = useSession();
-  return async <T,>(run: (csrf: string) => Promise<T>): Promise<{ ok: T } | { error: string }> => {
+  return async <T,>(run: (csrf: string) => Promise<T>): Promise<{ ok: T } | { error: string; fields?: Record<string, string> }> => {
     try {
       return { ok: await run(me.csrf_token) };
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) signedOut();
-      return { error: err instanceof ApiError ? err.code : 'generic' };
+      return err instanceof ApiError ? { error: err.code, fields: err.fieldCodes } : { error: 'generic' };
     }
   };
 }
@@ -125,7 +125,7 @@ function StaffSection({ rows, classes, onChanged }: { rows: StaffRow[]; classes:
   );
 }
 
-function ClassChecks({ classes, chosen, onChange, legend }: { classes: SchoolClass[]; chosen: string[]; onChange: (ids: string[]) => void; legend: string }) {
+export function ClassChecks({ classes, chosen, onChange, legend }: { classes: SchoolClass[]; chosen: string[]; onChange: (ids: string[]) => void; legend: string }) {
   return (
     <fieldset className="checks">
       <legend>{legend}</legend>
