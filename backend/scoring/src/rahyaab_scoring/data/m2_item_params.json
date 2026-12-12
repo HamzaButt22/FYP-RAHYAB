@@ -1,0 +1,60 @@
+{
+ "schema": "rahyaab.m2_item_params/1",
+ "model_id": "m2-icar-2pl-2026.12.0",
+ "model": "2pl",
+ "min_items": 4,
+ "created": "2026-12-12",
+ "provisional": true,
+ "families": {
+  "spatial": {
+   "discrimination": 2.2716,
+   "level_difficulty": [
+    0.7213,
+    1.1165,
+    1.247,
+    1.6211
+   ],
+   "icar_family": "R3D",
+   "n_items": 24
+  },
+  "abstract": {
+   "discrimination": 1.0139,
+   "level_difficulty": [
+    -0.7081,
+    -0.4348,
+    0.0626,
+    0.7091
+   ],
+   "icar_family": "MR",
+   "n_items": 11
+  },
+  "logic": {
+   "discrimination": 1.4908,
+   "level_difficulty": [
+    -0.9256,
+    -0.3967,
+    -0.3279,
+    0.1806
+   ],
+   "icar_family": "LN",
+   "n_items": 9
+  },
+  "verbal": {
+   "discrimination": 1.1693,
+   "level_difficulty": [
+    -2.0258,
+    -0.9206,
+    -0.571,
+    0.8399
+   ],
+   "icar_family": "VR",
+   "n_items": 16
+  }
+ },
+ "source": {
+  "data": "ICAR items from SAPA (public, adult online volunteers; A-02). Not Pakistani teens.",
+  "seed": 42,
+  "lambda": 0.0,
+  "note": "family-level spread only; no game item is calibrated; recalibrate on pilot data"
+ }
+}

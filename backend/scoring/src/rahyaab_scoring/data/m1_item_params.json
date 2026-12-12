@@ -1,0 +1,219 @@
+{
+ "schema": "rahyaab.m1_item_params/1",
+ "model_id": "m1-tirt-map-2026.12.0",
+ "estimator": "map",
+ "created": "2026-12-12",
+ "provisional": true,
+ "min_choices": 40,
+ "types": [
+  "R",
+  "I",
+  "A",
+  "S",
+  "E",
+  "C"
+ ],
+ "prior": {
+  "covariance": [
+   [
+    1.0,
+    0.291327,
+    0.189722,
+    0.091227,
+    0.322601,
+    0.476153
+   ],
+   [
+    0.291327,
+    1.0,
+    0.324565,
+    0.216358,
+    0.061469,
+    0.108303
+   ],
+   [
+    0.189722,
+    0.324565,
+    1.0,
+    0.334999,
+    0.304655,
+    0.032853
+   ],
+   [
+    0.091227,
+    0.216358,
+    0.334999,
+    1.0,
+    0.399307,
+    0.195259
+   ],
+   [
+    0.322601,
+    0.061469,
+    0.304655,
+    0.399307,
+    1.0,
+    0.514953
+   ],
+   [
+    0.476153,
+    0.108303,
+    0.032853,
+    0.195259,
+    0.514953,
+    1.0
+   ]
+  ],
+  "scale": 1.0
+ },
+ "pairs": {
+  "R-I": {
+   "threshold": -0.635017,
+   "loading_first": 0.580271,
+   "loading_second": 0.698
+  },
+  "R-A": {
+   "threshold": -0.525843,
+   "loading_first": 0.570151,
+   "loading_second": 0.672902
+  },
+  "R-S": {
+   "threshold": -0.800925,
+   "loading_first": 0.587013,
+   "loading_second": 0.61875
+  },
+  "R-E": {
+   "threshold": -0.335669,
+   "loading_first": 0.597096,
+   "loading_second": 0.586035
+  },
+  "R-C": {
+   "threshold": -0.226411,
+   "loading_first": 0.625274,
+   "loading_second": 0.674708
+  },
+  "I-A": {
+   "threshold": 0.082483,
+   "loading_first": 0.656739,
+   "loading_second": 0.663159
+  },
+  "I-S": {
+   "threshold": -0.155335,
+   "loading_first": 0.68787,
+   "loading_second": 0.613199
+  },
+  "I-E": {
+   "threshold": 0.306339,
+   "loading_first": 0.697042,
+   "loading_second": 0.57816
+  },
+  "I-C": {
+   "threshold": 0.439819,
+   "loading_first": 0.740145,
+   "loading_second": 0.655968
+  },
+  "A-S": {
+   "threshold": -0.242968,
+   "loading_first": 0.658327,
+   "loading_second": 0.582341
+  },
+  "A-E": {
+   "threshold": 0.204325,
+   "loading_first": 0.664534,
+   "loading_second": 0.553227
+  },
+  "A-C": {
+   "threshold": 0.326666,
+   "loading_first": 0.71201,
+   "loading_second": 0.632512
+  },
+  "S-E": {
+   "threshold": 0.471847,
+   "loading_first": 0.605607,
+   "loading_second": 0.56749
+  },
+  "S-C": {
+   "threshold": 0.621018,
+   "loading_first": 0.649079,
+   "loading_second": 0.660003
+  },
+  "E-C": {
+   "threshold": 0.140472,
+   "loading_first": 0.59996,
+   "loading_second": 0.65634
+  }
+ },
+ "ratings": {
+  "R": {
+   "loading": 0.998921,
+   "cuts": [
+    0.529014,
+    1.410175
+   ]
+  },
+  "I": {
+   "loading": 1.159114,
+   "cuts": [
+    -0.50476,
+    0.334865
+   ]
+  },
+  "A": {
+   "loading": 1.041162,
+   "cuts": [
+    -0.284437,
+    0.443515
+   ]
+  },
+  "S": {
+   "loading": 0.986215,
+   "cuts": [
+    -0.74577,
+    0.081065
+   ]
+  },
+  "E": {
+   "loading": 0.934131,
+   "cuts": [
+    0.001352,
+    0.849148
+   ]
+  },
+  "C": {
+   "loading": 1.181871,
+   "cuts": [
+    0.172672,
+    1.222256
+   ]
+  }
+ },
+ "source": {
+  "data": "OpenPsychometrics RIASEC 2015-2018 (A-02): online volunteers, mostly adults; not Pakistani teens",
+  "truth": "full",
+  "choice_rule": "deterministic",
+  "seed": 42,
+  "n_train": 94708,
+  "lambda": 1000.0,
+  "val_mean_profile_r": 0.7386,
+  "note": "pre-calibration from simulated choices; recalibrate on pilot data before any production use"
+ },
+ "norms": {
+  "mean": [
+   2.085321,
+   3.016163,
+   2.879493,
+   3.2638,
+   2.563491,
+   2.385185
+  ],
+  "sd": [
+   0.883825,
+   1.044341,
+   1.024561,
+   0.931734,
+   0.885802,
+   0.978536
+  ],
+  "truth": "full"
+ }
+}
