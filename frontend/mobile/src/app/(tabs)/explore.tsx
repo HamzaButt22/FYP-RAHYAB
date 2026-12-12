@@ -11,6 +11,7 @@ import { AppText } from '@/components/AppText';
 import { Columns } from '@/components/Columns';
 import { Screen } from '@/components/Screen';
 import { joinList } from '@/i18n/joinList';
+import { SKILL_LABS } from '@/labs/flag';
 import { STREAMS } from '@/library/data';
 import { LEVELS, levelForGrade, pathsAt, topTypes, type Level } from '@/library/library';
 import { cachedProfile } from '@/profile/profileApi';
@@ -57,18 +58,20 @@ export default function ExploreScreen() {
       </AppText>
       <AppText color="muted">{tx('library.help')}</AppText>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={tx('library.labs.a11y')}
-        onPress={() => router.push(LABS)}
-        style={({ pressed }) => [
-          styles.card,
-          { backgroundColor: pressed ? colors.sunken : colors.surface, borderColor: colors.primary },
-        ]}
-      >
-        <AppText variant="title">{tx('library.labs.title')}</AppText>
-        <AppText color="muted">{tx('library.labs.body')}</AppText>
-      </Pressable>
+      {SKILL_LABS ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={tx('library.labs.a11y')}
+          onPress={() => router.push(LABS)}
+          style={({ pressed }) => [
+            styles.card,
+            { backgroundColor: pressed ? colors.sunken : colors.surface, borderColor: colors.primary },
+          ]}
+        >
+          <AppText variant="title">{tx('library.labs.title')}</AppText>
+          <AppText color="muted">{tx('library.labs.body')}</AppText>
+        </Pressable>
+      ) : null}
 
       <View style={styles.chips} accessibilityRole="tablist">
         {LEVELS.map((l) => {

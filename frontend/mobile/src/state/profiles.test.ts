@@ -83,9 +83,10 @@ test("TC-ONB-13 signing out removes every local key of that profile and nobody e
   const mine = localPrefixes('a', 'scope-a');
   const keys = ['progress:a', 'module:a:w1', 'journal:a', 'profile:a', 'settings:a', 'pin:a', 'pinFails:a',
     'valley:scope-a:x', 'mela:scope-a:day', 'shehar:scope-a:save', 'course_inputs:a', 'course_prefs:a', 'labs:a',
-    'checks:a', 'my_courses:a', 'school_courses:a', 'progress:b', 'mela:scope-b:day', 'settings:phone', 'labs:b'];
+    'checks:a', 'my_courses:a', 'school_courses:a', 'values:a', 'puzzles:a', 'blueprint_seen:a',
+    'progress:b', 'mela:scope-b:day', 'settings:phone', 'labs:b', 'values:b', 'puzzles:b'];
   const gone = keys.filter((k) => mine.some((p) => k.startsWith(p)));
-  assert.deepEqual(gone, keys.slice(0, 16));
+  assert.deepEqual(gone, keys.slice(0, 19));
 });
 
 test('FR-07 every PIN and profile message has an English label', () => {

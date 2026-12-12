@@ -67,6 +67,19 @@ def _consent_required() -> ProblemError:
     return ProblemError(403, "consent_required", "Results open once your family says OK")
 
 
+def _require_consent(conn: Connection, student_id: UUID) -> None:
+    """A stored result is shown only while consent stands: withdrawing it hides it at once (AUDIT-G-004)."""
+    consented = conn.execute(
+        text(
+            "SELECT 1 FROM consent WHERE student_id = :s AND type IN ('parent', 'self') "
+            "AND withdrawn_at IS NULL"
+        ),
+        {"s": student_id},
+    ).first()
+    if consented is None:
+        raise _consent_required()
+
+
 def _public(row: Any) -> dict[str, Any]:
     ranked = row.ranked if isinstance(row.ranked, list) else json.loads(row.ranked)
     versions = row.model_versions if isinstance(row.model_versions, dict) else json.loads(row.model_versions)
@@ -102,6 +115,8 @@ def _gather(
                    EXISTS (SELECT 1 FROM consent co WHERE co.student_id = st.id
                            AND co.type IN ('parent', 'self') AND co.withdrawn_at IS NULL) AS consented
             FROM student st WHERE st.id = :s
+            -- one compute per student at a time, so two never store the same result twice (AUDIT-G-006)
+            FOR UPDATE OF st
             """
         ),
         {"s": student_id},
@@ -325,6 +340,7 @@ def latest_result(
     request: Request, student: Annotated[CurrentStudent, Depends(current_student)]
 ) -> dict[str, Any]:
     with get_engine(request).connect() as conn:
+        _require_consent(conn, student.student_id)
         row = conn.execute(
             text(
                 "SELECT id, mode, ranked, confidence, model_version, model_versions, content_version, "
@@ -343,6 +359,7 @@ def result_evidence(
     result_id: UUID, request: Request, student: Annotated[CurrentStudent, Depends(current_student)]
 ) -> dict[str, Any]:
     with get_engine(request).connect() as conn:
+        _require_consent(conn, student.student_id)
         row = conn.execute(
             text(
                 "SELECT ranked, features, contributions, rules_applied, confidence FROM recommendation "

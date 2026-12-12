@@ -2,6 +2,8 @@
 *
 !design/tokens/tokens.css
 !design/brand/logo/svg/branch-light.svg
+!design/game/frameworks/streams.json
+!design/game/frameworks/concepts.json
 !frontend/dashboard/
 frontend/dashboard/node_modules
 frontend/dashboard/dist

@@ -163,3 +163,31 @@ def test_fr_12_a_malformed_code_is_a_field_error(client: TestClient, school: Sch
     r = client.post(RELINK, json={"relink_code": "abc", "device": device(school.world.device_key())})
     assert r.status_code == 422
     assert [e["field"] for e in r.json()["errors"]] == ["relink_code"]
+
+
+def test_audit_g_002_a_relinked_or_blocked_phone_loses_its_access_token_at_once(
+    client: TestClient, school: School
+) -> None:
+    # The access token lives 15 minutes; a re-link or a block must not leave that window open.
+    class_id, old, _ = joined(school)
+    me = {"Authorization": f"Bearer {old['access_token']}"}
+    assert client.get("/v1/me/profile", headers=me).status_code == 200
+    code = issue(school, school.add_staff("teacher", [class_id]), old["student_id"]).json()["relink_code"]
+    assert (
+        client.post(
+            RELINK, json={"relink_code": code, "device": device(school.world.device_key())}
+        ).status_code
+        == 200
+    )
+    assert client.get("/v1/me/profile", headers=me).status_code == 401
+
+    _, other, _ = joined(school)
+    them = {"Authorization": f"Bearer {other['access_token']}"}
+    assert client.get("/v1/me/profile", headers=them).status_code == 200
+    school.sql(
+        "INSERT INTO blocked_device (key_hash, reason, blocked_by) "
+        "SELECT encode(sha256(convert_to(public_key, 'UTF8')), 'hex'), 'test', 'admin-cli' FROM device "
+        "WHERE student_id = :s",
+        s=other["student_id"],
+    )
+    assert client.get("/v1/me/profile", headers=them).status_code == 401

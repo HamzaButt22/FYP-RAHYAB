@@ -103,6 +103,8 @@ export default function PlayScreen() {
       const dilemmas =
         here.isLast && !here.week.practice ? pendingDilemmas(WORK_VALUES, here.week.week, loadValuePicks(kv, studentId)) : [];
       const before = warmUp ? calibrationBlock : dilemmas.length ? valueMoment : null;
+      // The run and the screen must get the same params: the value moment needs its dilemmas (AUDIT-5A-001).
+      const stepParams = before === valueMoment ? { dilemmas: dilemmas as unknown as JsonObject[] } : here.step.params;
       const run = createRun({
         module: before ?? module,
         context: {
@@ -110,7 +112,7 @@ export default function PlayScreen() {
           practice: here.week.practice,
           a11yMode: false,
           reducedMotion: reducedMotion.current,
-          params: before === valueMoment ? { dilemmas: dilemmas as unknown as JsonObject[] } : here.step.params,
+          params: stepParams,
           scope: scopeFor(studentId),
         },
         sessionId: SESSION_ID,
@@ -147,7 +149,7 @@ export default function PlayScreen() {
         },
       });
       const shown = before ?? module;
-      if (!cancelled) setView({ kind: 'playing', playing: { run, module: shown, week: here.week, params: here.step.params, step: progress.stepIndex + 1 } });
+      if (!cancelled) setView({ kind: 'playing', playing: { run, module: shown, week: here.week, params: stepParams, step: progress.stepIndex + 1 } });
     };
 
     void startNext().catch(() => !cancelled && setView({ kind: 'problem' }));

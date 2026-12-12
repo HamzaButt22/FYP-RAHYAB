@@ -150,6 +150,28 @@ def test_tc_scourse_03_fields_are_checked_on_the_server(client: TestClient, scho
     assert r.status_code == 422 and r.json()["errors"][0]["message_key"] == "errors.school_courses.too_many"
 
 
+def test_tc_scourse_03_edits_are_checked_on_the_server(client: TestClient, school: School) -> None:
+    # AUDIT-G-001: a bad edit is a 422 with field errors, never a 500.
+    _, h = head(school)
+    made = add(school, h).json()
+    bad: list[dict[str, Any]] = [
+        {"title": "ab"},
+        {"title": None},
+        {"mode": "teleport"},
+        {"cost": "gold"},
+        {"min_class": 3},
+        {"paths": []},
+        {"summary": "x" * 201},
+        {"paths": ["not_a_path"]},
+    ]
+    for body in bad:
+        r = client.patch(f"{ADMIN}/{made['id']}", json=body, headers=h)
+        assert r.status_code == 422, (body, r.text)
+        assert r.json()["errors"], r.json()
+        assert "x" * 201 not in r.text  # the submitted value is never echoed
+    assert [c["title"] for c in client.get(ADMIN).json()] == [made["title"]]  # nothing changed
+
+
 def test_tc_scourse_04_students_see_only_their_own_class_and_active_courses(
     client: TestClient, school: School
 ) -> None:

@@ -25,6 +25,7 @@ import { TextInputBox, type TextInputHandle } from '@/components/TextInputBox';
 import { checkFamilyOk, claimSlip, makeFamilyLink } from '@/join/joinApi';
 import { claimCodeProblem, formatClaimCode } from '@/join/rules';
 import { useAppState } from '@/state/AppState';
+import { invalidateAccessToken } from '@/state/session';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 
@@ -54,15 +55,28 @@ function useLeave() {
       return;
     }
     await finishOnboarding();
-    // This screen stays reachable after onboarding, so move on explicitly once the tabs are unlocked.
-    setTimeout(() => router.replace('/home'), 0);
+    // Through index.tsx, so a second student on a shared phone sets a PIN before Home (AUDIT-5A-003).
+    setTimeout(() => router.replace('/'), 0);
+  };
+}
+
+/**
+ * A 401: lock the profile instead of deleting it, so its played answers stay on the phone for a re-link
+ * (AUDIT-5A-007). The cached access token is dropped, so the next sign-in refreshes it.
+ */
+function useSignedOut() {
+  const { lock } = useAppState();
+  return async () => {
+    invalidateAccessToken();
+    await lock();
   };
 }
 
 function FamilyLinkConsent() {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { onboardingDone, consentGranted, signOut } = useAppState();
+  const { onboardingDone, consentGranted } = useAppState();
+  const signedOut = useSignedOut();
   const leave = useLeave();
   const [busy, setBusy] = useState<'send' | 'check' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -79,7 +93,7 @@ function FamilyLinkConsent() {
         Share.share({ message: t('consent.link.message', { url: outcome.url }) }).catch(() => undefined);
         return;
       case 'signed_out':
-        await signOut(true);
+        await signedOut();
         return;
       case 'too_many':
         setNotice(t('consent.link.tooMany'));
@@ -102,7 +116,7 @@ function FamilyLinkConsent() {
       await consentGranted();
       await leave();
     } else if (result === 'waiting') setNotice(t('consent.link.waiting'));
-    else if (result === 'signed_out') await signOut(true);
+    else if (result === 'signed_out') await signedOut();
     else setNotice(t(result === 'offline' ? 'consent.errors.offline' : 'onboarding.join.errors.failed'));
   }
 
@@ -140,7 +154,8 @@ function FamilyLinkConsent() {
 function SlipConsent() {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { onboardingDone, consentGranted, signOut } = useAppState();
+  const { onboardingDone, consentGranted } = useAppState();
+  const signedOut = useSignedOut();
   const leave = useLeave();
 
   const [code, setCode] = useState('');
@@ -177,7 +192,7 @@ function SlipConsent() {
         ref.current?.focus();
         return;
       case 'signed_out':
-        await signOut(true); // the sign-in was revoked or expired: this profile joins again
+        await signedOut();
         return;
       case 'school_inactive':
         setNotice(t('onboarding.join.errors.schoolInactive'));

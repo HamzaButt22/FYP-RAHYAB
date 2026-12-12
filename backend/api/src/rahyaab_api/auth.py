@@ -47,10 +47,16 @@ def current_student(request: Request, settings: Annotated[Settings, Depends(_set
         exists = conn.execute(
             text(
                 "SELECT 1 FROM device d JOIN student st ON st.id = d.student_id "
-                "WHERE d.id = :d AND d.student_id = :s AND st.archived_at IS NULL"
+                "WHERE d.id = :d AND d.student_id = :s AND st.archived_at IS NULL "
+                # A re-link or block revokes the phone's sign-ins; its access token stops now, not in 15
+                # minutes (AUDIT-G-002). The hash is the one admin.block_device stores.
+                "AND EXISTS (SELECT 1 FROM refresh_token rt WHERE rt.device_id = d.id "
+                "AND rt.revoked_at IS NULL AND rt.expires_at > now()) "
+                "AND NOT EXISTS (SELECT 1 FROM blocked_device b "
+                "WHERE b.key_hash = encode(sha256(convert_to(d.public_key, 'UTF8')), 'hex'))"
             ),
             {"d": device_id, "s": student_id},
         ).first()
-    if exists is None:  # deleted or archived student, or a device that was re-linked away
+    if exists is None:  # deleted or archived student, or a phone that was re-linked away or blocked
         raise _unauthorized()
     return CurrentStudent(student_id, device_id)

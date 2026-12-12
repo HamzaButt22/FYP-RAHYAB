@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { CHECK_TOPICS } from '@/checks/packs';
+import { SKILL_LABS } from '@/labs/flag';
 import { TOPIC_MAP } from '@/library/data';
 import { topicsForPath } from '@/library/topics';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -41,7 +42,7 @@ export function TopicList({ pathId }: { pathId: string }) {
               onPress={() => router.push({ pathname: '/check/[topic]', params: { topic: tp.id } })}
             />
           ) : null}
-          {tp.labs.map((lab) => {
+          {(SKILL_LABS ? tp.labs : []).map((lab) => {
             const name = tx(`labs.${lab}.title`);
             return (
               <Button

@@ -146,6 +146,11 @@ export type AccessResult = { ok: true; token: string } | { ok: false; reason: 'o
 
 let refreshing: { studentId: string; result: Promise<AccessResult> } | null = null;
 
+/** Drops the cached access token (after a 401), so the next call refreshes it with the device key. */
+export function invalidateAccessToken(): void {
+  access = null;
+}
+
 /** A valid access token for the profile playing now, refreshing it (signed with the device key) when needed. */
 export async function getAccessToken(): Promise<AccessResult> {
   const studentId = (await loadRegistry()).active;

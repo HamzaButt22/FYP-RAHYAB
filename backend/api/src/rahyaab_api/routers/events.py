@@ -46,7 +46,9 @@ MAX_INFLATED = 4 * 1024 * 1024  # gzip-bomb guard
 MAX_EVENTS = 500
 MAX_EVENT_BYTES = 1024
 MAX_TEXT = 64  # no free text: ids and short codes only
-MAX_QUARANTINE_BYTES = 1500  # quarantine.payload is checked at 2048 bytes as stored jsonb
+MAX_QUARANTINE_BYTES = 700  # as text; quarantine.payload is checked at 2048 bytes as stored jsonb
+MAX_QUARANTINE_JSONB = 2048  # schema.sql quarantine_payload_check; bigger payloads are stored as the stub
+NUL = "\\u0000"  # how json.dumps writes U+0000, which PostgreSQL text and jsonb cannot hold
 CLOCK_PAST = timedelta(days=60)
 CLOCK_FUTURE = timedelta(days=1)
 
@@ -136,8 +138,10 @@ def _free_text_problem(value: object, depth: int = 0) -> bool:
         return len(value) > MAX_TEXT
     if isinstance(value, list):
         return any(_free_text_problem(v, depth + 1) for v in value)
-    if isinstance(value, dict):
-        return any(_free_text_problem(v, depth + 1) for v in value.values())
+    if isinstance(value, dict):  # keys are text too (H-2)
+        return any(
+            _free_text_problem(k, depth + 1) or _free_text_problem(v, depth + 1) for k, v in value.items()
+        )
     return True
 
 
@@ -148,17 +152,21 @@ def uuid7_time(event_id: UUID) -> datetime | None:
     return datetime.fromtimestamp((event_id.int >> 80) / 1000, tz=UTC)
 
 
-def _quarantine_payload(raw: object) -> str:
-    dumped = json.dumps(raw, ensure_ascii=False, default=str)
-    if len(dumped.encode("utf-8")) <= MAX_QUARANTINE_BYTES:
-        return dumped
+def _quarantine_stub(raw: object) -> str:
     stub: dict[str, object] = {"truncated": True}
     if isinstance(raw, dict):
         for key in ("event_type", "seq", "run_id", "content_version"):
             value = raw.get(key)
-            if isinstance(value, str | int) and len(str(value)) <= MAX_TEXT:
+            if isinstance(value, str | int) and len(str(value)) <= MAX_TEXT and "\x00" not in str(value):
                 stub[key] = value
     return json.dumps(stub)
+
+
+def _quarantine_payload(raw: object) -> str:
+    dumped = json.dumps(raw, ensure_ascii=False, default=str)
+    if len(dumped.encode("utf-8")) <= MAX_QUARANTINE_BYTES and NUL not in dumped:
+        return dumped
+    return _quarantine_stub(raw)
 
 
 async def _read_body(request: Request) -> bytes:
@@ -178,6 +186,11 @@ async def _read_body(request: Request) -> bytes:
     if len(body) > MAX_INFLATED or inflater.unconsumed_tail:
         raise _too_large()
     return body
+
+
+def _not_json(name: str) -> object:
+    """NaN and Infinity: Python reads them, PostgreSQL jsonb does not (quarantine would fail with a 500)."""
+    raise ValueError(name)
 
 
 def _has_consent(engine: Engine, student_id: UUID) -> bool:
@@ -210,7 +223,7 @@ async def upload_event_batch(
     await run_in_threadpool(enforce, engine, BATCH_LIMIT, str(student.student_id))
     body = await _read_body(request)
     try:
-        parsed = json.loads(body)
+        parsed = json.loads(body, parse_constant=_not_json)
     except (ValueError, UnicodeDecodeError):
         raise _bad_request("The batch is not valid JSON") from None
     events = parsed.get("events") if isinstance(parsed, dict) else None
@@ -261,7 +274,11 @@ def ingest(engine: Engine, student: CurrentStudent, raw_events: list[object]) ->
         if event.data is not None and _free_text_problem(event.data):
             reject(event_id, event.run_id, "schema", raw)
             continue
-        if len(json.dumps(raw, ensure_ascii=False).encode("utf-8")) > MAX_EVENT_BYTES:
+        dumped = json.dumps(raw, ensure_ascii=False)
+        if NUL in dumped:  # would fail the whole batch in PostgreSQL (AUDIT-G-003)
+            reject(event_id, event.run_id, "schema", raw)
+            continue
+        if len(dumped.encode("utf-8")) > MAX_EVENT_BYTES:
             reject(event_id, event.run_id, "size", raw)
             continue
         made = uuid7_time(event.event_id)
@@ -299,10 +316,22 @@ def ingest(engine: Engine, student: CurrentStudent, raw_events: list[object]) ->
                     run.blocked = "unknown_run"
                     result.deferred.append(Deferred(id=event.event_id, reason="unknown_run"))
                     continue
-                if not _start_run(conn, student, event):
-                    reject(event.event_id, event.run_id, "sequence", raw)  # the sitting is not theirs
+                started = _start_run(conn, student, event)
+                if started == "refused":
+                    reject(event.event_id, event.run_id, "sequence", raw)  # the sitting or run is not theirs
                     continue
-                run.exists, run.owner = True, student.student_id
+                if started == "raced":
+                    # A retry of this batch stored the run first (AUDIT-1-004): read the run again, as locked
+                    # now, and treat what that upload stored as duplicates.
+                    run = runs[event.run_id] = _load_runs(conn, {event.run_id})[event.run_id]
+                    stored |= _already_stored(
+                        conn, [e.event_id for e, _ in valid if e.run_id == event.run_id]
+                    )
+                    if event.event_id in stored:
+                        result.duplicates.append(event.event_id)
+                        continue
+                else:
+                    run.exists, run.owner = True, student.student_id
             if event.seq > run.next_seq:
                 run.blocked = "sequence_gap"
                 result.deferred.append(Deferred(id=event.event_id, reason="sequence_gap"))
@@ -361,7 +390,11 @@ def _known_items(conn: Connection, pairs: set[tuple[str | None, str]]) -> set[tu
 
 
 def _load_runs(conn: Connection, run_ids: set[UUID]) -> dict[UUID, _Run]:
-    """Each run's owner, next seq and last time; existing runs are locked until the batch is stored."""
+    """Each run's owner, next seq and last time; existing runs are locked until the batch is stored.
+
+    Of the quarantined events only `monotonic` ones used up their number (ingest pass 2); a schema or clock
+    reject with any seq never moves the run on (AUDIT-G-007).
+    """
     runs = {run_id: _Run(False, None, 0, 0.0) for run_id in run_ids}
     if not run_ids:
         return runs
@@ -373,6 +406,7 @@ def _load_runs(conn: Connection, run_ids: set[UUID]) -> dict[UUID, _Run]:
                      (SELECT max(seq) FROM raw_event re WHERE re.run_id = gr.id),
                      (SELECT max((q.payload->>'seq')::int) FROM quarantine q
                       WHERE q.run_id = gr.id AND q.student_id = s.student_id
+                        AND q.reason = 'monotonic'
                         AND q.payload->>'seq' ~ '^[0-9]{1,7}$')
                    ) AS last_seq,
                    (SELECT max(monotonic_ms) FROM raw_event re WHERE re.run_id = gr.id) AS last_ms
@@ -390,8 +424,14 @@ def _load_runs(conn: Connection, run_ids: set[UUID]) -> dict[UUID, _Run]:
     return runs
 
 
-def _start_run(conn: Connection, student: CurrentStudent, event: Event) -> bool:
-    """Creates the sitting (once per app session) and the run from its run_start event."""
+def _start_run(
+    conn: Connection, student: CurrentStudent, event: Event
+) -> Literal["started", "raced", "refused"]:
+    """Creates the sitting (once per app session) and the run from its run_start event.
+
+    "raced": another upload by this student created the run after this batch looked (a retry in flight);
+    "refused": the sitting or the run belongs to someone else.
+    """
     started = uuid7_time(event.event_id)
     conn.execute(
         text(
@@ -404,7 +444,7 @@ def _start_run(conn: Connection, student: CurrentStudent, event: Event) -> bool:
         text("SELECT student_id FROM sitting WHERE id = :id"), {"id": event.session_id}
     ).scalar_one()
     if owner != student.student_id:
-        return False
+        return "refused"
     created = conn.execute(
         text(
             "INSERT INTO game_run (id, sitting_id, week, story_version, content_version, practice) "
@@ -419,7 +459,13 @@ def _start_run(conn: Connection, student: CurrentStudent, event: Event) -> bool:
             "practice": bool(event.practice),
         },
     ).first()
-    return created is not None
+    if created is not None:
+        return "started"
+    run_owner = conn.execute(
+        text("SELECT s.student_id FROM game_run gr JOIN sitting s ON s.id = gr.sitting_id WHERE gr.id = :id"),
+        {"id": event.run_id},
+    ).scalar_one()
+    return "raced" if run_owner == student.student_id else "refused"
 
 
 def _insert_events(conn: Connection, events: list[Event]) -> set[UUID]:
@@ -453,11 +499,27 @@ def _insert_events(conn: Connection, events: list[Event]) -> set[UUID]:
 def _insert_quarantine(
     conn: Connection, student_id: UUID, rows: list[tuple[UUID, UUID | None, str, object]]
 ) -> None:
-    for event_id, run_id, reason, raw in rows:
-        conn.execute(
-            text(
-                "INSERT INTO quarantine (event_id, student_id, run_id, reason, payload) "
-                "VALUES (:e, :s, :r, :reason, CAST(:p AS jsonb)) ON CONFLICT (event_id) DO NOTHING"
-            ),
-            {"e": event_id, "s": student_id, "r": run_id, "reason": reason, "p": _quarantine_payload(raw)},
-        )
+    """One statement for the whole batch (H-11). A payload over the jsonb size check is stored as its stub:
+    short text can still be large as jsonb, e.g. a long array of zeros (AUDIT-1-003)."""
+    if not rows:
+        return
+    conn.execute(
+        text(
+            """
+            INSERT INTO quarantine (event_id, student_id, run_id, reason, payload)
+            SELECT q.e, :s, q.r, q.reason, CASE WHEN pg_column_size(q.p) <= :max THEN q.p ELSE q.stub END
+            FROM unnest(CAST(:e AS uuid[]), CAST(:r AS uuid[]), CAST(:reason AS text[]),
+                        CAST(:p AS jsonb[]), CAST(:stub AS jsonb[])) AS q(e, r, reason, p, stub)
+            ON CONFLICT (event_id) DO NOTHING
+            """
+        ),
+        {
+            "s": student_id,
+            "max": MAX_QUARANTINE_JSONB,
+            "e": [event_id for event_id, _, _, _ in rows],
+            "r": [run_id for _, run_id, _, _ in rows],
+            "reason": [reason for _, _, reason, _ in rows],
+            "p": [_quarantine_payload(raw) for _, _, _, raw in rows],
+            "stub": [_quarantine_stub(raw) for _, _, _, raw in rows],
+        },
+    )

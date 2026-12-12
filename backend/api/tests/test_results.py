@@ -217,6 +217,19 @@ def test_why_shows_contributions_and_rules_only_to_the_owner(
     assert api.get("/v1/results/latest", headers=other.headers).status_code == 404
 
 
+def test_audit_g_004_after_consent_is_withdrawn_the_result_is_not_shown(
+    api: TestClient, world: World, pack: str
+) -> None:
+    s = Student(api, world, pack)
+    s.play_weeks(choices("IRCSEA"))
+    result_id = s.compute().json()["id"]
+    with world.admin.begin() as conn:
+        conn.execute(text("UPDATE consent SET withdrawn_at = now() WHERE student_id = :s"), {"s": s.id})
+    for url in ("/v1/results/latest", f"/v1/results/{result_id}/why"):
+        r = api.get(url, headers=s.headers)
+        assert r.status_code == 403 and r.json()["code"] == "consent_required", (url, r.text)
+
+
 def test_why_explains_choices_path_types_and_rule_sources(
     api: TestClient, world: World, pack: str
 ) -> None:  # FR-56: a real explanation, not only a count

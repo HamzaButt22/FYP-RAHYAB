@@ -226,12 +226,17 @@ function useStamp(commit: () => void) {
   const motion = useMotion();
   const [stamping, setStamping] = useState(false);
   const v = useRef(new Animated.Value(0)).current;
+  // Cleared on leaving, so a commit never runs against a closed session (AUDIT-5A-008).
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
   const go = () => {
     if (stamping) return;
     setStamping(true);
     app.haptic('success');
     Animated.spring(v, { toValue: 1, useNativeDriver: true, friction: 5, tension: 120 }).start();
-    setTimeout(commit, motion ? 480 : 150);
+    timer.current = setTimeout(commit, motion ? 480 : 150);
   };
   return { stamping, go, v };
 }

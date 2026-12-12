@@ -116,6 +116,9 @@ jobs:
       - run: pnpm build
       - name: No inline scripts (the CSP forbids them)
         run: "! grep -E '<script>[^<]' dist/index.html"
+      - name: The Docker image builds from only the files Dockerfile.dockerignore lets in (AUDIT-5B-001)
+        working-directory: .
+        run: docker build -f frontend/dashboard/Dockerfile -t rahyaab-dashboard:ci .
 
   design-and-config:
     name: docs, database, tokens and infrastructure checks

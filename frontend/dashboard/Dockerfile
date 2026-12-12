@@ -4,8 +4,10 @@ FROM node:24-alpine AS build
 RUN corepack enable
 WORKDIR /repo
 COPY design/tokens/tokens.css design/tokens/tokens.css
-# Files the dashboard imports from design/ (src/main.tsx, src/Roster.tsx); keep in step with Dockerfile.dockerignore.
+# Files the dashboard imports from design/ (src/main.tsx, src/Roster.tsx, src/SchoolCoursesPage.tsx); keep in
+# step with Dockerfile.dockerignore (AUDIT-5B-001: the build failed without the two frameworks).
 COPY design/brand/logo/svg/branch-light.svg design/brand/logo/svg/branch-light.svg
+COPY design/game/frameworks/streams.json design/game/frameworks/concepts.json design/game/frameworks/
 COPY frontend/dashboard/package.json frontend/dashboard/pnpm-lock.yaml frontend/dashboard/pnpm-workspace.yaml frontend/dashboard/
 WORKDIR /repo/frontend/dashboard
 RUN pnpm install --frozen-lockfile

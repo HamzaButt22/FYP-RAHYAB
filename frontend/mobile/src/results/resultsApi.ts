@@ -18,8 +18,9 @@ import scoring from './scoring.json';
 
 /** The server result; offline, a consented student gets the provisional one from this phone (FR-49). */
 export async function computeResult(studentId: string, consented: boolean): Promise<ResultState> {
+  if (!consented) return { kind: 'consent' }; // serverResult() uploads events: nothing leaves before consent (FR-05, AUDIT-5A-002)
   const state = await serverResult();
-  if (state.kind !== 'offline' || !consented) return state;
+  if (state.kind !== 'offline') return state;
   try {
     const kv = await getKv();
     const profile = cachedProfile(kv, studentId);

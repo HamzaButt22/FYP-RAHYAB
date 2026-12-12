@@ -3,7 +3,7 @@
 // student: a student's nickname shows only if their family ticked the teacher box (FR-78). Printing gives the
 // two locked Excel files the admin command makes, with the password shown once (the API keeps a sealed copy).
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 
 import {
   ApiError,
@@ -73,6 +73,7 @@ export function FormsPage({ classId }: { classId: string }) {
 
           {recording ? (
             <RecordPanel
+              key={recording.serial}
               classId={classId}
               form={recording}
               onCancel={() => setRecording(null)}
@@ -306,6 +307,8 @@ function PrintedPanel({ result, onDone }: { result: PrintedForms; onDone: () => 
   const [wrong, setWrong] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [urls] = useState(() => result.files.map((f) => ({ name: f.name, url: fileUrl(f.content) })));
+  // The encrypted files stay in memory until the panel closes, then their links are freed (AUDIT-5B-004).
+  useEffect(() => () => urls.forEach((f) => URL.revokeObjectURL(f.url)), [urls]);
 
   function confirm(e: FormEvent) {
     e.preventDefault();

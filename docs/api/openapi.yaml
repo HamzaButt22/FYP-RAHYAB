@@ -793,6 +793,11 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Recommendation' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`consent_required`: a stored result is hidden once consent is withdrawn'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
         '404': { $ref: '#/components/responses/NotFound' }
 
   /results/{resultId}/why:
@@ -809,6 +814,11 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/EvidenceSet' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`consent_required`: a stored result is hidden once consent is withdrawn'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
         '404': { $ref: '#/components/responses/NotFound' }
 
   /streams:

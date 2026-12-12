@@ -270,7 +270,12 @@ def print_slips(
         raise AdminError("--count must be 1 to 200")
     if kind not in ("parent", "self"):
         raise AdminError("--kind is 'parent' (Form A) or 'self' (Form C)")
-    _require_class(conn, class_id)
+    # The class row is locked, so two prints at once never count the same serials (AUDIT-G-006).
+    if (
+        conn.execute(text("SELECT 1 FROM school_class WHERE id = :id FOR UPDATE"), {"id": class_id}).first()
+        is None
+    ):
+        raise AdminError(f"no class {class_id}")
     prefix = "A" if kind == "parent" else "C"
     used = conn.execute(
         text("SELECT count(*) FROM consent_slip WHERE class_id = :c AND form_serial LIKE :p"),

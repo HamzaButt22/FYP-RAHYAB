@@ -64,6 +64,7 @@ function StaffSection({ rows, classes, onChanged }: { rows: StaffRow[]; classes:
       ) : null}
       {editing ? (
         <EditPanel
+          key={editing.id}
           person={editing}
           classes={classes}
           onClose={() => setEditing(null)}

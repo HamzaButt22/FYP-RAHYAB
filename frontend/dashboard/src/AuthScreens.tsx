@@ -168,7 +168,19 @@ export function TwoStep({ challenge, onDone, onBack }: { challenge: Challenge; o
           </li>
           <li>{t('auth.setup.step3')}</li>
         </ol>
-        {setup ? codeForm : <ErrorText id="code-error" text={error} />}
+        {setup ? (
+          codeForm
+        ) : (
+          <>
+            <ErrorText id="code-error" text={error} />
+            {/* The challenge may have expired: without this the only way out was reloading (AUDIT-5B-005). */}
+            {error ? (
+              <button className="link" type="button" onClick={onBack}>
+                {t('auth.code.back')}
+              </button>
+            ) : null}
+          </>
+        )}
       </Card>
     );
   }

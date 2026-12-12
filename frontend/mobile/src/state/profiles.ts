@@ -59,5 +59,8 @@ export function localPrefixes(studentId: string, scope: string): string[] {
     `checks:${studentId}`,
     `my_courses:${studentId}`,
     `school_courses:${studentId}`,
+    `values:${studentId}`,
+    `puzzles:${studentId}`,
+    `blueprint_seen:${studentId}`,
   ];
 }

@@ -26,7 +26,8 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from pydantic import BaseModel, ConfigDict, Field
+from fastapi.exceptions import RequestValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import Connection, text
 
 from rahyaab_api import staff_auth as sa
@@ -82,17 +83,18 @@ class CourseIn(BaseModel):
 
 
 class CoursePatch(BaseModel):
+    # The same limits as CourseIn, so a bad edit is a 422 when the request is read (AUDIT-G-001).
     model_config = ConfigDict(extra="forbid")
-    title: str | None = None
-    provider: str | None = None
-    summary: str | None = None
-    url: str | None = None
-    mode: str | None = None
-    cost: str | None = None
-    paths: list[str] | None = None
-    min_class: int | None = None
-    class_ids: list[UUID] | None = None
-    topics: list[str] | None = None
+    title: str | None = Field(default=None, min_length=3, max_length=80)
+    provider: str | None = Field(default=None, min_length=2, max_length=80)
+    summary: str | None = Field(default=None, max_length=200)
+    url: str | None = Field(default=None, max_length=300)
+    mode: Literal["online", "physical", "both"] | None = None
+    cost: Literal["free", "school_paid", "paid"] | None = None
+    paths: list[str] | None = Field(default=None, min_length=1, max_length=6)
+    min_class: int | None = Field(default=None, ge=8, le=12)
+    class_ids: list[UUID] | None = Field(default=None, max_length=100)
+    topics: list[str] | None = Field(default=None, max_length=10)
 
 
 class SchoolCourseOut(BaseModel):
@@ -270,7 +272,14 @@ def edit_school_course(
         old = _own(conn, school, course_id, lock=True)
         _licensed(conn, school)
         merged = {k: getattr(old, k) for k in CoursePatch.model_fields} | patch.model_dump(exclude_unset=True)
-        values = _checked(conn, school, CourseIn.model_validate(merged))  # the same rules as adding
+        try:
+            course = CourseIn.model_validate(merged)  # the same rules as adding
+        except ValidationError as e:
+            # e.g. {"title": null}: a field error like any other, not a 500 (AUDIT-G-001)
+            raise RequestValidationError(
+                [{**err, "loc": ("body", *err["loc"])} for err in e.errors()]
+            ) from None
+        values = _checked(conn, school, course)
         row = conn.execute(
             text(
                 "UPDATE school_course SET title = :title, provider = :provider, summary = :summary, "
