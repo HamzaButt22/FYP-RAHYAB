@@ -20,6 +20,7 @@ import { ReadabilityBar } from '@/components/ReadabilityBar';
 import { letterShare, scoreInterests, type Journal } from '@/diary/journal';
 import { loadJournal } from '@/diary/store';
 import { ACTIVE_PLAN, loadProgress } from '@/game/progress';
+import { waitingActionKey } from '@/join/waitingBanner';
 import { needsGroup, type Profile } from '@/profile/profile';
 import { cachedProfile, loadProfile } from '@/profile/profileApi';
 import {
@@ -39,8 +40,9 @@ import { radius, space } from '@/theme/tokens';
 export default function HomeScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { session } = useAppState();
+  const { session, profiles } = useAppState();
   const waiting = session?.consentState !== 'granted';
+  const alone = profiles.find((p) => p.studentId === session?.studentId)?.alone;
   const studentId = session?.studentId ?? '';
   const [progress, setProgress] = useState<Progress | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -84,7 +86,7 @@ export default function HomeScreen() {
             {t('home.consentPendingTitle')}
           </AppText>
           <AppText color="muted">{t('home.consentPendingBody')}</AppText>
-          <Button kind="text" label={t('home.consentPendingAction')} onPress={() => router.push('/consent')} />
+          <Button kind="text" label={t(waitingActionKey(alone))} onPress={() => router.push('/consent')} />
         </View>
       ) : null}
 

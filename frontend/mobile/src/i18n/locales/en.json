@@ -96,6 +96,7 @@
     "consentPendingTitle": "Waiting for your family's OK",
     "consentPendingBody": "Until then, nothing you play is saved.",
     "consentPendingAction": "Enter the slip code",
+    "consentPendingLink": "Send your family link",
     "seePaths": "See my paths",
     "prologue": "Practice week",
     "weekTitle": "Week {{n}}",
