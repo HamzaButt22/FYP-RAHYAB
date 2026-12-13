@@ -1,5 +1,4 @@
 /** Level 3 — Workshop Orders (planning & numerical reasoning). */
-import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { workshopOrders } from '../core/levels/abilityLevel';
 import { MATERIALS, optimum, ORDERS_ITEMS, totalReward, usage } from '../core/items/workshopOrders';

@@ -38,7 +38,7 @@ function StationBoard({ big, lamps, entered }: { big: string; lamps: number; ent
       <SvgText x={W / 2} y={95} fontSize={72} fontWeight="bold" fill={B.led} textAnchor="middle">
         {big}
       </SvgText>
-      {entered.map((d, i) => {
+      {entered.map((_, i) => {
         const x = W / 2 - (entered.length * slot) / 2 + i * slot + slot / 2;
         return (
           <Circle key={i} cx={x} cy={136} r={Math.min(12, slot / 2 - 3)} fill={i < lamps ? B.lamp : B.ledOff} stroke={B.frame} />

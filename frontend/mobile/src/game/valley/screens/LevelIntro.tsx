@@ -1,4 +1,3 @@
-import React from 'react';
 import { Text, View } from 'react-native';
 import type { LevelDef } from '../core/journey';
 import { Button, Card, Guide, LevelHeader, Screen } from '../ui/components';

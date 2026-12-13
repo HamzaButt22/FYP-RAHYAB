@@ -1,5 +1,5 @@
 /** Main menu, "Before we start" (privacy + research consent) and avatar selection. */
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Animated, BackHandler, TextInput, View } from 'react-native';
 import { useApp } from '../app/AppContext';
 import { useBack, useMusic } from '../app/hooks';

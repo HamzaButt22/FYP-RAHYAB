@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { LoadingNote } from '@/components/LoadingNote';
 import { Columns } from '@/components/Columns';
 import { EmptyState } from '@/components/EmptyState';
 import { Notice } from '@/components/Notice';
@@ -164,7 +165,7 @@ export default function FamilyScreen() {
         {t('family.title')}
       </AppText>
       <AppText color="muted">{t('family.help')}</AppText>
-      {load.kind === 'loading' ? <AppText color="muted">{t('family.loading')}</AppText> : null}
+      {load.kind === 'loading' ? <LoadingNote label={t('family.loading')} /> : null}
       {load.kind === 'problem' ? <ProblemView problem={load.problem} onRetry={retry} /> : null}
       {load.kind === 'ready' ? (
         <Columns max={2}>
@@ -175,7 +176,7 @@ export default function FamilyScreen() {
             <Button
               label={busy ? t('family.making') : t('family.make')}
               accessibilityHint={t('family.makeHint')}
-              disabled={busy}
+              busy={busy}
               onPress={() => void make(load.result.id)}
             />
             {fresh ? (

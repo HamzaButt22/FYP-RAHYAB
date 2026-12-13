@@ -40,7 +40,13 @@ export function useLoad<T>(load: () => Promise<T>, key: string): [Load<T>, () =>
 /** Loading, or why the load failed. `adminOnly` pages (school, plan, courses) say so on a 403. */
 export function Status({ state, retry, adminOnly = false }: { state: Load<unknown>; retry: () => void; adminOnly?: boolean }) {
   const { t } = useI18n();
-  if (state.status === 'loading') return <p role="status">{t('dash.loading')}</p>;
+  if (state.status === 'loading')
+    return (
+      <p role="status" className="loading">
+        <span className="spinner" aria-hidden="true" />
+        {t('dash.loading')}
+      </p>
+    );
   if (state.status !== 'error') return null;
   const forbidden = state.reason === 'forbidden';
   return (

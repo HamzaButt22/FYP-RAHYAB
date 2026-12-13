@@ -1,5 +1,5 @@
 /** Effects (confetti, sparkles, fireworks) and toasts. One native-driven Animated value per burst keeps it smooth. */
-import React, { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { FxBurst, Toast, useApp } from '../app/AppContext';
 import { useL } from './layout';

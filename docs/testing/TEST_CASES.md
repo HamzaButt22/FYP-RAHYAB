@@ -375,6 +375,8 @@ Feature: Read aloud (FR-96)
 | TC-VAL-08 | Help after repeated failure | Fail the code twice | A help card offers "Ask your teacher" and "Join without a code" | FR-103 | T-E2E | A | 2 |
 | TC-VAL-09 | Rate-limit message | 6 failed joins | "Try again in N minutes" with a countdown; no other details | NFR-74 | T-INT | A | 1 |
 | TC-VAL-10 | Message quality audit | Script over all message keys | 100% follow problem + fix + example; Grade 6 or lower; read-aloud available for every key | NFR-73 | T-L10N | A | 1 |
+| TC-VAL-11 | One strict staff email rule | Check `sana@ggfhs.edu.pk`, `t.ahmed+class7@school.pk`; then `user@localhost`, `a..b@school.pk`, `sana@school..pk`, `.sana@school.pk`, `sana@-school.pk`, `sana@192.168.1.10`, `sana@school.p`; spaces before or after; `x@mailinator.com` for a new account and for sign-in | Good emails pass in the API and the dashboard; malformed ones → `format`; spaces → `spaces` in the API (the dashboard trims them before sending); throwaway inboxes → `disposable` for invites only, sign-in and reset never say whether an address is allowed | FR-71, FR-80, FR-106 | T-UNIT | A | 1 |
+| TC-VAL-12 | Bad staff emails get a clear 422 | POST sign-in, password reset and a school-admin invite with a malformed, spaced or throwaway email | `422` problem+json with one `errors[]` entry on `email` (`format`, `spaces` or `disposable`, key `errors.email.<code>`); the value is never echoed; the dashboard shows the email message under the form, not a general one | FR-71, FR-80, FR-106, NFR-74 | T-INT | A | 1 |
 
 ### 2.13 Performance, resilience and robustness (`TEST_STRATEGY.md` §3.1)
 

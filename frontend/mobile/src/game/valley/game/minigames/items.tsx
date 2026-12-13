@@ -1,5 +1,4 @@
 /** Small original item icons used inside mini-games. */
-import React from 'react';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
 export type ItemKey =

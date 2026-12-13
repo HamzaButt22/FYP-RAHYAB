@@ -2,7 +2,7 @@
  * The valley: Level 1 (Valley Gate) and the journey hub in one walkable world.
  * Level 1 evidence is unchanged: reading signs = EXPLORATION (context, unscored); opening the gate = LEVEL_COMPLETE.
  */
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { JOURNEY, type LevelDef } from '../core/journey';
 import { valleyGate, VALLEY_AREAS, type GateState } from '../core/levels/interestLevels';
 import { LevelRunner } from '../core/levels/runner';

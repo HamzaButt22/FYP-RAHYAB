@@ -1,5 +1,5 @@
 /** Level 7 — Riverside Park Day. Talk to Mayor Saima to pick a role, then work at any site for 3 phases × 3 shifts. */
-import React, { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { parkMission, PARK_PHASES, PARK_SHIFTS } from '../core/levels/interestLevels';
 import { ALL_TASKS, PARK_ROLES } from '../core/tasks';

@@ -69,7 +69,10 @@ function Dashboard() {
     case 'loading':
       return (
         <main className="auth" aria-busy="true">
-          <p role="status">{t('auth.loading')}</p>
+          <p role="status" className="loading">
+            <span className="spinner" aria-hidden="true" />
+            {t('auth.loading')}
+          </p>
         </main>
       );
     case 'signIn':

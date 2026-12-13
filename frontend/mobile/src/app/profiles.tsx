@@ -109,7 +109,7 @@ export default function ProfilesScreen() {
         </>
       ) : null}
       {chosen && status === 'none' ? (
-        <Button label={t('profiles.play', { name: nameOf(chosen) })} onPress={() => void open(chosen, '')} disabled={busy} />
+        <Button label={t('profiles.play', { name: nameOf(chosen) })} onPress={() => void open(chosen, '')} busy={busy} />
       ) : null}
       {message || status === 'locked' ? (
         <AppText variant="body" align="center" accessibilityLiveRegion="assertive">

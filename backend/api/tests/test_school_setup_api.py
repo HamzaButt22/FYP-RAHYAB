@@ -157,6 +157,21 @@ def test_tc_adm_04_school_admins_cannot_create_team_accounts_or_use_other_classe
     assert bad.status_code == 422
 
 
+def test_tc_val_12_invites_refuse_malformed_spaced_and_throwaway_emails(
+    client: TestClient, school: School
+) -> None:
+    _, csrf = as_head(school)
+    for value, code in (
+        ("teacher@localhost", "format"),
+        ("t..ahmed@school.pk", "format"),
+        ("teacher@school.pk ", "spaces"),
+        ("teacher@mailinator.com", "disposable"),
+    ):
+        r = client.post(STAFF, json={"email": value, "role": "teacher"}, headers=csrf)
+        assert r.status_code == 422, value
+        assert r.json()["errors"] == [{"field": "email", "code": code, "message_key": f"errors.email.{code}"}]
+
+
 # -------------------------------------------------------------------------------------------- change
 def test_tc_adm_05_changing_classes_disabling_and_resets(client: TestClient, school: School) -> None:
     class_a, _ = school.world.add_class()

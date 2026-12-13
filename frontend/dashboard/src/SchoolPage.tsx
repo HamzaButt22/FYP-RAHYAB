@@ -5,7 +5,7 @@
 
 import { useState, type FormEvent } from 'react';
 
-import { ApiError, looksLikeEmail, school, validSection, type NewCode, type SchoolClass, type StaffRow } from './api';
+import { ApiError, emailProblem, school, validSection, type NewCode, type SchoolClass, type StaffRow } from './api';
 import { useI18n } from './i18n';
 import { Status, useLoad } from './load';
 import { useSession } from './session';
@@ -236,7 +236,8 @@ function InviteSection({ classes, onInvited }: { classes: SchoolClass[]; onInvit
 
   async function send(e: FormEvent) {
     e.preventDefault();
-    if (!looksLikeEmail(email)) return setMessage({ ok: false, text: t('school.invite.emailError') });
+    const problem = emailProblem(email, { newAccount: true });
+    if (problem) return setMessage({ ok: false, text: t(problem === 'disposable' ? 'school.invite.disposableError' : 'school.invite.emailError') });
     setBusy(true);
     const result = await change((csrf) => school.invite(email.trim(), role, chosen, csrf));
     setBusy(false);
@@ -246,7 +247,16 @@ function InviteSection({ classes, onInvited }: { classes: SchoolClass[]; onInvit
       setChosen([]);
       onInvited();
     } else {
-      setMessage({ ok: false, text: result.error === 'email_taken' ? t('school.invite.taken') : t('dash.error') });
+      const code = result.fields?.email;
+      const text =
+        result.error === 'email_taken'
+          ? t('school.invite.taken')
+          : code === 'disposable'
+            ? t('school.invite.disposableError')
+            : code
+              ? t('school.invite.emailError')
+              : t('dash.error');
+      setMessage({ ok: false, text });
     }
   }
 

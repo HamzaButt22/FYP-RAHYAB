@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { API_URL, ApiError, api, cleanCode, errorKey, groupKey, looksLikeEmail, tokenFromHash, waitMinutes } from './api';
+import { API_URL, ApiError, api, cleanCode, emailProblem, errorKey, groupKey, looksLikeEmail, tokenFromHash, waitMinutes } from './api';
 import { lookup } from './i18n';
 
 function fakeFetch(status: number, body: unknown, headers: Record<string, string> = {}) {
@@ -67,6 +67,32 @@ describe('sign-in helpers', () => {
   it('checks email shape only', () => {
     expect(looksLikeEmail('sana@ggfhs.edu.pk')).toBe(true);
     expect(looksLikeEmail('sana@')).toBe(false);
+  });
+
+  // TC-VAL-11: the same strict rule as the API (backend/api/src/rahyaab_api/emails.py), checked before sending.
+  it('TC-VAL-11 accepts real school emails and trims spaces typed around them', () => {
+    for (const ok of ['sana@ggfhs.edu.pk', 't.ahmed+class7@school.pk', 'admin@sub-domain.school.edu.pk', '  Sana@School.PK ']) {
+      expect(emailProblem(ok)).toBeNull();
+    }
+  });
+
+  it('TC-VAL-11 refuses malformed emails', () => {
+    for (const bad of ['', 'sana@', 'user@localhost', 'a..b@school.pk', '.sana@school.pk', 'sana.@school.pk', 'sana@school..pk',
+      'sana@-school.pk', 'sana@school.p', 'sana@school.123', 'sana@192.168.1.10', 'sa na@school.pk', 'a@b@school.pk', `${'a'.repeat(65)}@school.pk`]) {
+      expect(emailProblem(bad)).toBe('format');
+      expect(looksLikeEmail(bad)).toBe(false);
+    }
+  });
+
+  it('TC-VAL-12 an email the API refuses gets the email message, not a general one', () => {
+    expect(errorKey(new ApiError(422, 'validation_error', { email: 'spaces' }))).toBe('auth.errors.email');
+    expect(errorKey(new ApiError(422, 'validation_error', { password: 'too_short' }))).toBe('auth.errors.check_fields');
+  });
+
+  it('TC-VAL-11 refuses throwaway inboxes only for new accounts', () => {
+    expect(emailProblem('x@mailinator.com', { newAccount: true })).toBe('disposable');
+    expect(emailProblem('x@inbox.guerrillamail.com', { newAccount: true })).toBe('disposable');
+    expect(emailProblem('x@mailinator.com')).toBeNull();
   });
 
   it('has an English message for every error the screens can show', () => {

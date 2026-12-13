@@ -3,7 +3,7 @@
  * one at a time. Answer buttons are neutral (growing dots, no happy/sad faces) so no answer looks "better".
  * Skipping is always allowed. Answers earn no coins, so there is no reason to rush.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ANSWER_LABELS, BIG5_BY_ID } from '../core/bigfive/items';

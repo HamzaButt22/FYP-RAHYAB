@@ -1,5 +1,5 @@
 /** End-of-journey reflection. Context only — stored as REFLECTION_RESPONSE and never scored. */
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Glyph } from '../core/tasks';
 import { Button, Guide, LevelHeader, Screen, Tap } from '../ui/components';

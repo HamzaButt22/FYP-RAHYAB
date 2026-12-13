@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { LoadingNote } from '@/components/LoadingNote';
 import { Columns } from '@/components/Columns';
 import { useCourseSuggestions } from '@/components/CourseList';
 import { EmptyState } from '@/components/EmptyState';
@@ -114,9 +115,7 @@ export default function ResultsScreen() {
       <Header title={t('results.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
       {state === null ? (
         <View style={styles.middle}>
-          <AppText color="muted" align="center">
-            {t('results.loading')}
-          </AppText>
+          <LoadingNote label={t('results.loading')} />
         </View>
       ) : null}
       {state && state.kind !== 'ready' ? (

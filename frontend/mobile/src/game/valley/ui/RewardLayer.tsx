@@ -3,7 +3,7 @@
  * Shown over whatever screen is open, for a moment; a tap closes it early. With "reduce motion" it is a
  * still card that simply appears. It only decorates: nothing here is recorded.
  */
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { JOURNEY } from '../core/journey.ts';
 import { COIN_RULES } from '../game/rewards.ts';

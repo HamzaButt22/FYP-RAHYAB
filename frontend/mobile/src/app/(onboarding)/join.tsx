@@ -218,7 +218,7 @@ export default function JoinScreen() {
           <Button
             label={busy ? t('onboarding.join.joining') : t('onboarding.join.next')}
             onPress={next}
-            disabled={busy}
+            busy={busy}
           />
         </View>
       }

@@ -1,5 +1,4 @@
 /** Object sprites for the tile world (original vector art). */
-import React from 'react';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { ALL_TASKS, type Glyph } from '../../core/tasks';
 import { TaskGlyph, TentIcon, UstadMehr } from '../../ui/icons';

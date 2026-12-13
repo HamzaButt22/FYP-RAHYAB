@@ -223,7 +223,7 @@ paths:
               additionalProperties: false
               required: [email, password]
               properties:
-                email: { type: string, format: email, maxLength: 254 }
+                email: { type: string, format: email, maxLength: 254, description: 'Checked by one strict rule (TC-VAL-11): no spaces before or after (`422` code `spaces`), no double dots, a real top-level domain (`user@localhost` is refused) (`format`)' }
                 password: { type: string, minLength: 12, maxLength: 128, writeOnly: true }
       responses:
         '200':
@@ -364,7 +364,7 @@ paths:
               additionalProperties: false
               required: [email]
               properties:
-                email: { type: string, format: email, maxLength: 254 }
+                email: { type: string, format: email, maxLength: 254, description: 'Checked by one strict rule (TC-VAL-11): no spaces before or after (`422` code `spaces`), no double dots, a real top-level domain (`user@localhost` is refused) (`format`)' }
       responses:
         '202':
           description: 'If an account exists, a single-use link valid for 30 minutes was queued for email'
@@ -1628,7 +1628,7 @@ paths:
               additionalProperties: false
               required: [email, role]
               properties:
-                email: { type: string, format: email, maxLength: 254 }
+                email: { type: string, format: email, maxLength: 254, description: 'Same rule as sign-in (`spaces`, `format`); well-known throwaway inboxes such as mailinator.com are also refused (`disposable`)' }
                 role: { type: string, enum: [teacher, counsellor, school_admin, admin, researcher] }
                 school_id: { type: string, format: uuid, description: Platform admins only }
                 class_ids: { type: array, maxItems: 40, items: { type: string, format: uuid } }
@@ -2234,7 +2234,7 @@ components:
             required: [field, code, message_key]
             properties:
               field: { type: string, examples: [class_code] }
-              code: { type: string, examples: [format, too_short, contains_phone, full_name, taken, not_allowed] }
+              code: { type: string, examples: [format, too_short, contains_phone, full_name, taken, not_allowed, spaces, disposable] }
               message_key: { type: string, examples: [errors.class_code.format] }
 
     Page:

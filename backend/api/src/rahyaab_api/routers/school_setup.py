@@ -33,8 +33,8 @@ from sqlalchemy import Connection, text
 from rahyaab_api import admin, staff_admin
 from rahyaab_api import staff_auth as sa
 from rahyaab_api.db import get_engine
+from rahyaab_api.emails import checked_email
 from rahyaab_api.problems import ProblemError, field_error
-from rahyaab_api.routers.staff_auth import EMAIL
 from rahyaab_api.routers.student_auth import seats_used
 from rahyaab_api.settings import Settings
 
@@ -94,15 +94,15 @@ class StaffOut(BaseModel):
 
 class InviteIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    email: str = Field(max_length=254, pattern=EMAIL)
+    email: str
     role: Literal["teacher", "counsellor", "school_admin", "admin", "researcher"]
     class_ids: list[UUID] = Field(default_factory=list, max_length=40)
     school_id: UUID | None = None
 
     @field_validator("email", mode="after")
     @classmethod
-    def _lower(cls, v: str) -> str:
-        return v.strip().lower()
+    def _check(cls, v: str) -> str:
+        return checked_email(v, new_account=True)  # TC-VAL-11/12: throwaway inboxes refused too
 
 
 class ChangeIn(BaseModel):

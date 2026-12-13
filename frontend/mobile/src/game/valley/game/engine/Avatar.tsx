@@ -1,5 +1,4 @@
 /** The student's traveller. Original design; 4 styles × 3 skin tones × unlockable outfit colours. */
-import React from 'react';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import type { Dir } from './tilemap';
 

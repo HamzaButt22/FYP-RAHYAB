@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { LoadingNote } from '@/components/LoadingNote';
 import { Field, type FieldMessage } from '@/components/Field';
 import { Header } from '@/components/Header';
 import { Screen } from '@/components/Screen';
@@ -194,7 +195,7 @@ export default function ProfileScreen() {
     >
       <Header title={t('profile.title')} onBack={goBack} help={t('profile.help')} />
 
-      {loaded.kind === 'loading' ? <AppText color="muted">{t('profile.loading')}</AppText> : null}
+      {loaded.kind === 'loading' ? <LoadingNote label={t('profile.loading')} /> : null}
       {loaded.kind === 'offline' || loaded.kind === 'problem' ? (
         <View style={styles.column}>
           <AppText>{loaded.kind === 'offline' ? t('profile.offline') : t('profile.problem')}</AppText>

@@ -257,6 +257,24 @@ def test_tc_sec_14_unknown_fields_are_refused(client: TestClient, staff: Staff) 
     ]
 
 
+@pytest.mark.parametrize(
+    ("value", "code"),
+    [
+        ("user@localhost", "format"),
+        ("a..b@school.pk", "format"),
+        ("sana@school..pk", "format"),
+        (" sana@school.pk", "spaces"),
+    ],
+)
+def test_tc_val_12_sign_in_and_reset_refuse_bad_emails(client: TestClient, value: str, code: str) -> None:
+    for path, body in ((LOGIN, {"email": value, "password": PASSWORD}), (RESET, {"email": value})):
+        r = client.post(path, json=body)
+        assert r.status_code == 422, path
+        assert r.headers["content-type"].startswith("application/problem+json")
+        assert r.json()["errors"] == [{"field": "email", "code": code, "message_key": f"errors.email.{code}"}]
+        assert value.strip() not in r.text  # the value itself is never echoed (NFR-74)
+
+
 # ---------------------------------------------------------------------------------- password reset
 def test_tc_sec_10_reset_request_is_enumeration_safe(client: TestClient, staff: Staff) -> None:
     nobody = f"nobody-{uuid.uuid4()}@test.invalid"

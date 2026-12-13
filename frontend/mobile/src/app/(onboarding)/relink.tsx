@@ -98,7 +98,7 @@ export default function RelinkScreen() {
       footer={
         <View style={styles.footer}>
           {notice ? <Notice text={notice} /> : null}
-          <Button label={busy ? t('consent.checking') : t('relink.submit')} onPress={bring} disabled={busy} />
+          <Button label={busy ? t('consent.checking') : t('relink.submit')} onPress={bring} busy={busy} />
         </View>
       }
     >

@@ -1,5 +1,5 @@
 /** "Choose your traveller" — shown on first launch and from the Wardrobe button. Cosmetic only. */
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button, Card, Guide, Screen, Tap } from '../ui/components';
 import { colors, radius, space, type } from '../ui/theme';

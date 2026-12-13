@@ -27,6 +27,7 @@ from sqlalchemy import Connection, text
 from rahyaab_api import mail
 from rahyaab_api import staff_auth as sa
 from rahyaab_api.db import get_engine
+from rahyaab_api.emails import checked_email
 from rahyaab_api.problems import ProblemError, field_error
 from rahyaab_api.ratelimit import Limit, digest, enforce, too_many
 from rahyaab_api.settings import Settings
@@ -40,8 +41,6 @@ MFA_IP = Limit("staff_mfa_ip", 30, 900)
 RESET_EMAIL = Limit("staff_reset_email", 3, 3600)  # FR-106: 3 per hour per email and per IP
 RESET_IP = Limit("staff_reset_ip", 3, 3600)
 CONFIRM_IP = Limit("staff_confirm_ip", 10, 3600)
-
-EMAIL = r"^[^@\s]{1,64}@[^@\s]{1,189}\.[^@\s]{2,63}$"
 
 
 def _settings(request: Request) -> Settings:
@@ -65,12 +64,12 @@ class _Strict(BaseModel):
 
 
 class EmailIn(_Strict):
-    email: str = Field(max_length=254, pattern=EMAIL)
+    email: str
 
     @field_validator("email", mode="after")
     @classmethod
-    def _lower(cls, v: str) -> str:
-        return v.strip().lower()
+    def _check(cls, v: str) -> str:
+        return checked_email(v)  # TC-VAL-11/12
 
 
 class LoginIn(EmailIn):

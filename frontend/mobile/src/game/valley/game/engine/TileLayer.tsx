@@ -1,5 +1,5 @@
 /** Draws the whole tile map once as a single SVG (memoised): cheap to render on low-end phones. */
-import React, { memo } from 'react';
+import { memo } from 'react';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 
 const C = {

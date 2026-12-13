@@ -1,5 +1,5 @@
 /** Level 8 — The Vault Locks (logical reasoning). Untimed: the original countdown, gambles and lasers are gone. */
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { PanResponder, StyleSheet, Text, View } from 'react-native';
 import { vaultLocks } from '../core/levels/abilityLevel';

@@ -65,6 +65,7 @@ export function errorKey(error: unknown, field?: string): string {
   if (field && error.fieldCodes[field]) return `auth.errors.${error.fieldCodes[field]}`;
   const known = ['sign_in_failed', 'mfa_failed', 'challenge_expired', 'rate_limited', 'reset_link_invalid', 'mfa_setup_needed', 'network'];
   if (known.includes(error.code)) return `auth.errors.${error.code}`;
+  if (error.status === 422 && error.fieldCodes.email) return 'auth.errors.email'; // TC-VAL-12: name the field to fix
   if (error.status === 422) return 'auth.errors.check_fields';
   return 'auth.errors.generic';
 }
@@ -108,8 +109,31 @@ export function groupKey(key: string): string {
   return key.replace(/(.{4})(?=.)/g, '$1 ');
 }
 
+// One strict email rule, the same as the API's (backend/api/src/rahyaab_api/emails.py, TC-VAL-11). Spaces typed
+// before or after are trimmed here; the API refuses them (code `spaces`) for any other caller.
+const EMAIL_LOCAL = /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*$/;
+const EMAIL_LABEL = /^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/;
+const EMAIL_TLD = /^([A-Za-z]{2,63}|xn--[A-Za-z0-9-]{1,59})$/;
+const DISPOSABLE_DOMAINS = new Set([
+  '10minutemail.com', 'dispostable.com', 'fakeinbox.com', 'getnada.com', 'guerrillamail.com', 'guerrillamail.net', 'maildrop.cc',
+  'mailinator.com', 'sharklasers.com', 'temp-mail.org', 'tempmail.com', 'throwawaymail.com', 'trashmail.com', 'yopmail.com',
+]);
+
+/** null when the email is fine, else why: `format`, or `disposable` (a throwaway inbox) for a new account. */
+export function emailProblem(raw: string, { newAccount = false } = {}): 'format' | 'disposable' | null {
+  const value = raw.trim();
+  if (value.length > 254 || value.split('@').length !== 2) return 'format';
+  const [local, domain] = value.split('@');
+  if (local.length < 1 || local.length > 64 || !EMAIL_LOCAL.test(local)) return 'format';
+  const labels = domain.split('.');
+  if (labels.length < 2 || !labels.every((l) => EMAIL_LABEL.test(l)) || !EMAIL_TLD.test(labels[labels.length - 1])) return 'format';
+  const lower = labels.map((l) => l.toLowerCase());
+  if (newAccount && lower.some((_, i) => i < lower.length - 1 && DISPOSABLE_DOMAINS.has(lower.slice(i).join('.')))) return 'disposable';
+  return null;
+}
+
 export function looksLikeEmail(value: string): boolean {
-  return /^[^@\s]{1,64}@[^@\s]{1,189}\.[^@\s]{2,63}$/.test(value.trim());
+  return emailProblem(value) === null;
 }
 
 // ------------------------------------------------------------------------------------ dashboard calls

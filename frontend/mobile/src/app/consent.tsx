@@ -125,11 +125,12 @@ function FamilyLinkConsent() {
       footer={
         <View style={styles.footer}>
           {notice ? <Notice text={notice} /> : null}
-          <Button label={busy === 'send' ? t('consent.link.sending') : t('consent.link.send')} onPress={send} disabled={!!busy} />
+          <Button label={busy === 'send' ? t('consent.link.sending') : t('consent.link.send')} onPress={send} busy={busy === 'send'} disabled={!!busy} />
           <Button
             kind="text"
             label={busy === 'check' ? t('consent.link.checking') : t('consent.link.check')}
             onPress={check}
+            busy={busy === 'check'}
             disabled={!!busy}
           />
           <Button kind="text" label={t('consent.later')} onPress={leave} disabled={!!busy} />
@@ -218,7 +219,7 @@ function SlipConsent() {
       footer={
         <View style={styles.footer}>
           {notice ? <Notice text={notice} /> : null}
-          <Button label={busy ? t('consent.checking') : t('consent.submit')} onPress={claim} disabled={busy} />
+          <Button label={busy ? t('consent.checking') : t('consent.submit')} onPress={claim} busy={busy} />
           <Button kind="text" label={t('consent.later')} onPress={leave} disabled={busy} />
         </View>
       }

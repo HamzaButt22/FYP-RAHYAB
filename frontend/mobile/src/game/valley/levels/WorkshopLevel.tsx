@@ -1,5 +1,5 @@
 /** Level 4 — The Makers' Workshop. Walk around the room; spend 10 time blocks at the benches you like. */
-import React, { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Text } from 'react-native';
 import { canCloseDay, canPick, careerWorkshop, totalRounds, WORKSHOP_BLOCKS, WORKSHOP_MAX_ROUNDS, WORKSHOP_MIN_ROUNDS } from '../core/levels/interestLevels';
 import { ALL_TASKS } from '../core/tasks';

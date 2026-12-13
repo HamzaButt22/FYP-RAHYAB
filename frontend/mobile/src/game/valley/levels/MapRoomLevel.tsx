@@ -1,5 +1,4 @@
 /** Level 5 — The Map Room (spatial reasoning: which piece is the same map, only turned?). */
-import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { mapRoom } from '../core/levels/abilityLevel';
 import { MAP_ITEMS, mapOptions, type Grid } from '../core/items/mapRoom';

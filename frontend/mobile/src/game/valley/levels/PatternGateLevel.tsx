@@ -1,5 +1,4 @@
 /** Level 6 — The Pattern Gate (abstract reasoning: what comes next?). */
-import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Polygon, Rect } from 'react-native-svg';
 import { patternGate } from '../core/levels/abilityLevel';

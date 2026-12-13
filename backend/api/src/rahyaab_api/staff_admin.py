@@ -8,7 +8,6 @@ Emails are queued in email_outbox and sent by the jobs worker (mail.py).
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 from uuid import UUID
@@ -17,11 +16,11 @@ from sqlalchemy import Connection, text
 
 from rahyaab_api import mail
 from rahyaab_api import staff_auth as sa
+from rahyaab_api.emails import email_problem
 
 ACTOR = "admin-cli"
 ROLES = ("teacher", "counsellor", "school_admin", "admin", "researcher")
 SCHOOL_ROLES = ("teacher", "counsellor", "school_admin")
-_EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,189}\.[^@\s]{2,63}$")
 
 
 class StaffAdminError(Exception):
@@ -101,7 +100,10 @@ def add_staff(
 ) -> UUID:
     """A new staff account with no password, its classes, and an invite email. Returns the staff id."""
     email = email.strip().lower()
-    if not _EMAIL.match(email) or len(email) > 254:
+    problem = email_problem(email, new_account=True)
+    if problem == "disposable":
+        raise StaffAdminError("that is a throwaway email address; use the person's school or work email")
+    if problem:
         raise StaffAdminError("that does not look like an email address")
     if role not in ROLES:
         raise StaffAdminError(f"role must be one of: {', '.join(ROLES)}")

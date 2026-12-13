@@ -1,5 +1,5 @@
 /** Level 2 — Crossroads Caravan. Walk down the road you like at each of 10 forks, or make camp. */
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CARAVAN_STOPS } from '../core/caravan';
 import { caravan, caravanRoute } from '../core/levels/interestLevels';
 import { ALL_TASKS } from '../core/tasks';

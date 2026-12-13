@@ -1,5 +1,5 @@
 /** Opening story, day intro title card and the shared dialogue screen. */
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useApp } from '../app/AppContext';
 import { useBack, useMusic, useOnce } from '../app/hooks';

@@ -1,7 +1,7 @@
 // Apna Mela inside the Rahyaab app. This replaces the standalone game's App.tsx (its menu, "before we start"
 // consent, reveal and results screens are not used here): the app starts, resumes, and ends each step, and the
 // result system builds the results from the choices the game reports.
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { Animated, AppState, StyleSheet, View } from 'react-native';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
