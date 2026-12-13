@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { canonicalPair, isRiasec } from '../game/picks.ts';
-import { InsufficientEvidence, recommend, scoreAbilities, type Answer, type ScoringData, type StreamsData } from './scorer.ts';
+import { InsufficientEvidence, planB, recommend, scoreAbilities, type Answer, type ScoringData, type StreamsData } from './scorer.ts';
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const STREAMS: StreamsData = read('../library/streams.json');
@@ -60,4 +60,30 @@ test('TC-SCORE-02 TypeScript and Python give the same top 3, bands, reasons, doo
     );
     got.ranked.forEach((card, k) => assert.ok(Math.abs(card.fit - want[k].fit) <= 1e-4, `case ${i}: fit ${k}`));
   }
+});
+
+// TC-SCORE-27: like recommend.py, a DAE or B.Tech is never the Plan B of a medical or allied health path.
+const profilesAt = (group: string) => new Map(STREAMS.by_class[group].paths.map((p) => [p.id, p.riasec]));
+for (const [id, group, eng, preferred] of [
+  ['pre_medical', '9-10', 'dae', ['nursing_diploma_early', 'general_science', 'a_level_medical']],
+  ['nursing_diploma_early', '9-10', 'dae', ['pre_medical', 'general_science']],
+  ['medicine', '11-12', 'engineering_technology', ['nursing_allied', 'pharmacy', 'natural_sciences']],
+  ['nursing_allied', '11-12', 'engineering_technology', ['medicine', 'pharmacy', 'natural_sciences']],
+] as const) {
+  test(`TC-SCORE-27 Plan B of ${id} is a health route, never ${eng}`, () => {
+    const profiles = profilesAt(group);
+    const rest = [...profiles.keys()].filter((p) => p !== id && p !== eng);
+    const ranked = [id, rest[0], rest[1], eng, ...rest.slice(2)];
+    const [b] = planB(id, ranked.slice(0, 3), ranked, profiles);
+    assert.ok(b !== 'dae' && b !== 'engineering_technology');
+    assert.ok((preferred as readonly string[]).includes(b), b);
+  });
+}
+
+test('TC-SCORE-27 a Pre-Medical student never gets an engineering Plan B', () => {
+  const profiles = profilesAt('11-12');
+  const first = ['engineering', 'computer_science', 'natural_sciences', 'engineering_technology'];
+  const ranked = [...first, ...[...profiles.keys()].filter((p) => !first.includes(p))];
+  const [b] = planB('engineering', ranked.slice(0, 3), ranked, profiles, 'pre_medical');
+  assert.notEqual(b, 'engineering_technology');
 });

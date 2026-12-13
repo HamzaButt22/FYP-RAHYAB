@@ -1422,7 +1422,6 @@ flowchart LR
     SC --> PG
     JOB[Jobs: rescore, retention, O*NET cache refresh] --> PG
     PV[Parent view, server-rendered Jinja2] --> API
-    GT[GlitchTip self-hosted crash/error] 
   end
   DASH[Dashboard SPA React + Vite] -- HTTPS --> RP
   PAR[Parent browser] -- HTTPS --> RP
@@ -1445,7 +1444,7 @@ flowchart LR
 ### 12.2 Deployment
 
 - **Production (pilot):**
-  - One VM (2 vCPU / 4 GB / 60 GB SSD), Ubuntu LTS, Docker Compose services: `caddy`, `api` (2 Uvicorn workers), `postgres`, `jobs`, `glitchtip`.
+  - One VM (2 vCPU / 4 GB / 60 GB SSD), Ubuntu LTS, Docker Compose services: `caddy`, `api` (2 Uvicorn workers), `postgres`, `jobs`, `migrate`, `backup`, `dashboard` (no error tracker in the pilot; GlitchTip was removed 13 Dec 2026).
   - Region: UAE or Mumbai, or a Pakistani provider. Measure RTT from Jazz/Zong/Telenor/Ufone before choosing (target p95 RTT ≤ 150 ms) [N6 §6].
   - Nightly `pg_dump`, encrypted (age/GPG) and stored off-site; WAL archiving if the disk allows.
 - **Staging:** the same compose file on a second small VM or the university server (A-06).
@@ -2017,7 +2016,7 @@ These instruments are for **requirements elicitation and evaluation research**. 
 
 - **Approvals:** every instrument needs ethics approval; minors need parental consent and their own assent.
 - **Translation protocol:**
-  - forward translation to Urdu by a native speaker (the parent consent forms and the parent survey; the app itself is English only, ADR-0016);
+  - forward translation to Urdu by a native speaker, for the parent consent forms (Forms A and B) only; the app and the surveys are English only (ADR-0016);
   - independent back-translation;
   - reconciliation;
   - cognitive pre-test with 3 students.
@@ -2049,7 +2048,7 @@ Unless stated otherwise, items use a 5-point scale: 1 = Strongly disagree … 5 
 | 17 | I would trust an app's suggestion more if it explained *why* | Scale | G9 |
 | 18 | How often is your internet or electricity unavailable when you want to use your phone? (Never / Sometimes / Often / Daily) | Choice | G10 |
 
-### 17.2 Parent survey (12 items, about 6 minutes; Urdu first; can be read aloud)
+### 17.2 Parent survey (12 items, about 6 minutes; in English; can be read aloud)
 
 | # | Item | Type | Gap |
 |---|---|---|---|

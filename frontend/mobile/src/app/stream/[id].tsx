@@ -26,6 +26,7 @@ import {
   nextSteps,
   similarPaths,
   subjectsFor,
+  type LibraryStudent,
   testsFor,
   topTypes,
 } from '@/library/library';
@@ -50,10 +51,16 @@ export default function StreamScreen() {
   const { session } = useAppState();
   const studentId = session?.studentId ?? '';
   const [board, setBoard] = useState<string | null>(null);
+  const [student, setStudent] = useState<LibraryStudent | null>(null);
   useEffect(() => {
     let live = true;
     void getKv()
-      .then((kv) => live && setBoard(cachedProfile(kv, studentId)?.board ?? null))
+      .then((kv) => {
+        if (!live) return;
+        const profile = cachedProfile(kv, studentId);
+        setBoard(profile?.board ?? null);
+        setStudent(profile ? { grade: profile.grade, situation: profile.situation, current_group: profile.current_group } : null);
+      })
       .catch(() => undefined);
     return () => {
       live = false;
@@ -83,7 +90,7 @@ export default function StreamScreen() {
     g.verification === 'unverified' ? tx('library.askAbout', { topic: g.rule, who: g.check_with }) : g.rule;
   const steps = nextSteps(STREAMS, path);
   const doors = doorsFor(STREAMS, path.id);
-  const similar = similarPaths(STREAMS, path.id);
+  const similar = similarPaths(STREAMS, path.id, 2, student); // no A Level bundles for a Matric student
   const careers = careersFor(CAREERS, path.id);
   const missing = missingFacts(path);
   const subjects = subjectsFor(path, board); // only the student's board when we know it (shorter page)

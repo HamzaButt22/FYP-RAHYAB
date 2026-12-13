@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { GAME_PLAN } from './gamePlan.ts';
+import { GAME_PLAN, activeGames } from './gamePlan.ts';
 import { SAMPLE_PLAN } from './samplePlan.ts';
 import { planProblems, resultsUnlocked, fitProgress } from './weekLoop.ts';
 
@@ -44,4 +44,8 @@ test('Valley stops grow to the whole journey, Mela days to day 5, in order', () 
 test('results unlock only after all four scored weeks', () => {
   const p = fitProgress(GAME_PLAN, null);
   assert.equal(resultsUnlocked(GAME_PLAN, p), false);
+});
+
+test('TC-LIB-02 Explore names the three live games in play order, never the practice story', () => {
+  assert.deepEqual(activeGames(GAME_PLAN), ['valley-explorer', 'apna-mela', 'naya-shehar']);
 });

@@ -14,7 +14,7 @@ Final Year Project, BS Computer Science, Riphah International University (2026โ€
 | `backend/scoring/` | Scoring models: interests (M1), abilities (M2), ranking and eligibility (M3) | `backend/README.md` |
 | `database/` | PostgreSQL 16 schema design, role set-up, development seed | `database/README.md` |
 | `infra/docker/` | Docker Compose for local development and the pilot server; Caddy | `docs/devops/DEPLOYMENT.md` |
-| `infra/k8s/` | Kubernetes manifests (Kustomize: staging and production overlays) | `infra/k8s/README.md` |
+| `infra/k8s/` | Unused draft Kubernetes manifests, not checked in CI or deployed; the pilot deploys with Docker Compose over SSH | `docs/devops/DEPLOYMENT.md` ยง7 |
 | `infra/backup/` | Nightly encrypted, off-site database backup image | `infra/backup/Dockerfile` |
 | `.github/` | CI/CD workflows, Dependabot, PR and issue templates | `docs/devops/CI_CD.md` |
 | `design/` | Brand, design tokens, screen designs, game design and framework data; the original game design documents in `design/game/sources/` | `design/README.md` |

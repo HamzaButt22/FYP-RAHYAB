@@ -195,6 +195,11 @@
     "testRunBy": "Run by {{who}}. {{what}}",
     "careersTitle": "Jobs this path can lead to",
     "openCareer": "Open the job {{name}}",
+    "games": {
+      "title": "Your three games",
+      "body": "Play them each week. They help us find paths that suit you.",
+      "a11y": "Your three games: Valley Explorer, Apna Mela and Naya Shehar. Go to Home to play."
+    },
     "labs": {
       "title": "Skill Labs",
       "body": "Short games to try real work and practise ideas.",

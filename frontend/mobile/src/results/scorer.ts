@@ -355,9 +355,33 @@ function reasons(
   return out.slice(0, 3);
 }
 
-function planB(id: string, topIds: string[], rankedAll: string[], profiles: Map<string, Profile>): string[] {
-  let others = rankedAll.filter((p) => !topIds.includes(p));
+// recommend.py HEALTH_PLAN_B: a DAE or B.Tech (an engineering route) is never the Plan B of a medical or
+// allied health path, nor of any path for a student already in a health stream; a health route is preferred.
+const HEALTH_PLAN_B: Record<string, readonly string[]> = {
+  pre_medical: ['nursing_diploma_early', 'general_science', 'a_level_medical'],
+  a_level_medical: ['pre_medical', 'nursing_diploma_early', 'general_science'],
+  nursing_diploma_early: ['pre_medical', 'general_science'],
+  medicine: ['nursing_allied', 'pharmacy', 'natural_sciences'],
+  nursing_allied: ['medicine', 'pharmacy', 'natural_sciences'],
+  pharmacy: ['nursing_allied', 'medicine', 'natural_sciences'],
+};
+const HEALTH_GROUPS = new Set(['pre_medical', 'a_level_medical', 'nursing_diploma_early', 'matric_tech_health']);
+const ENGINEERING_ROUTES = new Set(['dae', 'engineering_technology']);
+
+export function planB(
+  id: string,
+  topIds: readonly string[],
+  rankedAll: readonly string[],
+  profiles: Map<string, Profile>,
+  currentGroup: string | null = null
+): string[] {
+  const health = id in HEALTH_PLAN_B || (currentGroup !== null && HEALTH_GROUPS.has(currentGroup));
+  const allowed = rankedAll.filter((p) => p !== id && !(health && ENGINEERING_ROUTES.has(p)));
+  let others = allowed.filter((p) => !topIds.includes(p));
+  if (!others.length) others = allowed;
   if (!others.length) others = rankedAll.filter((p) => p !== id);
+  const preferred = others.filter((p) => (HEALTH_PLAN_B[id] ?? []).includes(p));
+  if (preferred.length) others = preferred;
   const base = RIASEC_ORDER.map((t) => profiles.get(id)![t]);
   const similarity = (pid: string) => pearson(base, RIASEC_ORDER.map((t) => profiles.get(pid)![t])) ?? -2;
   let best = others[0];
@@ -427,7 +451,7 @@ export function recommend(
       fit_band: capped,
       reasons: reasons(studentPhi, path.riasec, f.contributions, doors, strong, (marksSupport(context.marks, subjects(path)) ?? 0) >= GOOD_MARKS),
       doors,
-      plan_b: planB(f.id, top.map((x) => x.id), rankedIds, profiles),
+      plan_b: planB(f.id, top.map((x) => x.id), rankedIds, profiles, context.current_group),
     };
   });
   return { mode: oLevel ? 'alevel' : MODE_FOR[group], confidence, ranked };

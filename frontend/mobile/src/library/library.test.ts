@@ -276,3 +276,19 @@ test('TC-LIB-01 career pages (FR-61): O*NET title and description, the paths tha
   for (const key of ['library.careersTitle', 'library.openCareer', 'career.title', 'career.notFound', 'career.typesLabel', 'career.routeTitle', 'career.routeBody', 'career.license', 'career.onetTitle'])
     assert.ok(has(key), `en.json is missing ${key}`);
 });
+
+test('TC-LIB-03 a Matric student (class 9 or 10) never sees A Level bundles in "Similar paths to compare"', () => {
+  const bundles = new Set(['a_level', 'a_level_medical', 'a_level_engineering', 'a_level_computing', 'a_level_humanities']);
+  for (const grade of [9, 10]) {
+    const matric = { grade, situation: null, current_group: 'matric_science_bio' };
+    for (const id of ['pre_medical', 'pre_engineering', 'ics', 'a_level_medical']) {
+      const similar = similarPaths(data, id, 2, matric);
+      assert.equal(similar.length, 2, id);
+      assert.ok(similar.every((p) => !bundles.has(p.id)), `${id}: ${similar.map((p) => p.id)}`);
+    }
+  }
+  // An O Level student still compares A Level bundles; so does someone whose class is not known.
+  const oLevel = { grade: 10, situation: 'o_a_level', current_group: 'o_level' };
+  assert.ok(similarPaths(data, 'pre_medical', 2, oLevel).some((p) => bundles.has(p.id)));
+  assert.ok(similarPaths(data, 'pre_medical').some((p) => bundles.has(p.id)));
+});

@@ -69,3 +69,13 @@ export const GAME_PLAN: WeekPlan = {
     },
   ],
 };
+
+/** The games a plan's scored weeks play, each once, in the order they first come (Explore's games card). */
+export function activeGames(plan: WeekPlan): string[] {
+  const seen: string[] = [];
+  for (const w of plan.weeks) {
+    if (w.practice) continue;
+    for (const s of w.steps) if (!seen.includes(s.module)) seen.push(s.module);
+  }
+  return seen;
+}

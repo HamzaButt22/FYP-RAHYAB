@@ -132,13 +132,33 @@ function pearson(a: Record<InterestType, number>, b: Record<InterestType, number
   return dx && dy ? num / Math.sqrt(dx * dy) : 0;
 }
 
-/** Other paths at the same level with the most similar interest profile: worth comparing. */
-export function similarPaths(data: StreamsData, id: string, n = 2): LibraryPath[] {
+/** An A Level bundle: only for O Level students (the same test as scorer.ts forOLevelStudent). */
+export function isALevelBundle(p: LibraryPath): boolean {
+  return (p.situations ?? []).includes('o_a_level') || (p.requires ?? []).some((r) => String(r).startsWith('O Level'));
+}
+
+/** What the library needs to know about the student (from the cached profile); any part may be unknown. */
+export interface LibraryStudent {
+  grade: number | null;
+  situation?: string | null;
+  current_group?: string | null;
+}
+
+/** A class 9 or 10 student on the Matric track (not O Level): A Level bundles are not their next step. */
+export function isMatricStudent(s: LibraryStudent | null | undefined): boolean {
+  if (!s || s.grade === null || s.grade < 9 || s.grade > 10) return false;
+  return s.situation !== 'o_a_level' && s.current_group !== 'o_level';
+}
+
+/** Other paths at the same level with the most similar interest profile: worth comparing. A Matric student
+ * is not shown A Level bundles (they need O Level first). */
+export function similarPaths(data: StreamsData, id: string, n = 2, student?: LibraryStudent | null): LibraryPath[] {
   const found = findPath(data, id);
   const mine = found?.path.riasec;
   if (!found || !mine) return [];
+  const matric = isMatricStudent(student);
   return pathsAt(data, found.level)
-    .filter((p) => p.id !== id && p.riasec)
+    .filter((p) => p.id !== id && p.riasec && !(matric && isALevelBundle(p)))
     .map((p) => ({ p, r: pearson(mine, p.riasec!) }))
     .sort((a, b) => b.r - a.r)
     .slice(0, n)

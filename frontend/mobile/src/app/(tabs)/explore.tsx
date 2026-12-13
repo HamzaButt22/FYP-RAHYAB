@@ -9,7 +9,10 @@ import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/AppText';
 import { Columns } from '@/components/Columns';
+import { GameBanner, gameOf } from '@/components/GameBanner';
 import { Screen } from '@/components/Screen';
+import { activeGames } from '@/game/gamePlan';
+import { ACTIVE_PLAN } from '@/game/progress';
 import { joinList } from '@/i18n/joinList';
 import { SKILL_LABS } from '@/labs/flag';
 import { STREAMS } from '@/library/data';
@@ -57,6 +60,36 @@ export default function ExploreScreen() {
         {tx('library.title')}
       </AppText>
       <AppText color="muted">{tx('library.help')}</AppText>
+
+      {/* The three pilot games (FR-14) always show; Skill Labs stays behind its flag (AUDIT-1-013). */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={tx('library.games.a11y')}
+        onPress={() => router.navigate('/home')}
+        style={({ pressed }) => [
+          styles.card,
+          { backgroundColor: pressed ? colors.sunken : colors.surface, borderColor: colors.primary },
+        ]}
+      >
+        <AppText variant="title">{tx('library.games.title')}</AppText>
+        <AppText color="muted">{tx('library.games.body')}</AppText>
+        {activeGames(ACTIVE_PLAN).map((module) => {
+          const game = gameOf(module);
+          return (
+            <View key={module} style={[styles.gameRow, { backgroundColor: colors.sunken }]}>
+              <View style={[styles.thumb, { backgroundColor: colors.bg }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                <GameBanner game={game} />
+              </View>
+              <View style={styles.gameText}>
+                <AppText variant="heading">{tx(`home.games.${game}.name`)}</AppText>
+                <AppText variant="caption" color="muted">
+                  {tx(`home.games.${game}.about`)}
+                </AppText>
+              </View>
+            </View>
+          );
+        })}
+      </Pressable>
 
       {SKILL_LABS ? (
         <Pressable
@@ -138,6 +171,9 @@ export default function ExploreScreen() {
 
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  gameRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[2], borderRadius: radius.lg },
+  thumb: { width: 88, height: 56, borderRadius: radius.md, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  gameText: { flex: 1, gap: space[1] },
   chip: {
     minHeight: touchMin,
     paddingHorizontal: space[4],

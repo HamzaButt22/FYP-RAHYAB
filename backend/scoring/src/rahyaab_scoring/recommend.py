@@ -168,15 +168,34 @@ def _reasons(
     return out[:3]
 
 
+# Health paths and the Plan B routes that suit them (FR-46, EDGE_CASES "Alternative route to the same field").
+# A DAE or B.Tech is an engineering route: never the Plan B of a medical or allied health path, nor of any
+# path for a student already in FSc Pre-Medical or an allied health stream (frontend scorer.ts mirrors this).
+HEALTH_PLAN_B: Mapping[str, tuple[str, ...]] = {
+    "pre_medical": ("nursing_diploma_early", "general_science", "a_level_medical"),
+    "a_level_medical": ("pre_medical", "nursing_diploma_early", "general_science"),
+    "nursing_diploma_early": ("pre_medical", "general_science"),
+    "medicine": ("nursing_allied", "pharmacy", "natural_sciences"),
+    "nursing_allied": ("medicine", "pharmacy", "natural_sciences"),
+    "pharmacy": ("nursing_allied", "medicine", "natural_sciences"),
+}
+HEALTH_GROUPS = frozenset({"pre_medical", "a_level_medical", "nursing_diploma_early", "matric_tech_health"})
+ENGINEERING_ROUTES = frozenset({"dae", "engineering_technology"})
+
+
 def _plan_b(
     path_id: str,
     top_ids: Sequence[str],
     ranked_all: Sequence[str],
     profiles: Mapping[str, Mapping[str, float]],
+    current_group: str | None = None,
 ) -> list[str]:
-    others = [p for p in ranked_all if p not in top_ids]
-    if not others:
-        others = [p for p in ranked_all if p != path_id]
+    health = path_id in HEALTH_PLAN_B or current_group in HEALTH_GROUPS
+    allowed = [p for p in ranked_all if p != path_id and not (health and p in ENGINEERING_ROUTES)]
+    others = [p for p in allowed if p not in top_ids] or allowed or [p for p in ranked_all if p != path_id]
+    preferred = [p for p in others if p in HEALTH_PLAN_B.get(path_id, ())]
+    if preferred:
+        others = preferred
     base = [profiles[path_id][t] for t in RIASEC]
 
     def similarity(pid: str) -> float:
@@ -319,7 +338,9 @@ def recommend(
                     >= GOOD_MARKS,
                 ),
                 "doors": [d.as_json() for d in doors],
-                "plan_b": _plan_b(f.path_id, [x.path_id for x in top], ranked_ids, profiles),
+                "plan_b": _plan_b(
+                    f.path_id, [x.path_id for x in top], ranked_ids, profiles, context.current_group
+                ),
             }
         )
 

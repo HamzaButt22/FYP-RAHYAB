@@ -467,3 +467,60 @@ def test_audit_07_017_a_matric_student_never_gets_an_o_level_path(prefer: str) -
         )
         shown = {c["stream_id"] for c in r.ranked} | {b for c in r.ranked for b in c["plan_b"]}
         assert not shown & o_level_only, (grade, shown)
+
+
+# ------------------------------------------------------------------------------------------ Plan B
+HEALTH_PREFERRED = {
+    "pre_medical": {"nursing_diploma_early", "general_science", "a_level_medical"},
+    "nursing_diploma_early": {"pre_medical", "general_science"},
+    "medicine": {"nursing_allied", "pharmacy", "natural_sciences"},
+    "nursing_allied": {"medicine", "pharmacy", "natural_sciences"},
+}
+ENGINEERING_ROUTES = {"dae", "engineering_technology"}
+
+
+@pytest.mark.parametrize("path_id", sorted(HEALTH_PREFERRED))
+def test_tc_score_27_health_plan_b_is_never_an_engineering_route(path_id: str) -> None:
+    group = "11-12" if path_id in {"medicine", "nursing_allied"} else "9-10"
+    profiles = {p["id"]: p["riasec"] for p in STREAMS["by_class"][group]["paths"]}
+    # The engineering route ranks just after the top 3, so plain similarity would be tempted by it.
+    eng = "dae" if group == "9-10" else "engineering_technology"
+    rest = [p for p in profiles if p not in {path_id, eng}]
+    ranked = [path_id, rest[0], rest[1], eng, *rest[2:]]
+    (b,) = recommend._plan_b(path_id, ranked[:3], ranked, profiles)
+    assert b not in ENGINEERING_ROUTES
+    assert b in HEALTH_PREFERRED[path_id]
+
+
+def test_tc_score_27_pre_medical_student_never_gets_an_engineering_plan_b() -> None:
+    profiles = {p["id"]: p["riasec"] for p in STREAMS["by_class"]["11-12"]["paths"]}
+    ranked = [
+        "engineering",
+        "computer_science",
+        "natural_sciences",
+        "engineering_technology",
+        *(
+            p
+            for p in profiles
+            if p not in {"engineering", "computer_science", "natural_sciences", "engineering_technology"}
+        ),
+    ]
+    (b,) = recommend._plan_b("engineering", ranked[:3], ranked, profiles, current_group="pre_medical")
+    assert b not in ENGINEERING_ROUTES
+
+
+def test_tc_score_27_other_paths_keep_the_most_similar_plan_b() -> None:
+    # A Matric student is never offered A Level bundles, so leave them out (a_level_engineering mirrors Pre-Eng).
+    profiles = {
+        p["id"]: p["riasec"]
+        for p in STREAMS["by_class"]["9-10"]["paths"]
+        if not p["id"].startswith("a_level")
+    }
+    ranked = [
+        "pre_engineering",
+        "ics",
+        "icom",
+        "dae",
+        *(p for p in profiles if p not in {"pre_engineering", "ics", "icom", "dae"}),
+    ]
+    assert recommend._plan_b("pre_engineering", ranked[:3], ranked, profiles) == ["dae"]
