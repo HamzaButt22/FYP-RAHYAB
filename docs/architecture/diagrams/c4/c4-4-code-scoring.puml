@@ -1,79 +1,77 @@
 @startuml c4-4-code-scoring
 !include ../_style/rahyaab-uml.iuml
-title C4 level 4: Code of the scoring package (UML class diagram)
-class ScoringPipeline {
-  +registry: ModelRegistry
-  +run(input: ScoringInput): ScoringResult
-  -validate(runs): ValidityReport
+title C4 level 4: Code of the scoring package rahyaab_scoring (UML class diagram, as built 13 Dec 2026)
+note as N
+  Production runs m1-counts + m3-congruence (ADR-0006).
+  The calibrated models are built and tested but switched on
+  only after the pilot; <<planned>> classes are not written yet.
+end note
+class "recommend" as Recommend <<module>> {
+  +recommend(ctx: Context, ...): Result
+  +input_hash(payload): str
+  -_confidence(scores, differentiation): str
+  -_plan_b(...)
 }
-class ScoringInput {
-  +studentId: UUID
-  +mode: ClassMode
-  +events: RawEvent[]
+class Context {
+  +mode: inter | uni
+  +board, current_group, o_level
   +marks: Map
-  +inputHash(): String
 }
-interface Estimator {
-  +score(events, params): TraitEstimate[]
+class Result {
+  +ranked: Fit[3]
+  +plan_b
+  +confidence: low | medium | high
+  +extras: no_evidence, ...
 }
-class TIRTEstimator
-class GRMEstimator
-class StaircaseEstimator
-class RaschEstimator
-class ValueCounter {
-  +bradleyTerry(choices): Map
+class "interests" as Interests <<module>> {
+  +score(choices): InterestScores
+  +estimate(choices, ratings): InterestEstimate
 }
-class ConfidenceCalculator {
-  +level(se, coverage, rho, margin): Confidence
+class InterestScores <<m1-counts, production>> {
+  +choices: int
+  +coverage: float
+  +ready: bool
 }
-interface Recommender {
-  +rank(features, streams): RankedPath[]
+class CalibratedInterestModel <<m1-irt, built, off in production>> {
+  +MAP / EAP over 6 traits
 }
-class RuleTableRecommender
-class CongruenceRecommender {
-  +weights = (0.55, 0.35, 0.10)
+class "abilities" as Abilities <<module>> {
+  +score(responses): AbilityScores
+  +estimate(responses, model): AbilityEstimate
 }
-class LambdaRankRecommender {
-  +shap(features): Map
+class CalibratedAbilityModel <<2PL EAP, built, off in production>>
+class "values" as Values <<module>> {
+  +chosen_values(...)
 }
-class GateEngine {
-  +apply(paths, profile, rules): RankedPath[]
+class "congruence" as Congruence <<m3-congruence>> {
+  +path_fit(...): Fit
+  +rank(fits, top=3): Fit[]
+  +pearson(a, b): float | None
+  +marks_support(marks, subjects)
 }
-class RouteAdvisor {
-  +routes(current, closedPath): Route[]
+class "rules" as Rules <<module>> {
+  +offered_on(path, board): bool
+  +for_o_level_student(path, o_level): bool
+  +doors_for(path_id, streams, group): PathRules
 }
-interface Explainer {
-  +explain(path, contributions, lang): String[]
+class "fitcheck" as FitCheck <<module>> {
+  +check(...)
+  +door_states(grade, current_id, streams)
 }
-class TemplateExplainer
-class LLMExplainer <<optional>>
-class ModelRegistry {
-  +active(kind, mode): ModelVersion
-}
-class ScoringResult {
-  +traits: TraitEstimate[]
-  +ranked: RankedPath[3]
-  +confidence: Confidence
-  +letterShare: Float
-  +inputHash: String
-}
-Estimator <|.. TIRTEstimator
-Estimator <|.. GRMEstimator
-Estimator <|.. StaircaseEstimator
-Estimator <|.. RaschEstimator
-Recommender <|.. RuleTableRecommender
-Recommender <|.. CongruenceRecommender
-Recommender <|.. LambdaRankRecommender
-Explainer <|.. TemplateExplainer
-Explainer <|.. LLMExplainer
-ScoringPipeline --> ScoringInput : consumes
-ScoringPipeline o-- "1..*" Estimator
-ScoringPipeline o-- ValueCounter
-ScoringPipeline o-- ConfidenceCalculator
-ScoringPipeline o-- Recommender
-ScoringPipeline o-- GateEngine
-ScoringPipeline o-- RouteAdvisor
-ScoringPipeline o-- Explainer
-ScoringPipeline --> ModelRegistry : loads params
-ScoringPipeline --> ScoringResult : produces
+class LambdaRankRecommender <<planned>>
+class LLMExplainer <<planned>>
+Recommend --> Context : consumes
+Recommend --> Result : produces
+Recommend --> Interests
+Recommend --> Abilities
+Recommend --> Values
+Recommend --> Congruence
+Recommend --> Rules
+Interests --> InterestScores
+Interests ..> CalibratedInterestModel : when packaged
+Abilities ..> CalibratedAbilityModel : when packaged
+FitCheck --> Congruence
+FitCheck --> Rules
+Recommend ..> LambdaRankRecommender : <<planned>>
+Recommend ..> LLMExplainer : <<planned>>
 @enduml

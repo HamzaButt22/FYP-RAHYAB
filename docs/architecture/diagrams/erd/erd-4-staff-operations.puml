@@ -10,9 +10,12 @@ entity "staff_user" as su {
   * email : text <<UK>>
   * password_hash : text (argon2id)
   mfa_secret_encrypted : bytea (set at first login)
+  mfa_last_step : bigint (no TOTP code twice)
   * role : text
   disabled_at : timestamptz
+  * failed_logins : smallint
   locked_until : timestamptz
+  * created_at : timestamptz
 }
 entity "staff_class" as sc {
   * staff_id : uuid <<PK, FK>>
@@ -22,6 +25,7 @@ entity "password_reset" as pr {
   * token_hash : text <<PK>>
   --
   * staff_id : uuid <<FK>>
+  * purpose : text (reset | invite)
   * expires_at : timestamptz (30 min)
   used_at : timestamptz
 }
@@ -45,8 +49,23 @@ entity "staff_session" as ss {
   * staff_id : uuid <<FK>>
   * token_hash : text <<UK>>
   mfa_passed_at : timestamptz
+  mfa_pending_secret : bytea (during first-login setup)
+  * created_at : timestamptz
+  * last_seen_at : timestamptz
   * expires_at : timestamptz (8 h)
+  revoked_at : timestamptz
 }
+entity "email_outbox" as eo {
+  * id : uuid <<PK>>
+  --
+  * to_address : text
+  * template : text (staff_invite | staff_reset | staff_password_changed)
+  link : text
+  * attempts : smallint
+  * created_at : timestamptz
+}
+entity "student" as student <<see erd-1>>
+entity "school_class" as cls <<see erd-1>>
 entity "rate_limit" as rlim {
   * key : text <<PK>>
   * window_start : timestamptz <<PK>>
@@ -78,4 +97,9 @@ su ||--o{ pr
 su ||--o{ note
 su ||--o{ ss
 su ||--o{ pl
+cls ||--o{ sc
+student ||--o{ note
+student ||--o{ flag
+student ||--o| rd
+eo .. su : to_address\n(no FK; sent by the jobs worker)
 @enduml

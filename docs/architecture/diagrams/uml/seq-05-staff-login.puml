@@ -7,16 +7,26 @@ actor Teacher
 participant ":Dashboard" as Dash
 participant ":API" as Api
 database ":PostgreSQL" as Db
+participant ":JobsWorker" as Jobs
 participant ":EmailService" as Mail
 Teacher -> Dash : email + password
 activate Dash
 Dash -> Api : POST /auth/staff/login
 activate Api
 Api -> Db : load staff_user; verify argon2id
-alt wrong or locked
-  Api --> Dash : 401 "Email or password is not right"
+alt wrong email or password
+  Api --> Dash : 401 sign_in_failed "Wrong email or password"
+  Dash --> Teacher : error under the form
+else account locked (5 wrong in a row)
+  Api --> Dash : 429 rate_limited + Retry-After
+  Dash --> Teacher : "Try again in N minutes"
 else ok
-  Api --> Dash : mfa_challenge_id
+  Api --> Dash : mfa_challenge_id, mfa_setup_required
+  opt mfa_setup_required (first login)
+    Dash -> Api : POST /auth/staff/mfa/setup
+    Api --> Dash : TOTP secret (QR code)
+    Dash --> Teacher : scan the QR code in an authenticator app
+  end
   Teacher -> Dash : 6-digit code
   Dash -> Api : POST /auth/staff/mfa
   Api --> Dash : 204 session cookie (SameSite=Strict)
@@ -24,17 +34,24 @@ else ok
   Api -> Api : RBAC + tenant + consent filter
   Api -> Db : SELECT roster; INSERT audit_log
   Api --> Dash : roster and flags
+  Dash --> Teacher : show roster and flags
 end
 deactivate Api
+deactivate Dash
 == Forgot password ==
 Teacher -> Dash : "Forgot password?"
+activate Dash
 Dash -> Api : POST /auth/staff/password-reset
 activate Api
 opt account exists
-  Api -> Db : INSERT password_reset (hash, 30 min)
-  Api -> Mail : single-use link
+  Api -> Db : INSERT password_reset (hash, 30 min);\nINSERT email_outbox (staff_reset)
 end
 Api --> Dash : 202 (same answer for every email)
 deactivate Api
+Dash --> Teacher : "If the email is ours, a link is on its way"
 deactivate Dash
+Jobs -> Db : every 30 s: take queued email_outbox rows
+activate Jobs
+Jobs -> Mail : single-use link (SMTP)
+deactivate Jobs
 @enduml

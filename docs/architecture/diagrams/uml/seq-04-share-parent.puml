@@ -26,10 +26,7 @@ activate View
 View -> Db : look up hash; check expiry, revoked
 alt link active
   View -> Db : load stored recommendation
-  View --> Parent : report, Listen
-  opt parent taps "Save to this phone"
-    View --> Parent : added to "My children" (browser only)
-  end
+  View --> Parent : report, Listen (nothing kept in the browser, FR-105)
 else expired or revoked
   View --> Parent : 410 "Ask for a new link"
 end

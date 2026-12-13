@@ -263,6 +263,17 @@ def test_tc_ind_04_a_new_link_lets_the_family_take_back_their_ok(
         json={"refresh_token": s["refresh_token"], "signature": sign_refresh(key, s["refresh_token"])},
     )
     assert r.status_code == 200 and r.json()["consent_state"] == "withdrawn"
+    # AUDIT-G-004: the same access token can no longer read results or upload play once the OK is taken back.
+    late = r.json()
+    for token in (s, late):
+        latest = api.get("/v1/results/latest", headers=auth(token))
+        assert latest.status_code == 403 and latest.json()["code"] == "consent_required", latest.text
+        batch = api.post(
+            "/v1/events:batch",
+            json={"events": []},
+            headers={**auth(token), "Idempotency-Key": "0192f3c8-7a1e-7c3d-9b2a-5f1e2d3c4b5a"},
+        )
+        assert batch.status_code == 403 and batch.json()["code"] == "consent_required", batch.text
 
     # 30 days after taking it back, the profile is deleted like a never-consented one.
     world.scalar(

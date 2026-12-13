@@ -35,7 +35,7 @@ Which laws, policies and standards apply to Rahyaab, what each one asks of us, a
 
 | Obligation | Control in Rahyaab | Requirement | Evidence | Status |
 |---|---|---|---|---|
-| Lawful basis and **verifiable parental consent** before processing a child's data | School path: paper consent recorded by the teacher. Individual path: parent SMS OTP. Server consent gate on every upload. Purge on the device after 14 days without consent | FR-05, FR-70, NFR-45 | T-INT-01; consent records (versioned) | Designed |
+| Lawful basis and **verifiable parental consent** before processing a child's data | School path: paper consent recorded by the teacher. Individual path: parent SMS OTP. Server consent gate on every upload. Purge on the device after 30 days without consent | FR-05, FR-70, NFR-45 | T-INT-01; consent records (versioned) | Designed |
 | **Child assent** in plain language | Assent screen at Grade 6 reading level, with read-aloud | FR-06, FR-11, FR-96 | Usability round comprehension check | Designed |
 | **Adults (18+) consent for themselves**; under-13s are not served | Age gate; self-consent recorded with method `self`; age stored only as a band; adults excluded from research unless approved | FR-100 | TC-EDGE-06, TC-EDGE-07 | Designed; **verify** adult inclusion with the ethics office |
 | **Data minimisation** | No name, phone, email, CNIC/B-form, photo, contacts, location or advertising ID from students | NFR-44 | T-PRIV-01 (manifest vs network trace) | Designed |

@@ -6,7 +6,7 @@
 | Programme | BSCS Final Year Project, Riphah International University, Fall 2026 (FYP-1) → Spring 2027 (FYP-2) |
 | Team | Zahid Bashir, Hamza Butt, Daniyal Sarwar |
 | Supervisor | Zeeshan Ali |
-| Document | SRS + design specification (IEEE/ISO/IEC 29148:2018 structure), version 1.6, 16 Nov 2026 (v1.5: 11 Nov; v1.4: 7 Nov; v1.3: 5 Nov; v1.2 and v1.1: 4–5 Nov 2026; v1.0: 31 Oct 2026) |
+| Document | SRS + design specification (IEEE/ISO/IEC 29148:2018 structure), version 1.7, 13 Dec 2026 (v1.6: 16 Nov; v1.5: 11 Nov; v1.4: 7 Nov; v1.3: 5 Nov; v1.2 and v1.1: 4–5 Nov 2026; v1.0: 31 Oct 2026) |
 | Status | Draft for supervisor review. Supersedes the instrument sections of Template-04 v1.4 and the proposal slides |
 | Repository location | `docs/project/SRS.md` (short summary in `docs/project/PROJECT_BRIEF.md`) |
 
@@ -89,6 +89,14 @@
 > - **Removed requirements:** FR-01, FR-32, US-01 and feature F27 are marked *Removed 16 Nov 2026*; IDs are not renumbered.
 > - **Reworded to English only:** FR-06, FR-11, FR-58, FR-61, FR-67, FR-74, FR-77, FR-91, FR-96, FR-102, NFR-26, NFR-27, NFR-56, NFR-73, US-16, and the related screens, tests and risk RK-16.
 > - **Kept:** the Urdu versions of the paper consent forms for parents (Forms A and B), the Urdu-script check on nicknames (FR-102) and `school.medium` as a research covariate.
+>
+> **Change log, v1.7 (13 Dec 2026), audit alignment** (`review/` audits 01, 06 and 08; Phase 3).
+>
+> - **Totals:** 115 FR IDs, 113 active (FR-01 and FR-32 removed), 77 NFRs.
+> - **Games:** FR-14 now names the three games the app runs (Valley Explorer, Apna Mela, Naya Shehar) and the week plan in `gamePlan.ts`; the single "Your Year" story is the week-0 prologue only (`design/game/GAME_DESIGN.md` §0).
+> - **FR-05:** phone and server both delete unconsented data after 30 days (was 14 days on the phone, AUDIT-1-004).
+> - **FR-39 and §12.5:** the phone's wall clock never quarantines an event; only the `event_id` time window does (AUDIT-1-021).
+> - **English only (ADR-0016):** NFR-25 no longer says "both languages"; `career.title_ur` and `summary_ur` removed from §12.4; the M4 baseline is the English templates.
 
 ## Contents
 
@@ -925,7 +933,7 @@ Columns: **P** = MoSCoW priority; **Rel** = first release; **AC** = acceptance c
 | FR-02 | Show ≤ 3 onboarding cards stating that there are no right or wrong answers, the expected time, and the privacy summary | M | R1 | Onboarding is skippable; median completion ≤ 60 s in usability tests | [N4 §1, §5] |
 | FR-03 | Let a student join with a **class code** (school path) or as an individual, using a **nickname only**. Email, phone number, CNIC or B-Form are not requested from students | M (code) / S (individual) | R1 / individual: built 10 Dec 2026 behind the `individual_signup` switch, off in production until the ethics office approves (consent by family link, FR-05 c) | No form field for name, phone, email or ID exists on student screens (UI audit) | [N1 Q5; N6 §5] |
 | FR-04 | Apply a neutral age gate (class 8–12 + birth month and year, with no pre-selected value). The server computes the age against today's date (no fixed year limits). Users under 13 or outside class 8–12 receive a neutral "Rahyaab is for class 8–12" message and no data is stored. The birth month and year are used only to set the age band and are then discarded; the band is re-checked at the yearly class check-in (FR-101), so a student who turns 18 moves to self-consent | M | R1 | **Given** birth month and year imply age < 13 today, **when** the student continues, **then** onboarding stops, nothing is stored, and the same neutral message and error code are used for every out-of-range case | ICO Std 13 |
-| FR-05 | Record **verifiable parental consent** before any data leaves the device. Methods: (a) **school path (preferred):** the teacher prints numbered forms with one-time claim codes (Form A for a parent, Form C for an adult student), records each signed form by its serial **together with the student's age band from the school's admission register**, and the student enters the claim code at join, which binds the consent to the new profile (RFC-0004, `AGE_ASSURANCE.md`); (b) a parent OTP link (SMS) with a guardian attestation for individual sign-ups; (c) **family link** (built 10 Dec 2026 in place of (b), behind the `individual_signup` switch): the student sends a 7-day link, the parent or guardian reads the notice, picks their relation, ticks the guardian statement and says yes or no on P-02 (`method = parent_link`); weaker than (a) and (b), so these students are left out of research. Each consent record stores the notice version, method, timestamp, scope and, for (a), the slip and the recording teacher. The method is approved by the ethics office before the pilot | M | R1 (a) / post-MVP (b) / (c) built 10 Dec 2026, behind a switch | **Given** consent is pending, **when** the student plays, **then** events stay in the local outbox (sync blocked). **When** consent is recorded, **then** queued events sync. **If** consent is not obtained within 14 days, **then** local data is purged after an on-screen warning. A claim code works once; an unrecorded or expired slip does not grant consent | [N2; N6 §5; R1 §4] |
+| FR-05 | Record **verifiable parental consent** before any data leaves the device. Methods: (a) **school path (preferred):** the teacher prints numbered forms with one-time claim codes (Form A for a parent, Form C for an adult student), records each signed form by its serial **together with the student's age band from the school's admission register**, and the student enters the claim code at join, which binds the consent to the new profile (RFC-0004, `AGE_ASSURANCE.md`); (b) a parent OTP link (SMS) with a guardian attestation for individual sign-ups; (c) **family link** (built 10 Dec 2026 in place of (b), behind the `individual_signup` switch): the student sends a 7-day link, the parent or guardian reads the notice, picks their relation, ticks the guardian statement and says yes or no on P-02 (`method = parent_link`); weaker than (a) and (b), so these students are left out of research. Each consent record stores the notice version, method, timestamp, scope and, for (a), the slip and the recording teacher. The method is approved by the ethics office before the pilot | M | R1 (a) / post-MVP (b) / (c) built 10 Dec 2026, behind a switch | **Given** consent is pending, **when** the student plays, **then** events stay in the local outbox (sync blocked). **When** consent is recorded, **then** queued events sync. **If** consent is not obtained within 30 days, **then** local data is purged after an on-screen warning, the same day the server deletes the unconsented profile (AUDIT-1-004). A claim code works once; an unrecorded or expired slip does not grant consent | [N2; N6 §5; R1 §4] |
 | FR-06 | Show a student **assent** screen in plain language (what is collected, why, who sees it, how to delete), with an explicit "I agree" | M | R1 | Readability ≤ Grade 6; assent is stored with its version | Ethics; ICO Std 4 |
 | FR-07 | Support **multiple student profiles on one device**, with a profile switcher. A 4-digit PIN is optional while a phone has one profile and **required** as soon as it has two or more. Failed PIN tries persist in the encrypted database; after 10 failures the profile reopens only with a re-link code or a parent OTP. Signing out wipes that profile's local data after a successful sync | M | R1 | **Given** two profiles A and B (so both have PINs), **when** B is active, **then** none of A's results, nickname or progress is visible without A's PIN; restarting the app does not reset the failure count | N6 §1 |
 | FR-08 | Collect profile data: class (8–12), board (FBISE / Punjab BISE / Sindh / KP / Balochistan / AKU-EB / Cambridge), current group (class 9–12) or O/A-Level, and district. Optional Matric/9th marks per subject, which can be skipped | M (optional marks: S) | R1 | Every field except class and board can be skipped; marks validated 0–100% or grade letters | [GD §2] |
@@ -939,7 +947,7 @@ Columns: **P** = MoSCoW priority; **Rel** = first release; **AC** = acceptance c
 | ID | Requirement | P | Rel | Acceptance criteria | Src |
 |---|---|---|---|---|---|
 | FR-13 | Show a **Home** hub with this week's slots, the letter's current readability, the room, an estimated time remaining, and a single Continue action | M | R1 | Progress matches local/server state; the estimate is correct to ±2 min in tests | [GD §6.3] |
-| FR-14 | Run every week inside the **week loop**: plan → 3 scenes → value moment → story beat → Sunday diary. The prologue scene and first try of each task type are practice | M | R1 | Week config declares its scenes and beats; practice events are tagged `practice=true` and excluded from scoring | [GD §6.3] |
+| FR-14 | Run every week inside the **week loop** (`frontend/mobile/src/game/gamePlan.ts`): week 0 is the practice prologue (a short Ink story, then Naya Shehar's town tour); weeks 1–4 each play a part of **Valley Explorer**, a day or two of **Apna Mela**, then that week of **Naya Shehar**. Practice is never scored | M | R1 | The week plan declares its steps; practice events are tagged `practice=true` and excluded from scoring; each game resumes where it stopped | [GD §0] |
 | FR-15 | Allow **pause and exit at any time**, with autosave after every choice and neutral exit copy | M | R1 | **Given** a student is in the second scene of Week 2, **when** the app is killed, **then** on relaunch Continue resumes at the same moment with every earlier choice retained | ICO Std 5 [N4 §6] |
 | FR-16 | Provide a "?" control everywhere in the week player that re-opens instructions without losing state | M | R1 | Opening "?" changes nothing but logs `help_opened` | [N4 §2] |
 | FR-17 | Show **no visible timer** anywhere and **no correct/incorrect feedback** on choices or tasks | M | R1 | UI audit; automated snapshot test of all week-player screens | [N4 §5] |
@@ -969,7 +977,7 @@ Columns: **P** = MoSCoW priority; **Rel** = first release; **AC** = acceptance c
 | FR-36 | Sync the outbox in batches (≤ 500 events, gzip) with **idempotent** upload (the server deduplicates on `event_id`), exponential backoff (1 s → 15 min, with jitter), and sync on app open or resume when online | M | R1 | **Given** a batch is sent twice, **when** the server processes it, **then** stored event count = unique events; the client marks events acknowledged only after a 2xx with the accepted IDs | [N6 §2] |
 | FR-37 | Record coarse **device metadata** per session: model, OS version, RAM class, screen size and density, refresh rate, app version. No advertising ID, IMEI or precise location | M | R1 | The manifest requests only the INTERNET and VIBRATE permissions | [R1 §3; N4 §6] |
 | FR-38 | Record a per-run **frame-timing summary** (dropped-frame ratio) and flag runs with > 10% janky frames | S | R2 | Flag visible in research exports | [N6 §4] |
-| FR-39 | Validate incoming events server-side (schema version, monotonic order, known IDs) and **quarantine** invalid sessions with a reason instead of failing the batch | M | R1 | Invalid events are stored in `quarantine` with a reason code; valid ones are accepted | [PROTO aggregate] |
+| FR-39 | Validate incoming events server-side (schema version, non-decreasing `monotonic_ms` within a run, known IDs) and **quarantine** invalid events with a reason instead of failing the batch. The phone's wall clock (`wall_clock_utc_min`) is never a reason to quarantine; the only clock rule is that the `event_id`'s embedded time is within the last 60 days (the raw-event table is partitioned by it), and the server stamps `received_at` | M | R1 | Invalid events are stored in `quarantine` with a reason code; valid ones are accepted, including those from a phone whose wall clock is wrong | [PROTO aggregate; AUDIT-1-021] |
 | FR-40 | Keep raw events **append-only** so any session can be **re-scored** with a newer engine version | M | R1 | The rescore CLI reproduces stored results bit-for-bit with the same model version (T-PAR-04) | [R1 §4; PROTO] |
 
 ### 9.4 Scoring and recommendation
@@ -1092,7 +1100,7 @@ Columns: **P** = MoSCoW priority; **Rel** = first release; **AC** = acceptance c
 | FR-114 | **Concept map.** 6–10 core topics per path group from the national curriculum, each with a source, linking labs, checks and courses | S | built (9 Dec 2026) | TC-CHECK-04 | [RFC-0006] |
 | FR-115 | **Courses from your school.** While its pilot or institution licence is active, a school admin adds up to 50 courses the school can give its own students (name, who runs it, summary, an https link without tracking codes, where, cost, paths, lowest class, which classes, topics). Students of those classes see them in a separate "From your school" section on the path page, never ranked with the bundled list, and can save them to My courses; removing one only hides it. School content only: no student data | S | built (10 Dec 2026) | TC-SCOURSE-01–05 | [RFC-0006] |
 
-**Totals:** 115 FRs (90 in v1.0 plus FR-91–108; FR-109–114 from RFC-0006, 9 Dec 2026; FR-115 from its addendum, 10 Dec 2026).
+**Totals:** 115 FR IDs, **113 active** (FR-01 and FR-32 removed on 16 Nov 2026; 90 in v1.0 plus FR-91–108; FR-109–114 from RFC-0006, 9 Dec 2026; FR-115 from its addendum, 10 Dec 2026).
 - [A11Y] is `design/specs/accessibility.md`.
 - [EDGE] is `docs/project/EDGE_CASES.md`.
 - [FORMS] is `design/specs/forms-and-errors.md`.
@@ -1158,7 +1166,7 @@ The NFRs are organised by the nine 25010:2023 characteristics. The 2023 edition 
 | NFR-22 | WCAG 2.2 AA (app + parent view + dashboard) | 0 critical issues; text ≥ 4.5:1; non-text ≥ 3:1 | Accessibility Scanner, axe-core, manual audit (T-A11Y) |
 | NFR-23 | Touch targets | ≥ 48 × 48 dp; ≥ 8 dp gaps in game grids; primary game buttons ≥ 56 dp | Lint rule + Accessibility Scanner |
 | NFR-24 | No colour-only meaning | 0 occurrences | Grey-scale and CVD-simulated screenshot review |
-| NFR-25 | Screen reader | 100% of interactive elements labelled in both languages; every game completable in accessible mode | TalkBack walkthrough |
+| NFR-25 | Screen reader | 100% of interactive elements labelled; every game completable in accessible mode | TalkBack walkthrough |
 | NFR-26 | Readability | English student strings Flesch-Kincaid ≤ Grade 6; ≤ 2 lines per message | Script in CI + review |
 | NFR-27 | Localization completeness | 100% of strings come from `en.json`; no hard-coded strings. English only since 16 Nov 2026 (ADR-0016); the Urdu and RTL parts are removed | i18n lint |
 | NFR-28 | Reduced motion respected | 100% of animations obey the OS setting | Manual test |
@@ -1473,7 +1481,7 @@ flowchart LR
 | `recommendation` | id, student_id, mode (matric/inter/university/alevel), ranked JSONB (stream_id, fit, band, confidence, reasons, doors, plan_b), features JSONB, contributions JSONB, rules_applied, model_version, content_version, input_hash, created_at | Immutable |
 | `stream` | id, level (matric/inter/university/alevel), names {en}, riasec_profile[6], ability_support, subjects_by_board, entry_tests, doors, plan_b, sources, last_verified | From `design/game/frameworks/streams.json` |
 | `eligibility_rule` | id, board, applies_to, condition (JSON logic), effect (closed/extra_step), source_url, effective_from, effective_to, last_verified | |
-| `career` | onet_code, title_en, title_ur, summary_ur, pk_route, stream_links, attribution, fetched_at | Server cache |
+| `career` | onet_code, title_en, pk_route, stream_links, attribution, fetched_at | Server cache |
 | `saved_item` | student_id, kind, ref_id | |
 | `share_link` | token_hash, student_id, recommendation_id, scope, expires_at, revoked_at, views | |
 | `staff_user` | id, email, password_hash (argon2id), mfa_secret, role (teacher/counsellor/admin/researcher), school_id | |
@@ -1519,7 +1527,7 @@ This extends `telemetry_schema.py` v2.0.0 [PROTO]: the schema version and monoto
 **Rules:**
 
 - `monotonic_ms` never decreases within a run.
-- Wall-clock time is coarsened to the minute.
+- Wall-clock time is coarsened to the minute and is never used to accept or reject an event (FR-39).
 - No free text.
 - Payloads are ≤ 1 KB per event.
 
@@ -1607,7 +1615,7 @@ This extends `telemetry_schema.py` v2.0.0 [PROTO]: the schema version and monoto
   - factual consistency: automatic check that every stream and reason named ⊆ the input, 0 contradictions;
   - readability ≤ Grade 6;
   - human rating of fluency (2 raters).
-- **Baseline:** the bilingual templates (FR-58).
+- **Baseline:** the English templates (FR-58).
 - **Rule:** the LLM never ranks. It ships only if it beats the templates on human preference without failing any audit.
 
 ### 12.7 API outline (REST, JSON, `/v1`, OpenAPI 3.1)
@@ -1726,7 +1734,7 @@ Dates assume A-05. Sprints start on Mondays.
 | LO (marks) | Evidence produced |
 |---|---|
 | LO1 Maths/science (10) | Thurstonian IRT and GRM with EAP, expected-information selection, staircase convergence, Bradley–Terry, profile-correlation congruence with Holland's differentiation, LambdaRank/NDCG, Fisher-z CIs (§12.6, §14.4) |
-| LO2 Requirements (15) | This SRS: stakeholders, personas, 108 FRs, 77 NFRs, use cases, RTM, primary-research instruments |
+| LO2 Requirements (15) | This SRS: stakeholders, personas, 113 active FRs (115 IDs), 77 NFRs, use cases, RTM, primary-research instruments |
 | LO3 Design/implementation (20) | Architecture, ADRs, data model, API, design system, working app + backend + dashboard |
 | LO4 Algorithms and trade-offs (20) | M1 choices-vs-accuracy curve; M2 latency ablation; M3 baselines vs ranker, accuracy vs fairness; M4 audit |
 | LO5 Modern tools (10) | Expo/Skia/Reanimated/Rive, Ink/inkjs, FastAPI, PostgreSQL, Docker, GitHub Actions, R thurstonianIRT/mirt, LightGBM/SHAP, Locust, Maestro |

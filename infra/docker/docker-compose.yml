@@ -39,7 +39,6 @@ services:
       ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-15}
       SMS_PROVIDER_API_KEY: ${SMS_PROVIDER_API_KEY:-}
       SMTP_URL: ${SMTP_URL:-}
-      GLITCHTIP_DSN: ${GLITCHTIP_DSN:-}
     depends_on:
       db:
         condition: service_healthy

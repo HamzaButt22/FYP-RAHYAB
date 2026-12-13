@@ -56,7 +56,7 @@ An event is committed **before** the story advances (FR-35). On a crash or kill,
 ### Server checks, in order
 
 1. The token is valid and the device is bound to this student.
-2. **The consent gate (NFR-45):** without valid parent consent → `403 consent_required`. The client keeps the events; they are purged on the device after 14 days without consent (FR-05).
+2. **The consent gate (NFR-45):** without valid parent consent → `403 consent_required`. The client keeps the events; they are purged on the device after 30 days without consent (FR-05).
 3. Size and rate limits (NFR-67): `413` or `429` with `Retry-After`.
 4. Per event:
    - JSON-schema validation against `Event` (the batch envelope itself is validated loosely, so one bad event never fails the whole batch);

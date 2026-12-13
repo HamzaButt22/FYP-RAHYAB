@@ -2,8 +2,8 @@
 #   push to main  -> images tagged latest-main + sha -> deploy to STAGING
 #   tag v*        -> images tagged with the version   -> deploy to PRODUCTION (needs approval in the
 #                    "production" GitHub environment)
-# Deployment target per environment (GitHub variable DEPLOY_TARGET): "compose" (one VM over SSH, the
-# pilot default) or "k8s" (kubectl with a kubeconfig secret). Unset = build only, no deploy.
+# Deployment (GitHub variable DEPLOY_TARGET): "compose" = one VM with Docker Compose over SSH, the only
+# target for the pilot (DEPLOYMENT.md). Unset = build only, no deploy.
 name: release
 
 on:
@@ -15,8 +15,9 @@ on:
 permissions:
   contents: read
 
+# One deploy per environment at a time, so two releases never run migrations together (AUDIT-CICD-004).
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ startsWith(github.ref, 'refs/tags/v') && 'production' || 'staging' }}
   cancel-in-progress: false
 
 jobs:
@@ -73,49 +74,31 @@ jobs:
     needs: images
     runs-on: ubuntu-latest
     environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'production' || 'staging' }}
-    if: vars.DEPLOY_TARGET == 'compose' || vars.DEPLOY_TARGET == 'k8s'
+    if: vars.DEPLOY_TARGET == 'compose'
     env:
       TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'latest-main' }}
-      OVERLAY: ${{ startsWith(github.ref, 'refs/tags/v') && 'production' || 'staging' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # ---- one VM with Docker Compose (pilot default) ----
       - name: Deploy with Docker Compose over SSH
-        if: vars.DEPLOY_TARGET == 'compose'
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           SSH_HOST: ${{ vars.DEPLOY_HOST }}
           SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
+          test -n "$SSH_KEY" && test -n "$SSH_HOST" && test -n "$SSH_KNOWN_HOSTS" \
+            || { echo "::error::DEPLOY_SSH_KEY, DEPLOY_HOST and DEPLOY_KNOWN_HOSTS must all be set"; exit 1; }
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          ssh -i ~/.ssh/id_deploy "deploy@${SSH_HOST}" "cd /srv/rahyaab && \
+          # Never prompt, never accept an unknown host key (AUDIT-CICD-006).
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 \
+            -i ~/.ssh/id_deploy "deploy@${SSH_HOST}" "cd /srv/rahyaab && \
             export RELEASE_TAG=${TAG} COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml && \
             docker compose pull && docker compose --profile migrate run --rm migrate && docker compose up -d"
-
-      # ---- Kubernetes ----
-      - uses: azure/setup-kubectl@bda439f5f36b99b262ebdcd3613869bddb064c8e # v5.2.0
-        if: vars.DEPLOY_TARGET == 'k8s'
-      - name: Deploy with kubectl
-        if: vars.DEPLOY_TARGET == 'k8s'
-        env:
-          KUBECONFIG_DATA: ${{ secrets.KUBECONFIG }}
-        run: |
-          printf '%s' "$KUBECONFIG_DATA" > "$RUNNER_TEMP/kubeconfig" && export KUBECONFIG="$RUNNER_TEMP/kubeconfig"
-          cd "infra/k8s/overlays/$OVERLAY"
-          kubectl kustomize . \
-            | sed -E "s#(ghcr.io/[^/]+/rahyaab-(api|dashboard|backup)):[A-Za-z0-9._-]+#\1:${TAG}#" > "$RUNNER_TEMP/rendered.yaml"
-          NS=$(grep -m1 -A6 '^kind: Namespace' "$RUNNER_TEMP/rendered.yaml" | sed -n 's/^  name: //p')
-          kubectl -n "$NS" delete job migrate --ignore-not-found
-          kubectl apply -f "$RUNNER_TEMP/rendered.yaml"
-          kubectl -n "$NS" wait --for=condition=complete job/migrate --timeout=300s
-          kubectl -n "$NS" rollout status deployment/api --timeout=300s
-          kubectl -n "$NS" rollout status deployment/dashboard --timeout=300s
 
       - name: Smoke test
         env:
           API_URL: ${{ vars.API_URL }}
         run: |
-          if [ -n "$API_URL" ]; then curl --fail --retry 5 --retry-delay 10 "$API_URL/v1/health"; fi
+          # A deploy with no API_URL is not checked, so it fails instead of passing green (AUDIT-CICD-005).
+          test -n "$API_URL" || { echo "::error::set the API_URL variable for this environment"; exit 1; }
+          curl --fail --max-time 10 --retry 5 --retry-delay 10 "$API_URL/v1/health"

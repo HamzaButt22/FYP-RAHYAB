@@ -147,18 +147,11 @@ jobs:
         run: python tools/check_courses.py
       - name: Topic map and learning checks have sources and enough items
         run: python tools/check_concepts.py
-      - name: Kubernetes overlays render and match the API schemas
-        run: |
-          mkdir -p /tmp/k8s
-          kubectl kustomize infra/k8s/overlays/staging > /tmp/k8s/staging.yaml
-          kubectl kustomize infra/k8s/overlays/production > /tmp/k8s/production.yaml
-          docker run --rm -v /tmp/k8s:/w ghcr.io/yannh/kubeconform:v0.6.7 -strict -summary -kubernetes-version 1.31.0 /w/staging.yaml /w/production.yaml
       - name: Docker Compose files are valid
         working-directory: infra/docker
         run: |
           cp .env.example .env
           mkdir -p secrets && touch secrets/data_key_wrapper secrets/backup.env
-          echo "GLITCHTIP_DIGEST=0000000000000000000000000000000000000000000000000000000000000000" >> .env
           echo "RELEASE_TAG=ci" >> .env
           docker compose -f docker-compose.yml config -q
           docker compose -f docker-compose.yml -f docker-compose.prod.yml config -q

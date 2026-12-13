@@ -15,23 +15,21 @@ skinparam storage {
   BackgroundColor #FFF6E5
   BorderColor #B8652A
 }
-title DFD level 0: context
+title DFD level 0: context (as built, 13 Dec 2026)
 rectangle "Student" as student
 rectangle "Parent" as parent
 rectangle "Teacher /\ncounsellor" as teacher
 rectangle "Admin /\nresearcher" as admin
-rectangle "O*NET" as onet
-rectangle "SMS gateway" as sms
+rectangle "Email service\n(SMTP)" as mail
+note "O*NET career data is imported offline by tools/\n(no runtime call). SMS OTP is planned;\nfamilies answer through the family link." as N
 usecase "0\nRahyaab\nsystem" as p0
 student --> p0 : profile, choices, task actions
 p0 --> student : story, results, share link
-parent --> p0 : consent, OTP
+parent --> p0 : consent (family link: yes, no, withdraw)
 p0 --> parent : family report
 teacher --> p0 : roster consent, notes
 p0 --> teacher : roster, flags, CSV
-admin --> p0 : schools, packs, models
+admin --> p0 : school setup, staff invites
 p0 --> admin : audit log, de-identified exports
-p0 --> onet : occupation query
-onet --> p0 : occupation data
-p0 --> sms : OTP message
+p0 --> mail : staff invites, resets, alerts
 @enduml

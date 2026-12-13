@@ -37,7 +37,7 @@ How Rahyaab's code is checked, built, released and run. The pipeline runs on **G
 
 | Environment | Where | Data | Deployed by | Access |
 |---|---|---|---|---|
-| **Local** | Developer machine: `docker compose up` (API, Postgres, GlitchTip) plus the app's development build (`docs/project/NEW_DEVICE_SETUP.md`) | Synthetic fixtures only | Developer | Developer |
+| **Local** | Developer machine: `docker compose up` (API, Postgres) plus the app's development build (`docs/project/NEW_DEVICE_SETUP.md`) | Synthetic fixtures only | Developer | Developer |
 | **Staging** | Small VM or the university server (A-06), same compose file | Synthetic, plus team test accounts | Automatically from `main` | Team; staff MFA |
 | **Production (pilot)** | One VM: 4 vCPU, 8 GB, 80 GB SSD, Ubuntu LTS. Region chosen by measured round-trip time (p95 ≤ 150 ms from Pakistani carriers) | Real, consented student data | A version tag, after manual approval | Two named admins (each with their own key and account); SSH by key only, through a WireGuard VPN on the VM (so dynamic home and mobile IPs are not a problem); break-glass: the hosting provider's web console, used only with a logged reason and a post-incident note |
 
@@ -73,7 +73,7 @@ How Rahyaab's code is checked, built, released and run. The pipeline runs on **G
 
 | Concern | Design |
 |---|---|
-| **Monitoring** | Self-hosted **GlitchTip** for errors (PII scrubbing on); **Uptime Kuma** for `/health` checks and the TLS expiry date; Caddy access logs with IPs truncated to /24. |
+| **Monitoring** | API logs with request IDs and no personal data for errors; **Uptime Kuma** (on a separate machine) for `/health` checks and the TLS expiry date; Caddy access logs with IPs truncated to /24. |
 | **Alerts** | Error-rate spike, 5xx above 1% over 5 minutes, failed logins above 20 per 10 minutes, disk above 80%, backup failure. Alerts go by email to the two admins. |
 | **Backups** | Nightly `pg_dump`, encrypted with `age`, copied off-site and kept for 30 days. Weekly restore test in the nightly job. Full restore drill each semester. |
 | **Patching** | Unattended security upgrades on the VM; base images rebuilt weekly by Dependabot. |

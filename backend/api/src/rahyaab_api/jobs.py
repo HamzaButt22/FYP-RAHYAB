@@ -3,9 +3,9 @@
 Runs as the `jobs` database role (DATABASE_URL), which may only delete and read what retention needs.
 Jobs so far (hourly): purge old rate-limit windows; delete profiles that never received consent within
 UNCONSENTED_DAYS (DATA_GOVERNANCE.md: nothing was ever uploaded for them, and the phone purges its local
-data after 14 days, FR-05); delete school-file password backups after SCHOOL_FILE_DAYS; delete ended staff
-sessions, used or expired staff links and old staff emails; raise and close the automatic teacher flags
-(`refresh_flags`, FR-73). Every 30 seconds: send queued staff emails
+data after the same 30 days, FR-05); delete school-file password backups after SCHOOL_FILE_DAYS; delete
+ended staff sessions, used or expired staff links and old staff emails; raise and close the automatic teacher
+flags (`refresh_flags`, FR-73). Every 30 seconds: send queued staff emails
 (mail.py; MAIL_TRANSPORT, SMTP_URL, MAIL_FROM). Still to add: retention and deletion, monthly partitions
 (owner role), rescoring, O*NET cache refresh, nightly backup.
 """

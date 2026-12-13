@@ -3,19 +3,18 @@
 title Onboarding (UML activity diagram)
 start
 :Read welcome cards;
-repeat
-  if (Has a class code?) then (yes)
+if (Has a class code?) then (yes)
+  repeat
     :Enter code (auto-formatted);
-    if (Valid?) then (yes)
-      break
-    else (no)
-      :Show field help\n(what is wrong, how to fix, example);
-    endif
-  else (no)
-    :Individual path\n(parent OTP later);
-    break
-  endif
-repeat while (Try again?) is (yes)
+  backward :Show field help\n(what is wrong, how to fix, example);
+  repeat while (Code valid?) is (no) not (yes)
+else (no)
+  :Individual path\n(family link later);
+endif
+note right
+  The student can leave at any step;
+  nothing is stored before the profile is made.
+end note
 if (Age 13 or over?) then (no)
   :Neutral stop, nothing stored;
   stop
@@ -28,13 +27,18 @@ endif
 :Assent screen (read aloud available);
 :Nickname, PIN, board, group, district;
 :Build avatar;
-if (Age 18 or over?) then (yes)
-  :Self-consent;
-elseif (Parent consent granted?) then (yes)
-  :Sync enabled;
+note right
+  A self-declared age never grants consent
+  (AGE_ASSURANCE.md). An adult gives it on a
+  paper Form C that the teacher records.
+end note
+if (Recorded school form claimed\n(Form A parent or Form C adult)?) then (yes)
+  :Consent granted; sync enabled;
+elseif (Family link approved\n(/c/{token}, "Yes")?) then (yes)
+  :Consent granted; sync enabled;
 else (no)
   :"Waiting for your family's OK"\nplay stays on the phone;
 endif
-:Prologue: Hudhud brings the letter;
+:Prologue;
 stop
 @enduml

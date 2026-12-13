@@ -210,6 +210,29 @@ def test_someone_elses_run_is_refused(api: TestClient, world: World, pack: str) 
     assert stored(world, owner.run) == 1
 
 
+def test_audit_g_007_a_new_run_in_someone_elses_sitting_is_refused(
+    api: TestClient, world: World, pack: str
+) -> None:
+    owner, other = Player(api, world, pack), Player(api, world, pack)
+    owner.send([owner.start()])
+    other.session, other.run = owner.session, uuid7()  # a brand-new run_id inside the owner's sitting
+    r = other.send([other.start(), other.event(1)]).json()
+    assert r["accepted"] == [] and {x["reason"] for x in r["rejected"]} == {"sequence"}, r
+    assert stored(world, other.run) == 0
+    assert world.scalar("SELECT count(*) FROM game_run WHERE id = :r", r=other.run) == 0
+
+
+def test_audit_g_007_a_batch_in_the_wrong_order_is_still_accepted(
+    api: TestClient, world: World, pack: str
+) -> None:
+    p = Player(api, world, pack)
+    start = p.start()
+    first = p.event(1)
+    r = p.send([first, start]).json()  # the phone sent seq 1 before its run_start
+    assert sorted(r["accepted"]) == sorted([start["event_id"], first["event_id"]]), r
+    assert stored(world, p.run) == 2
+
+
 def test_audit_g_003_nul_bytes_and_long_keys_are_rejected_one_by_one(
     api: TestClient, world: World, pack: str
 ) -> None:

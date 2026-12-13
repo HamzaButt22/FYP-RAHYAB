@@ -1,45 +1,48 @@
 @startuml package
 !include ../_style/rahyaab-uml.iuml
-title Monorepo and module structure (UML package diagram)
+title Monorepo and module structure (UML package diagram, folders as in ADR-0014)
 package rahyaab <<monorepo>> {
-  package apps {
+  package frontend {
     package mobile <<Expo, TypeScript>> {
-      package screens
-      package game <<week loop, inkjs, tasks>>
-      package data <<outbox, sync, secure store>>
-      package i18n_a11y <<i18n, read-aloud>>
+      package app <<Expo Router screens>>
+      package game <<week loop, three games, Ink>>
+      package sync <<outbox, sync worker>>
+      package results <<offline scorer>>
+      package i18n <<en.json>>
     }
     package dashboard <<React + Vite>>
+    package e2e <<Playwright>>
   }
-  package services {
-    package api <<FastAPI>> {
+  package backend {
+    package api <<FastAPI: rahyaab_api>> {
       package routers
-      package policy <<auth, RBAC, consent gate>>
-      package repositories
+      package parent_page <<Jinja2 family pages>>
+      package "auth, ratelimit, mail, jobs" as core
     }
+    package scoring <<Python: rahyaab_scoring>>
   }
-  package packages {
-    package scoring <<Python>>
-    package shared_ts <<types from OpenAPI>>
+  package design {
+    package "game/frameworks" as frameworks <<JSON>>
+    package "game/story" as story <<Ink>>
+    package tokens
   }
-  package content {
-    package ink_story
-    package frameworks <<JSON>>
-    package fixtures
-  }
-  package infra <<compose, Caddy>>
+  package database <<schema.sql, seed>>
+  package infra <<Docker Compose, Caddy, backup>>
 }
-screens ..> game : <<import>>
-game ..> data : <<import>>
-screens ..> i18n_a11y : <<import>>
-mobile ..> shared_ts : <<import>>
-dashboard ..> shared_ts : <<import>>
-routers ..> policy : <<import>>
-routers ..> repositories : <<import>>
+app ..> game : <<import>>
+game ..> sync : <<import>>
+app ..> results : <<import>>
+app ..> i18n : <<import>>
+routers ..> core : <<import>>
+routers ..> parent_page : <<import>>
 api ..> scoring : <<import>>
-game ..> ink_story : <<use>>
+game ..> story : <<use>>
 scoring ..> frameworks : <<use>>
-mobile ..> frameworks : <<use>>
-scoring ..> fixtures : <<test>>
+api ..> frameworks : <<use>>
+mobile ..> frameworks : <<copy at build>>
+mobile ..> tokens : <<use>>
+dashboard ..> tokens : <<use>>
+api ..> database : <<migrate>>
+e2e ..> dashboard : <<test>>
 infra ..> api : <<deploy>>
 @enduml

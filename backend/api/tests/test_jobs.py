@@ -1,9 +1,18 @@
 """Jobs worker against a real PostgreSQL. Fixtures are in conftest.py; skipped without a test database."""
 
-from sqlalchemy import Engine, text
+import json
+from typing import Any
+
+from sqlalchemy import Connection, Engine, text
 from support import World
 
-from rahyaab_api.jobs import purge_rate_limits, purge_school_files, purge_unconsented_students
+from rahyaab_api.jobs import (
+    HANDLED_QUIET_DAYS,
+    purge_rate_limits,
+    purge_school_files,
+    purge_unconsented_students,
+    refresh_flags,
+)
 
 
 def test_old_rate_limit_windows_are_purged(admin: Engine) -> None:
@@ -221,3 +230,100 @@ def test_tc_sec_04_log_only_email_is_refused_outside_development() -> None:
             mail_transport({"APP_ENV": env, "MAIL_TRANSPORT": "log"})
     with pytest.raises(ValueError, match="MAIL_TRANSPORT"):
         mail_transport({"APP_ENV": "development", "MAIL_TRANSPORT": "carrier-pigeon"})
+
+
+RANKED = json.dumps([{"stream_id": s, "fit_band": "worth_a_look"} for s in ("a", "b", "c")])
+
+
+def test_audit_g_005_stalled_low_confidence_and_the_quiet_days_after_handling(
+    admin: Engine, world: World
+) -> None:
+    """refresh_flags (FR-73): stalled after 14 quiet days; low_confidence only from a non-provisional scorer;
+    a flag a teacher handled stays quiet for HANDLED_QUIET_DAYS. Only this test's students are checked."""
+    class_id, _ = world.add_class()
+    pack = "p-flags-test"
+
+    def open_flags(conn: Connection, ids: list[Any]) -> set[tuple[Any, str]]:
+        rows = conn.execute(
+            text("SELECT student_id, type FROM flag WHERE student_id = ANY(:ids) AND resolved_at IS NULL"),
+            {"ids": ids},
+        ).all()
+        return {(r.student_id, r.type) for r in rows}
+
+    with admin.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO content_pack (id, class_mode, min_app, sha256, signature, manifest, size_bytes, "
+                "storage_uri) VALUES (:p, 'matric', '0.1.0', 'x', 'x', '{}', 1, 'test://none') "
+                "ON CONFLICT (id) DO NOTHING"
+            ),
+            {"p": pack},
+        )
+        stalled, provisional, calibrated = (
+            conn.execute(
+                text(
+                    "INSERT INTO student (class_id, nickname, grade, age_band, last_active_at) VALUES "
+                    "(:c, 'flag_stalled', 9, '13-15', now() - interval '15 days'), "
+                    "(:c, 'flag_counts', 9, '13-15', now()), "
+                    "(:c, 'flag_irt', 9, '13-15', now()) RETURNING id"
+                ),
+                {"c": class_id},
+            )
+            .scalars()
+            .all()
+        )
+        device = conn.execute(
+            text(
+                "INSERT INTO device (student_id, device_tier, os_major, public_key, app_version) "
+                "VALUES (:s, 'low', 13, 'test-key', '0.1.0') RETURNING id"
+            ),
+            {"s": stalled},
+        ).scalar_one()
+        sitting = conn.execute(
+            text(
+                "INSERT INTO sitting (id, student_id, device_id, started_at) "
+                "VALUES (gen_random_uuid(), :s, :d, now() - interval '15 days') RETURNING id"
+            ),
+            {"s": stalled, "d": device},
+        ).scalar_one()
+        conn.execute(
+            text(
+                "INSERT INTO game_run (id, sitting_id, week, story_version, content_version, practice) "
+                "VALUES (gen_random_uuid(), :sit, 1, 'test@1.0.0', :p, false)"
+            ),
+            {"sit": sitting, "p": pack},
+        )
+        for sid, irt in ((provisional, "m1-counts-2026.11.0"), (calibrated, "m1-irt-2027.01.0")):
+            conn.execute(
+                text(
+                    "INSERT INTO recommendation (student_id, mode, ranked, features, contributions, "
+                    "rules_applied, confidence, model_version, model_versions, content_version, input_hash) "
+                    "VALUES (:s, 'matric', CAST(:ranked AS jsonb), '{}', '{}', '[]', 'low', "
+                    "'m3-congruence-2026.11.1', jsonb_build_object('irt', CAST(:irt AS text)), :p, :h)"
+                ),
+                {"s": sid, "irt": irt, "p": pack, "h": f"flags-{irt}", "ranked": RANKED},
+            )
+    ids = [stalled, provisional, calibrated]
+    refresh_flags(admin)
+    with admin.begin() as conn:
+        # The provisional (m1-counts) result raises no low_confidence flag; the calibrated one does.
+        assert open_flags(conn, ids) == {(stalled, "stalled"), (calibrated, "low_confidence")}
+        conn.execute(
+            text(
+                "UPDATE flag SET resolved_at = now() - make_interval(days => :d), resolved_by = :u "
+                "WHERE student_id = :s"
+            ),
+            {"d": HANDLED_QUIET_DAYS - 4, "u": world.staff_id, "s": stalled},
+        )
+    refresh_flags(admin)
+    with admin.begin() as conn:
+        assert (stalled, "stalled") not in open_flags(conn, ids)  # handled 10 days ago: still quiet
+        conn.execute(
+            text("UPDATE flag SET resolved_at = now() - make_interval(days => :d) WHERE student_id = :s"),
+            {"d": HANDLED_QUIET_DAYS + 1, "s": stalled},
+        )
+    refresh_flags(admin)
+    with admin.begin() as conn:
+        assert (stalled, "stalled") in open_flags(conn, ids)  # the quiet days are over and it still holds
+        conn.execute(text("DELETE FROM student WHERE id = ANY(:ids)"), {"ids": ids})
+        conn.execute(text("DELETE FROM content_pack WHERE id = :p"), {"p": pack})

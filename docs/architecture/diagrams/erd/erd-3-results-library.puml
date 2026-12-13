@@ -68,7 +68,9 @@ entity "career" as ca {
   * onet_code : text <<PK>>
   --
   * title_en : text
-  title_ur : text
+  pk_route : text
+  * attribution : text
+  * fetched_at : timestamptz
 }
 entity "stream_career" as stc {
   * stream_id : text <<PK, FK>>
@@ -79,6 +81,39 @@ entity "saved_item" as si {
   * kind : text <<PK>>
   * ref_id : text <<PK>>
 }
+entity "student" as student <<see erd-1>>
+entity "school" as school <<see erd-1>>
+entity "staff_user" as su <<see erd-4>>
+entity "student_course" as stco {
+  * student_id : uuid <<PK, FK>>
+  * course_id : text <<PK>> (courses.json)
+  --
+  * status : text (saved | started | finished)
+  * updated_at : timestamptz
+  confirmed_by : uuid <<FK>>
+  confirmed_status : text
+  confirmed_at : timestamptz
+}
+entity "school_course" as scco {
+  * id : uuid <<PK>>
+  --
+  * school_id : uuid <<FK>>
+  * title : text
+  * provider : text
+  * summary : text
+  url : text (https)
+  * mode : text
+  * cost : text
+  * paths : text[]
+  class_ids : uuid[]
+}
+student ||--o{ te
+student ||--o{ rec
+student ||--o{ sl
+student ||--o{ si
+student ||--o{ stco
+su |o--o{ stco : confirms
+school ||--o{ scco
 mv ||--o{ te
 mv ||--o{ rec
 rec |o--o{ sl

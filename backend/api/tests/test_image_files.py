@@ -24,3 +24,11 @@ def test_every_framework_file_the_api_reads_is_in_the_image() -> None:
     for name in sorted(needed):
         assert f"design/game/frameworks/{name}" in dockerfile, f"{name} is not copied into the API image"
         assert f"!design/game/frameworks/{name}" in ignore, f"{name} is excluded by Dockerfile.dockerignore"
+
+
+def test_f3_proxy_headers_are_trusted_only_from_the_docker_network() -> None:
+    dockerfile = (API / "Dockerfile").read_text(encoding="utf-8")
+    assert (
+        '"--forwarded-allow-ips", "*"' not in dockerfile
+    )  # any client could fake its IP past the rate limits
+    assert 'ENV FORWARDED_ALLOW_IPS="172.16.0.0/12,127.0.0.1"' in dockerfile

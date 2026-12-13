@@ -29,8 +29,9 @@ export interface OutboxRow {
 
 export const KEEP_REJECTED_MS = 7 * 24 * 3600 * 1000;
 export const GIVE_UP_DEFERRED_MS = 7 * 24 * 3600 * 1000;
-/** Without the family's consent nothing is ever sent; the phone deletes events after 14 days (FR-05). */
-export const KEEP_UNCONSENTED_MS = 14 * 24 * 3600 * 1000;
+/** Without the family's consent nothing is ever sent; the phone deletes events after 30 days, the same day the
+ * server deletes the profile (FR-05, AUDIT-1-004). */
+export const KEEP_UNCONSENTED_MS = 30 * 24 * 3600 * 1000;
 
 export interface OutboxStore {
   add(event: Envelope, now: number): void;

@@ -31,7 +31,7 @@ This document says what data Rahyaab holds, how long we keep it, how it is prote
 
 | Data | Where | Kept for | Then | Enforced by |
 |---|---|---|---|---|
-| Events on the phone, before consent | Device SQLite | 14 days | Purged on the device | App job (FR-05) |
+| Events on the phone, before consent | Device SQLite | 30 days (same as the server profile) | Purged on the device | App job (FR-05) |
 | Events on the phone, after sync | Device SQLite | 7 days after acknowledgement (for debugging) | Deleted | App sync worker |
 | `raw_event` | PostgreSQL, partitioned by month | 12 months | Monthly partitions are dropped; aggregates kept (counts per item and week) | `retention` job (FR-84) |
 | `quarantine` | PostgreSQL | 30 days | Deleted | `retention` job |

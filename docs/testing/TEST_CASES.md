@@ -27,7 +27,7 @@ Feature: Join and consent (US-02, FR-03–06, NFR-45)
     Then Hudhud says "Waiting for your family's OK"
     And play is saved only on the phone
     And no event is sent to the server
-    And local events are purged after 14 days without consent
+    And local events are purged after 30 days without consent
 
 Feature: Play offline without losing anything (US-10, FR-35, FR-36, NFR-31)
   Scenario: A full week in airplane mode

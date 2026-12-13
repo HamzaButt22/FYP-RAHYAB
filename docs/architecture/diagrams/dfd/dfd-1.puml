@@ -19,30 +19,30 @@ rectangle "Student" as student
 rectangle "Parent" as parent
 rectangle "Teacher" as teacher
 rectangle "Admin" as admin
-rectangle "O*NET" as onet
-rectangle "SMS aggregator" as sms
+rectangle "Email service" as mail
+note "As built 13 Dec 2026. 2.0 and model versions (D8) are planned:\nthe app ships its content, and production runs m1-counts.\nO*NET data reaches D7 through an offline import (tools/)." as N
 usecase "1.0\nManage identity\nand consent" as p1
-usecase "2.0\nDeliver\ncontent" as p2
+usecase "2.0\nDeliver content\n(planned)" as p2
 usecase "3.0\nCapture\ngameplay" as p3
 usecase "4.0\nScore and\nrecommend" as p4
 usecase "5.0\nShare with\nfamily" as p5
 usecase "6.0\nServe\ndashboard" as p6
 usecase "7.0\nAdminister\nand govern" as p7
-usecase "8.0\nExplore\nlibrary" as p8
+usecase "8.0\nExplore library\n(on the phone)" as p8
 storage "D1 | Students and consent" as d1
 storage "D2 | Raw events" as d2
 storage "D3 | Content packs" as d3
 storage "D4 | Results" as d4
 storage "D5 | Share links" as d5
-storage "D6 | Staff and audit" as d6
+storage "D6 | Staff, audit and email_outbox" as d6
 storage "D7 | Streams and careers" as d7
-storage "D8 | Model registry" as d8
+storage "D8 | Model registry (planned)" as d8
 student --> p1 : class code, profile
-parent --> p1 : consent, OTP
-teacher --> p1 : consent slips recorded
-p1 --> sms : OTP (individual path)
-sms --> parent : OTP
+parent --> p1 : family link: yes, no, withdraw
+teacher --> p1 : consent forms recorded
 p1 --> d1
+p1 --> d6 : reset and invite emails queued
+d6 --> mail : jobs worker sends
 d3 --> p2
 p2 --> student : signed pack
 student --> p3 : event batches
@@ -65,12 +65,11 @@ d4 --> p6
 teacher --> p6 : notes, flags handled
 p6 --> teacher : roster, flags
 p6 --> d6 : reads logged
-admin --> p7 : packs, models, schools
+admin --> p7 : school setup, staff invites
 p7 --> d3
 p7 --> d8
 p7 --> d6
 p7 --> admin : exports
-onet --> p8 : occupations
-p8 --> d7
+d7 --> p8 : bundled in the app
 p8 --> student : stream and career pages
 @enduml

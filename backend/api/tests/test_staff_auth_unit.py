@@ -40,6 +40,14 @@ def test_password_policy() -> None:
     assert sa.password_problems("green tea at four", email) == []
 
 
+def test_f7_the_bundled_list_has_the_10000_most_common_passwords() -> None:
+    # Teammate audit F7: 30 hand-picked entries were too few; the SecLists top 10k ships with the API.
+    assert len(sa._COMMON) >= 10_000
+    email = "sana.teacher@school.pk"
+    for word in ("unbelievable", "Scandinavian", "contortionist"):  # 12+ letters, only in the 10k list
+        assert sa.password_problems(word, email) == ["common"], word
+
+
 def test_link_tokens_match_the_contract_and_only_the_digest_is_stored() -> None:
     token = sa.new_link_token()
     assert re.fullmatch(r"[0-9A-Za-z]{22}", token)  # docs/api/openapi.yaml, about 131 bits

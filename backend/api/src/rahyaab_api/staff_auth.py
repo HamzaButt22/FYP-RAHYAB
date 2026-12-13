@@ -24,6 +24,7 @@ import os
 import secrets
 import string
 from dataclasses import dataclass
+from importlib import resources
 from typing import Annotated
 from urllib.parse import quote
 from uuid import UUID
@@ -90,6 +91,13 @@ _COMMON = frozenset(
         "princess1234",
         "sunshine1234",
     }
+) | frozenset(  # plus the SecLists top 10,000, bundled so the check works offline (teammate audit F7)
+    line.strip().lower()
+    for line in resources.files("rahyaab_api")
+    .joinpath("data/common_passwords.txt")
+    .read_text("utf-8")
+    .splitlines()
+    if line.strip() and not line.startswith("#")
 )
 
 
@@ -184,7 +192,7 @@ def otpauth_uri(secret: bytes, email: str) -> str:
 
 def totp_at(secret: bytes, step: int) -> str:
     # RFC 6238 authenticator apps use HMAC-SHA1; HMAC is not weakened by SHA-1 collisions.
-    return HOTP(secret, 6, hashes.SHA1()).generate(step).decode("ascii")  # noqa: S303
+    return HOTP(secret, 6, hashes.SHA1()).generate(step).decode("ascii")  # noqa: S303  # nosec B303
 
 
 def match_totp(secret: bytes, code: str, now: float, last_step: int | None) -> int | None:

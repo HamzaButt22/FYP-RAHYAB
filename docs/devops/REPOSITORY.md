@@ -175,6 +175,6 @@ Keep the repository **private** until this is done and the pilot data rules are 
 - **Branch protection on `main`:** require a PR with 1 review and the passing `ci` checks; block force pushes and deletions; do not require linear history, because merge commits are allowed (CI_CD.md §7).
 - **Merge button:** all three methods allowed (squash by default), and delete head branches automatically (CI_CD.md §7).
 - **Code security:** secret scanning with push protection, Dependabot alerts and security updates, CodeQL.
-- **Environments:** create `staging` and `production` (add a required reviewer to `production`). Per environment, set the variables `DEPLOY_TARGET` (`compose` or `k8s`), `DEPLOY_HOST` and `API_URL`, and the secrets `DEPLOY_SSH_KEY` and `DEPLOY_KNOWN_HOSTS` (Compose) or `KUBECONFIG` (Kubernetes). Add `EXPO_TOKEN` as a repository secret for `mobile-build.yml`.
+- **Environments:** create `staging` and `production` (add a required reviewer to `production`). Per environment, set the variables `DEPLOY_TARGET` (`compose`), `DEPLOY_HOST` and `API_URL` (required: the deploy fails without it), and the secrets `DEPLOY_SSH_KEY` and `DEPLOY_KNOWN_HOSTS`. Add `EXPO_TOKEN` as a repository secret for `mobile-build.yml`.
 - **Packages:** after the first `release` run, set the three GHCR images (`rahyaab-api`, `rahyaab-dashboard`, `rahyaab-backup`) to private and give the repository access.
 - **Collaborators:** only the team (and the supervisor, if asked). Remove any apps or integrations you don't recognise.

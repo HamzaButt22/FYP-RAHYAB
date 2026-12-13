@@ -17,6 +17,25 @@
 
 ---
 
+## 0. The games the app runs today (13 Dec 2026)
+
+This document designed one story game, "Your Year". The app now runs **three games** through the same week loop,
+outbox and scoring (NFR-52; `frontend/mobile/src/game/registry.ts` and `gamePlan.ts`). Where this document and the
+code differ, the code and this section win; sections 1–19 stay as the design record.
+
+| Game | Module id | What it measures | Design source |
+|---|---|---|---|
+| **Valley Explorer** | `valley-explorer` | Interests (caravan pairs) and planning, spatial, abstract and logic tasks | `design/game/sources/valley-explorer/` |
+| **Apna Mela** | `apna-mela` | Interests (stall choices over five festival days) | `design/game/sources/apna-mela/` |
+| **Naya Shehar** | `naya-shehar` | Interests (30 forced choices, every RIASEC pair twice) and six ability families | `design/game/sources/naya-shehar/` |
+
+**Week plan (`rahyaab-games-2026.12.0`):** week 0 is practice and never scored: a short Ink story (the "Your Year"
+prologue with Hudhud) and Naya Shehar's town tour. Weeks 1–4 each play a part of Valley Explorer, one or two days of
+Apna Mela, then that week of Naya Shehar. Each game saves its own place. The Ink story module, the value moment and the
+calibration block stay in the registry for the prologue, work values and the input baseline (FR-21).
+
+Big Five is not scored or sent (§1): Valley Explorer's journal answers stay on the phone and are deleted when the journey ends (`valleyBridge.ts`).
+
 ## Contents
 
 1. Summary

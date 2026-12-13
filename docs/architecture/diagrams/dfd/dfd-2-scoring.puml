@@ -15,31 +15,31 @@ skinparam storage {
   BackgroundColor #FFF6E5
   BorderColor #B8652A
 }
-title DFD level 2: process 4.0, Score and recommend
+title DFD level 2: process 4.0, Score and recommend (production: m1-counts + m3-congruence)
 rectangle "Mobile app" as app
 storage "D2 | Raw events" as d2
-storage "D3 | Content (item parameters)" as d3
-storage "D8 | Model registry" as d8
+storage "D3 | Calibrated item parameters\n(packaged, off in production)" as d3
+storage "D8 | Model registry (planned)" as d8
 storage "D7 | Streams and rules" as d7
 storage "D4 | Results" as d4
 usecase "4.1\nLoad and\nvalidate runs" as p41
-usecase "4.2\nEstimate\ninterests (M1)" as p42
+usecase "4.2\nEstimate interests\n(M1: counts)" as p42
 usecase "4.3\nEstimate\nabilities (M2)" as p43
 usecase "4.4\nCount work\nvalues" as p44
 usecase "4.5\nCompute\nconfidence" as p45
 usecase "4.6\nRank paths\n(M3)" as p46
 usecase "4.7\nGates, routes\nand Plan B" as p47
-usecase "4.8\nExplain" as p48
+usecase "4.8\nExplain\n(templates)" as p48
 usecase "4.9\nStore\nresult" as p49
 app --> p41 : compute request
 d2 --> p41 : events
 p41 --> p42 : choices, taps
 p41 --> p43 : task results
 p41 --> p44 : value choices
-d3 --> p42 : TIRT and GRM item params
+d3 ..> p42 : TIRT and GRM params (after the pilot)
 d3 --> p43 : item difficulty
-d8 --> p42 : active model version
-d8 --> p43 : active model version
+d8 ..> p42 : model version (planned)
+d8 ..> p43 : model version (planned)
 p42 --> p45 : interest theta, SE
 p43 --> p45 : ability bands
 p45 --> p46 : features, confidence

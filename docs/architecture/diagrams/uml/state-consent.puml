@@ -4,19 +4,17 @@ skinparam linetype polyline
 title Consent lifecycle (UML state machine)
 [*] --> AgeCheck : birth month and year picked
 AgeCheck --> [*] : under 13 / nothing stored
-AgeCheck --> Pending : 13-17
-AgeCheck --> Granted : 18+ / self-consent
-Pending --> Granted : claimed school slip or parent OTP
-Pending --> Refused : parent refuses
-Pending --> Expired : after 14 days
-Refused --> [*] : purge local data
-Expired --> [*] : purge local data
+AgeCheck --> Pending : 13 or over\n(a self-declared age never grants consent)
+Pending --> Granted : claimed school form\n(Form A parent, Form C adult)\nor family link "Yes"
+Pending --> Pending : family link "No" / stays pending
+Pending --> Expired : after 30 days
+Expired --> [*] : purge local data;\nserver deletes the profile
 state Granted {
   [*] --> SyncAllowed
   SyncAllowed --> ResearchOptIn : opt in
   ResearchOptIn --> SyncAllowed : opt out
 }
-Granted --> Withdrawn : parent withdraws
+Granted --> Withdrawn : family takes it back\n(new family link, "withdraw")
 Granted --> DeletionRequested : delete my data
 Withdrawn --> DeletionRequested : schedule deletion
 DeletionRequested --> Deleted : [within 30 days] / hard delete;\nbackups expire in 90 days

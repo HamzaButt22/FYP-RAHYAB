@@ -140,3 +140,6 @@ docs/research/curriculum/*.PDF
 /data/
 
 !backend/scoring/src/rahyaab_scoring/data/
+
+# Local AI-tool settings and worktrees (teammate audit F9)
+.claude/

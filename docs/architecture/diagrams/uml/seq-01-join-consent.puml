@@ -15,16 +15,17 @@ activate Dash
 Dash -> Api : POST /dash/classes/{id}/consent-slips
 activate Api
 Api -> Db : INSERT consent_slip x n (serial, claim code hash)
-Api --> Dash : PDF (serial + claim code per form)
+Api --> Dash : 201 PrintOut (2 encrypted .xlsx: slips and register;\none-time password shown once)
 deactivate Api
 deactivate Dash
 Teacher -> Parent : form A with a tear-off slip
 Parent --> Teacher : signed form (child keeps the slip)
 Teacher -> Dash : record signed form by serial
 activate Dash
-Dash -> Api : POST /dash/consent-slips/{serial}:record
+Dash -> Api : POST /dash/classes/{id}/consent-slips/{serial}:record
 activate Api
 Api -> Db : UPDATE consent_slip; INSERT audit_log (teacher, time)
+Api --> Dash : 200 ConsentForm
 deactivate Api
 deactivate Dash
 Student -> App : class code, claim code, class,\nbirth month and year, nickname
@@ -43,9 +44,12 @@ alt code valid
   else consent_state = pending
     App --> Student : "Waiting for your family's OK"
   end
-else code invalid, expired or paused
+else code invalid or expired
   Api --> App : 404 (same message for every bad code)
   App --> Student : field help + "Ask your teacher"
+else school access paused (licence inactive)
+  Api --> App : 403 school_access_inactive
+  App --> Student : "Please tell your teacher"
 end
 deactivate Api
 deactivate App

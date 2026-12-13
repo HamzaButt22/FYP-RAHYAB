@@ -1,6 +1,8 @@
-"""API inventory (OWASP API9): every route the app serves must be in docs/api/openapi.yaml.
+"""API inventory (OWASP API9): the served routes and docs/api/openapi.yaml must match both ways.
 
-A route that is not in the reviewed contract (a forgotten test route, a debug endpoint) fails the build.
+A route that is not in the reviewed contract (a forgotten test route, a debug endpoint) fails the build,
+and so does a documented route the API does not serve, unless its operation says `x-status: planned`
+(AUDIT-S-001).
 """
 
 import re
@@ -37,12 +39,14 @@ def served_routes(routes: Iterable[object], prefix: str = "") -> Iterator[tuple[
 
 def test_tc_sec_04_every_route_is_in_the_openapi_contract() -> None:
     spec = yaml.safe_load(SPEC.read_text(encoding="utf-8"))
-    documented = {
-        (shape(path), method.upper())
+    operations = {
+        (shape(path), method.upper()): op
         for path, ops in spec["paths"].items()
-        for method in ops
-        if method != "parameters"
+        for method, op in ops.items()
+        if method in {"get", "post", "put", "patch", "delete"}
     }
+    documented = set(operations)
+    planned = {key for key, op in operations.items() if op.get("x-status") == "planned"}
     app = create_app(
         Settings(
             app_env="production",
@@ -59,3 +63,7 @@ def test_tc_sec_04_every_route_is_in_the_openapi_contract() -> None:
     assert ("/auth/student/join", "POST") in served and len(served) >= 15
     undocumented = served - documented
     assert not undocumented, f"routes missing from docs/api/openapi.yaml: {sorted(undocumented)}"
+    unbuilt = documented - served - planned
+    assert not unbuilt, f"documented but not served; build them or mark x-status: planned: {sorted(unbuilt)}"
+    built = planned & served
+    assert not built, f"served but still marked x-status: planned: {sorted(built)}"

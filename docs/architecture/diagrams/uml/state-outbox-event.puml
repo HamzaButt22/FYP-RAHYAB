@@ -5,7 +5,7 @@ title A gameplay event in the outbox (UML state machine)
 [*] --> Queued : committed to SQLite
 Queued --> Held : [consent pending]
 Held --> Queued : consent granted
-Held --> Purged : after 14 days
+Held --> Purged : after 30 days
 Queued --> Sending : batch picked
 Sending --> Acked : accepted / duplicate
 Sending --> Rejected : schema or order error

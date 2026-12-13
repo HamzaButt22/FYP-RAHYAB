@@ -2,7 +2,7 @@
 !include ../_style/rahyaab-uml.iuml
 left to right direction
 skinparam linetype ortho
-title ERD overview (all entities)
+title ERD overview (all entities; schema.sql v1.14)
 entity school
 entity school_class
 entity staff_user
@@ -37,6 +37,13 @@ entity relink_code
 entity staff_session
 entity rate_limit
 entity panel_label
+entity refresh_token
+entity blocked_device
+entity school_file
+entity stream_career
+entity student_course
+entity school_course
+entity email_outbox
 school ||--o{ school_class
 school ||--o{ licence
 student |o--o{ licence
@@ -69,7 +76,13 @@ staff_user ||--o{ staff_session
 staff_user ||--o{ panel_label
 model_version ||--o{ trait_estimate
 stream ||--o{ eligibility_rule
-stream }o--o{ career
+stream ||--o{ stream_career
+career ||--o{ stream_career
+device ||--o{ refresh_token
+school_class ||--o{ school_file
+student ||--o{ student_course
+staff_user |o--o{ student_course
+school ||--o{ school_course
 student ||--o{ saved_item
 student ||--o{ note
 staff_user ||--o{ note

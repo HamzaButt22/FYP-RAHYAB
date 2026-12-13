@@ -1,4 +1,4 @@
--- Rahyaab PostgreSQL 16 schema, version 1.13 (draft; the ERD in docs/architecture/diagrams/erd/ shows the same tables).
+-- Rahyaab PostgreSQL 16 schema, version 1.14 (draft; the ERD in docs/architecture/diagrams/erd/ shows the same tables).
 -- v1.1 (2026-11-05): student.age_band and student.situation; self-consent; route and help flags (FR-99..104).
 -- v1.2 (2026-11-05): research_demographics (opt-in, separate role); staff password reset tokens.
 -- v1.3 (2026-11-07, review fixes): consent slips; item keyed by content version; quarantine linked to the
@@ -25,6 +25,7 @@
 --   only, plus who confirmed it on the dashboard and when. No certificates or provider accounts (ADR-0011).
 -- v1.12 (2026-12-10): school_course, courses a school with an active licence adds for its own students (FR-115).
 -- v1.13 (2026-12-10): consent method 'parent_link', the family OK for a student with no class (RFC-0004).
+-- v1.14 (2026-12-13): career.title_ur and summary_ur dropped; stream names are English only (ADR-0016, AUDIT-1-009).
 --   School content only, no student data; removing one only hides it (removed_at), so My courses keeps its title.
 -- The migrations live in backend/api/migrations (Alembic): 0001 applies this file to an empty database and
 -- later revisions bring older databases up to date. This file is always the complete current design.
@@ -378,7 +379,7 @@ CREATE INDEX ON share_link (expires_at);
 CREATE TABLE stream (
   id                 text PRIMARY KEY,
   level              text NOT NULL CHECK (level IN ('matric', 'inter', 'university', 'alevel')),
-  names              jsonb NOT NULL,                 -- {ur, en}
+  names              jsonb NOT NULL,                 -- {en} (ADR-0016)
   riasec_profile     double precision[6] NOT NULL,
   ability_support    jsonb NOT NULL,
   subjects_by_board  jsonb NOT NULL,
@@ -405,8 +406,6 @@ CREATE INDEX ON eligibility_rule (stream_id);
 CREATE TABLE career (
   onet_code    text PRIMARY KEY,
   title_en     text NOT NULL,
-  title_ur     text,
-  summary_ur   text,
   pk_route     text,
   attribution  text NOT NULL,
   fetched_at   timestamptz NOT NULL

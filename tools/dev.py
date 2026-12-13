@@ -201,8 +201,29 @@ def _pnpm(app: str, *args: str) -> None:
     run(["pnpm", *args], cwd=ROOT / "frontend" / app)
 
 
+SKIPPED: list[str] = []  # what this run could not test; check() repeats it at the end (teammate audit F4)
+
+
+def _skipped(what: str) -> None:
+    SKIPPED.append(what)
+    bar = "!" * 100
+    print(f"\n{bar}\n!!  SKIPPED: {what}\n{bar}\n", flush=True)
+
+
+def db_is_up(host: str = "127.0.0.1", port: int = 5432) -> bool:
+    import socket
+
+    try:
+        with socket.create_connection((host, port), timeout=2):
+            return True
+    except OSError:
+        return False
+
+
 def test() -> None:
     # The API's database tests use the local Docker database when it is running, and skip otherwise.
+    if not os.environ.get("TEST_DATABASE_URL") and not db_is_up():
+        _skipped("the API's database tests (no PostgreSQL on localhost:5432; start it: python tools/dev.py up)")
     os.environ.setdefault("TEST_DATABASE_URL", f"postgresql+psycopg://api_rw:{DEV_PW}@127.0.0.1:5432/rahyaab")
     os.environ.setdefault(
         "TEST_ADMIN_DATABASE_URL", f"postgresql+psycopg://rahyaab_admin:{DEV_PW}@127.0.0.1:5432/rahyaab"
@@ -239,13 +260,15 @@ def check() -> None:
     if api_is_up():
         e2e()
     else:
-        print("\nbrowser tests skipped: the API is not running (start it with `python tools/dev.py up`)")
-    if which("kubectl"):
-        for overlay in ("staging", "production"):
-            print(f"\n$ kubectl kustomize infra/k8s/overlays/{overlay}", flush=True)
-            subprocess.run(["kubectl", "kustomize", f"infra/k8s/overlays/{overlay}"], cwd=ROOT, check=True,
-                           stdout=subprocess.DEVNULL)
-    print("\nall local checks passed")
+        _skipped("the Playwright browser tests (the API is not running; start it: python tools/dev.py up)")
+    if SKIPPED:
+        bar = "!" * 100
+        print(f"\n{bar}\n!!  The checks passed, but NOT everything was tested:", flush=True)
+        for what in SKIPPED:
+            print(f"!!   - skipped {what}")
+        print(f"{bar}")
+    else:
+        print("\nall local checks passed (database and browser tests included)")
 
 
 def api_is_up(url: str = "http://localhost:8000/v1/health") -> bool:

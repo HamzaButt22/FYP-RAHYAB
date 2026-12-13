@@ -16,31 +16,31 @@ node "<<device>>\nParent phone browser" as PBrowser {
 node "<<device>>\nStaff PC browser" as SBrowser {
   artifact "dashboard bundle" as Spa
 }
-node "<<device>>\nLinux VM (Ubuntu LTS, 2 vCPU, 4 GB)" as Vm {
+node "<<device>>\nLinux VM (Ubuntu 24.04 LTS, 4 vCPU, 8 GB)" as Vm {
   node "<<execution environment>>\nDocker Compose" as Compose {
     node "caddy :443" as Caddy
     node "api (uvicorn x2)" as ApiC
     node "jobs" as JobsC
     database "postgres 16\n(encrypted volume)" as PgC
-    node "glitchtip" as Gt
-    node "uptime-kuma" as Kuma
+    node "backup" as BackupC
   }
 }
-node "<<device>>\nOff-site object store" as Backup
-node "<<device>>\nGitHub Actions + GHCR" as Ci
-node "<<device>>\nEAS Build + Google Play" as Play
-node "<<device>>\nO*NET Web Services" as Onet
+node "<<device>>\nMonitor machine\n(Uptime Kuma)" as Kuma
+node "<<external system>>\nOff-site object store" as Backup
+node "<<external system>>\nGitHub Actions + GHCR" as Ci
+node "<<external system>>\nEAS Build + Google Play" as Play
+node "<<external system>>\nEmail service (SMTP)" as Mail
 Aab -- LocalDb
-Aab --> Caddy : HTTPS (TLS 1.3), JSON
+Aab --> Caddy : HTTPS (TLS 1.2+), JSON
 P01 --> Caddy : HTTPS
 Spa --> Caddy : HTTPS, cookie
 Caddy --> ApiC
 ApiC --> PgC : SQL
 JobsC --> PgC : SQL
-ApiC --> Gt : errors (scrubbed)
 Kuma --> Caddy : health
-JobsC --> Backup : age-encrypted dump
-JobsC --> Onet : HTTPS
+BackupC --> PgC : pg_dump
+BackupC --> Backup : age-encrypted dump
+JobsC --> Mail : queued staff emails (SMTP)
 Ci --> Compose : SSH deploy (image digest)
 Play --> Aab : installs
 @enduml

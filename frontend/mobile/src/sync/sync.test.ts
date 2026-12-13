@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { Envelope } from '../game/run.ts';
-import { GIVE_UP_DEFERRED_MS, KEEP_REJECTED_MS, MemoryOutbox } from './outbox.ts';
+import { GIVE_UP_DEFERRED_MS, KEEP_REJECTED_MS, KEEP_UNCONSENTED_MS, MemoryOutbox } from './outbox.ts';
 import { BACKOFF_MAX_MS, MAX_EVENTS, Syncer, backoffMs, type BatchResult, type SendResult } from './sync.ts';
 
 let n = 0;
@@ -160,7 +160,8 @@ test('every batch has its own idempotency key; one sync at a time', async () => 
   assert.equal(new Set(keys).size, keys.length);
 });
 
-test('events of a family that never consents are deleted after 14 days', () => {
+test('events of a family that never consents are deleted after 30 days, like the server profile (FR-05)', () => {
+  assert.equal(KEEP_UNCONSENTED_MS, 30 * 24 * 3600 * 1000); // AUDIT-1-004: the phone and the server use one window
   const store = new MemoryOutbox();
   store.add(event(0), 1000);
   store.add(event(1), 5000);

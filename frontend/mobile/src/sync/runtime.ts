@@ -1,6 +1,6 @@
 // The app's one outbox and one sync worker, and when they run (RFC-0002):
 // - when the app comes to the foreground, every 15 minutes while it is open, and after a run ends;
-// - only after the family's consent; before it, nothing is sent and events older than 14 days are
+// - only after the family's consent; before it, nothing is sent and events older than 30 days are
 //   deleted on the phone (FR-05);
 // - when consent arrives, at once.
 

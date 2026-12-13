@@ -32,7 +32,12 @@ entity "student" as student {
   * age_band : text
   * age_verified : boolean (band from the school register)
   situation : text
+  marks : jsonb (≤ 512 bytes)
+  * created_at : timestamptz
   * last_active_at : timestamptz
+  class_checked_at : timestamptz
+  archived_at : timestamptz
+  archived_reason : text
 }
 entity "guardian_contact" as gc <<restricted>> {
   * id : uuid <<PK>>
@@ -61,6 +66,8 @@ entity "consent_slip" as slip {
   * form_serial : text
   * claim_code_hash : text <<UK>>
   * research_opt_in : boolean
+  * teacher_visibility : boolean
+  * notice_version : text
   * created_at : timestamptz (printed)
   recorded_by : uuid <<FK>>
   recorded_at : timestamptz
@@ -100,6 +107,25 @@ entity "device" as device {
   * device_tier : text
   * os_major : smallint
   * public_key : text
+  ram_class : text
+  * app_version : text
+  * created_at : timestamptz
+}
+entity "blocked_device" as bd {
+  * key_hash : text <<PK>>
+  --
+  * reason : text
+  * blocked_by : text
+  * blocked_at : timestamptz
+}
+entity "school_file" as sf {
+  * id : uuid <<PK>>
+  --
+  * class_id : uuid <<FK>>
+  * kind : text (slips_and_register | class_list)
+  * file_names : text
+  * sealed_password : bytea
+  * created_at : timestamptz
 }
 entity "refresh_token" as rt {
   * id : uuid <<PK>>
@@ -118,6 +144,8 @@ slip |o--o| consent
 student ||--o{ rl
 student ||--o{ device
 device ||--o{ rt
+sc ||--o{ sf
+device .. bd : public key hash\n(no FK)
 school ||--o{ lic
 student |o--o{ lic
 @enduml

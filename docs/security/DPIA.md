@@ -59,7 +59,7 @@ Likelihood (L) and severity (S) are rated 1–3. A residual risk is **accepted**
 | R2 | A recommendation steers a child wrongly or reinforces stereotypes (monitoring: the V6 fairness audit runs on every pilot cohort and every model release; a matched gap > .10 or flagged DIF pauses that model version until the supervisor reviews it; owner: Hamza Butt, who owns V6) | 2 | 3 | Top 3 + Plan B + confidence; gender never an input; fairness audit; counsellor panel; family conversation; anti-push rule for routes | Medium (accepted, with monitoring) |
 | R3 | Siblings or others see a child's data on a shared phone | 2 | 2 | PIN profiles; `FLAG_SECURE`; wipe on sign-out; a parent's "save to this phone" is off by default, with a warning | Low |
 | R4 | Teachers see data they shouldn't, or misuse it | 2 | 2 | Own classes and consented students only; small groups hidden; reads audited; staff guidance not to decide from the app alone | Low |
-| R5 | Uploads before consent | 1 | 3 | Server consent gate; local purge after 14 days | Low |
+| R5 | Uploads before consent | 1 | 3 | Server consent gate; local purge after 30 days | Low |
 | R6 | A forwarded or leaked share link | 2 | 2 | 128-bit tokens; 30-day expiry; revoke; no identifiers in the URL; `noindex` | Low |
 | R7 | Research re-identifies students | 1 | 3 | De-identified, opt-in exports; k-anonymity check; gender in a separate role-restricted table | Low |
 | R8 | Data leaves Pakistan, or a vendor processes it | 2 | 2 | Self-hosted; no SDKs; a region decision recorded; can move to a local host | Low–medium (**verify** the production region) |

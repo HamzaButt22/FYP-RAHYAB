@@ -55,7 +55,8 @@ Every diagram is an editable **PlantUML** source (`.puml`) in [`diagrams/`](diag
 - **Email service:** staff invitations and password-reset links (staff email only).
 - **WhatsApp:** only the channel the student uses to send a parent link through the phone's share sheet; the server never talks to it.
 - **Google Play:** distribution and the Play Integrity check.
-- **GlitchTip (self-hosted):** crash reports from the app and the API, with personal data scrubbed (ADR-0007).
+
+Errors are found from the API's own logs (request IDs, no personal data); no crash-reporting service is run for the pilot (ADR-0007).
 
 ## 3. C4 level 2: containers
 
@@ -70,7 +71,6 @@ Every diagram is an editable **PlantUML** source (`.puml`) in [`diagrams/`](diag
 | Jobs worker | Same image as the API | Rescore, retention, O*NET cache, backups, flags |
 | Database | PostgreSQL 16 | System of record |
 | Dashboard | React + Vite SPA | Teacher, counsellor, admin and research screens |
-| Error tracking | GlitchTip (self-hosted) | Crashes and errors, with personal data scrubbed |
 
 ## 4. C4 level 3: components
 
@@ -91,7 +91,8 @@ The `rahyaab_scoring` pipeline uses strategy interfaces (`Estimator`, `Recommend
 ## 6. Deployment
 
 One Ubuntu VM runs Docker Compose:
-- `caddy`, `api` (two Uvicorn workers), `jobs`, `postgres` (encrypted volume), `glitchtip`, `uptime-kuma`;
+- `caddy`, `api` (two Uvicorn workers), `jobs`, `postgres` (encrypted volume), `backup`;
+- Uptime Kuma runs on a second small machine, so it can report the VM being down;
 - nightly age-encrypted dumps go to an off-site store;
 - GitHub Actions deploys by image digest;
 - EAS builds the app for Google Play.
@@ -132,7 +133,7 @@ Environments and the release process are in `docs/devops/CI_CD.md`.
 
 | Object | Diagram | Why it matters |
 |---|---|---|
-| Consent | [state-consent](diagrams/uml/state-consent.svg) | Pending → Granted → Withdrawn → Deleted; 14-day purge |
+| Consent | [state-consent](diagrams/uml/state-consent.svg) | Pending → Granted → Withdrawn → Deleted; 30-day purge |
 | Week run | [state-week-run](diagrams/uml/state-week-run.svg) | Planner → 3 scenes (dialogue, choices, tasks, reaction) → value moment → diary; resume after a pause or kill |
 | Outbox event | [state-outbox-event](diagrams/uml/state-outbox-event.svg) | Queued, Held (no consent), Sending, Acked, Rejected, Purged |
 | Share link | [state-share-link](diagrams/uml/state-share-link.svg) | Active → Revoked or Expired → Deleted |
@@ -190,7 +191,7 @@ The data stores D1–D8 map to tables as follows:
 | **Encryption** | SQLCipher + Keystore on the phone; TLS 1.2+; disk encryption; AES-GCM columns; age backups | `DATA_GOVERNANCE.md` §4 |
 | **Accessibility** | Native controls, read-aloud, settings, accessible task modes, contrast tokens | `design/specs/accessibility.md` |
 | **Localisation** | English only: i18next with one string file (`en.json`), so a language can be added later without touching screens | ADR-0016 |
-| **Observability** | GlitchTip, Uptime Kuma, request IDs, logs with no personal data, alerts | `docs/devops/CI_CD.md` §5 |
+| **Observability** | Uptime Kuma (off the VM), request IDs, logs with no personal data, alerts | `docs/devops/CI_CD.md` §5 |
 | **Testing** | Pyramid + parity + security, privacy, a11y and psychometric layers | `docs/testing/TEST_STRATEGY.md` |
 
 ## 12. Known risks and technical debt

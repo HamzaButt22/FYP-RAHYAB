@@ -32,7 +32,10 @@ USER 10001
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/v1/health')"
-# The API is reachable only through the reverse proxy (Caddy, or the Kubernetes ingress), which sets
-# X-Forwarded-For itself. Trusting it from any address on the private network gives the per-IP rate
-# limits the student's real IP instead of the proxy's. Never publish port 8000 to the internet.
-CMD ["uvicorn", "rahyaab_api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--proxy-headers", "--forwarded-allow-ips", "*"]
+# The API is reachable only through the reverse proxy (Caddy), which sets X-Forwarded-For itself.
+# uvicorn trusts that header only from FORWARDED_ALLOW_IPS (it reads the variable itself): by default the
+# Docker networks and the container's own loopback, so the per-IP rate limits see the student's real IP and
+# nobody else can fake it (teammate audit F3). Set it to the proxy's address if it runs elsewhere.
+# Never publish port 8000 to the internet.
+ENV FORWARDED_ALLOW_IPS="172.16.0.0/12,127.0.0.1"
+CMD ["uvicorn", "rahyaab_api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--proxy-headers"]
