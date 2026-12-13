@@ -121,6 +121,8 @@
     "days": "{{n}} days",
     "loading": "Loading…",
     "error": "We couldn't load this. Check your internet and try again.",
+    "adminOnly": "This page is for school admins only.",
+    "forbidden": "You don't have access to this page.",
     "retry": "Try again",
     "back": "Back to your classes",
     "backToClass": "Back to class {{name}}"

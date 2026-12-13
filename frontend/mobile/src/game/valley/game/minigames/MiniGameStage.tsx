@@ -16,6 +16,7 @@ import { Avatar } from '../engine/Avatar';
 import { Hud } from '../Hud';
 import { ItemIcon } from './items';
 import { actionFor, KINDS, TASK_KIND, type Action } from './kinds';
+import { baseTargetSize, fitTargetSize, trayNeedsRoom } from './stageLayout';
 
 const HOLD_MS = 900;
 const PALETTE = ['#D2607F', '#E3B23C', '#5B8BC9', '#3E8E5A', '#6B5BA8'];
@@ -48,6 +49,7 @@ export function MiniGameStage({ task, job, onStep, onFinish, onLeave, finishLabe
   const [painted, setPainted] = useState<Record<number, string>>({});
   const [palette, setPalette] = useState(PALETTE.slice(0, 4));
   const [cheer, setCheer] = useState<string | null>(null);
+  const [stageH, setStageH] = useState(0); // measured, so pictures fit a short landscape stage (TC-GAME-VAL-01)
   const rects = useRef<Record<number, Rect>>({});
   type Measurable = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };
   const targetRefs = useRef<Record<number, Measurable | null>>({});
@@ -115,7 +117,7 @@ export function MiniGameStage({ task, job, onStep, onFinish, onLeave, finishLabe
     const key = def.targets[i].key;
     const active = action?.target === i && !!current;
     const big = i === 0 || kind === 'create';
-    const size = kind === 'create' ? (key === 'bowl' ? 64 : 86) : big ? 150 : 84;
+    const size = fitTargetSize(baseTargetSize(kind, key, big), stageH);
     let art: React.ReactNode;
     if (key === 'machine' || key === 'lab') art = <TaskGlyph glyph={task.glyph} size={size * 0.75} color={task.tint} />;
     else if (key === 'notebook') art = <TaskGlyph glyph="book" size={size * 0.7} color="#8A5A3B" />;
@@ -159,12 +161,12 @@ export function MiniGameStage({ task, job, onStep, onFinish, onLeave, finishLabe
         )}
       </View>
 
-      <View style={st.stage} onLayout={measureAll}>
+      <View style={st.stage} onLayout={(e) => { setStageH(e.nativeEvent.layout.height); measureAll(); }}>
         <View style={kind === 'create' ? st.tilesRow : st.targetsRow}>{def.targets.map((_, i) => renderTarget(i))}</View>
         {cheer ? <View style={st.cheer} pointerEvents="none"><CheckIcon size={22} color="#FFFFFF" /><Text style={st.cheerText}>{cheer}</Text></View> : null}
       </View>
 
-      <View style={st.tray}>
+      <View style={[st.tray, trayNeedsRoom(action?.mode) && st.trayTall]}>
         {action?.mode === 'drag' && action.item ? (
           <Draggable key={`${current?.id}`} selected={selected} onSelect={() => setSelected((v) => !v)} onDragStart={measureAll} onDrop={onDrop}>
             <ItemIcon item={action.item} size={64} />
@@ -255,7 +257,8 @@ const st = StyleSheet.create({
   pip: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.border },
   cheer: { position: 'absolute', top: space.md, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.success, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 6 },
   cheerText: { color: '#FFFFFF', fontWeight: '800', fontSize: 16 },
-  tray: { minHeight: 96, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.md },
+  tray: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.md, paddingVertical: space.xs },
+  trayTall: { minHeight: 96 }, // only drag and paint put something here (TC-GAME-VAL-02)
   dragItem: { width: 84, height: 84, borderRadius: 42, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: colors.primary },
   dragSel: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   palette: { flexDirection: 'row', gap: space.sm },

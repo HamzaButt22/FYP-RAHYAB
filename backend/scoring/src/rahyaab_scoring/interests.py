@@ -21,8 +21,9 @@ forced choices follow P(first type wins) = Phi(threshold + l_first * eta_a - l_s
 N(0, covariance / scale). The estimate is the MAP (Newton) with Laplace standard errors, or the EAP over
 fixed points, as the file says. Parameters come from tools/ml_experiments/run_m1_experiments.py (pre-calibrated
 on simulated choices from public data, A-02), so every result stays provisional until pilot recalibration.
-Without a parameter file `estimate()` falls back to the win-count scorer above. `score()` itself is unchanged,
-so the API and recommend.py keep the m1-counts behaviour until a reviewed change switches them (ADR-0006).
+Without a parameter file `estimate()` falls back to the win-count scorer above. `score()` itself is unchanged.
+recommend.recommend() uses the calibrated scorer when it is given the student's reaction taps and the estimate
+is ready (TC-SCORE-28), and m1-counts otherwise; the API passes the taps, so live results use TIRT-MAP.
 """
 
 from __future__ import annotations
@@ -308,6 +309,23 @@ def packaged_model() -> CalibratedInterestModel | None:
 def estimate_auto(choices: Iterable[Choice], ratings: Iterable[Rating] = ()) -> InterestEstimate:
     """estimate() with the shipped parameters, falling back to m1-counts when the file is absent."""
     return estimate(choices, ratings, packaged_model())
+
+
+# Every M1 model in use today is provisional: m1-counts by design, and the TIRT parameters of December 2026
+# because they were pre-calibrated on simulated answers (A-02). A pilot recalibration gets a new id that is
+# not listed here. Results, the dashboard and the family page show "a first look" for these (FR-52).
+PROVISIONAL_M1 = ("m1-counts-", "m1-tirt-map-2026.12.")
+
+
+def is_provisional(model_id: str) -> bool:
+    return model_id.startswith(PROVISIONAL_M1)
+
+
+def valid_ratings(ratings: Iterable[Rating]) -> list[Rating]:
+    """The taps the calibrated scorer counts (a known type and 0, 1 or 2); anything else is ignored."""
+    return [
+        r for r in ratings if r.interest in RIASEC and not isinstance(r.value, bool) and r.value in TAP_VALUES
+    ]
 
 
 # ----------------------------------------------------------------------------------------------- helpers

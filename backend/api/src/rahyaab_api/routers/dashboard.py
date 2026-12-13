@@ -32,6 +32,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, ConfigDict
+from rahyaab_scoring.interests import is_provisional
 from sqlalchemy import Connection, text
 
 from rahyaab_api import staff_auth as sa
@@ -423,7 +424,7 @@ def student_summary(
         )
         recommendation = SummaryRecommendation(
             confidence=rec.confidence,
-            provisional=str(versions.get("irt", "")).startswith("m1-counts"),
+            provisional=is_provisional(str(versions.get("irt", ""))),
             ranked=[
                 PathCard(
                     stream_id=c["stream_id"],

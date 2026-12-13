@@ -6,6 +6,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, BackHandler, Text, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { RahYaabHostAdapter } from './adapter.ts';
 import type { AssessmentEvent } from './contract/events.ts';
@@ -78,6 +79,8 @@ export function ValleyExplorer({ adapter }: { adapter: RahYaabHostAdapter }) {
   }, [adapter]);
   return (
     <SafeAreaProvider>
+      {/* A full-screen landscape game, like Apna Mela (G07-G12): the clock sat on top of the task header */}
+      <StatusBar hidden />
       <View style={{ flex: 1 }}>
         <ValleyExplorerInner adapter={withFx} />
         <RewardLayer />

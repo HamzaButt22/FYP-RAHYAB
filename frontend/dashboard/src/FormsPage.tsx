@@ -103,7 +103,7 @@ function FormsTable({ forms, onRecord }: { forms: ConsentForm[]; onRecord: (form
   return (
     <div className="card table-card">
       <div className="table-scroll">
-        <table className="tbl">
+        <table className="tbl compact">
           <caption className="sr-only">{t('forms.caption')}</caption>
           <thead>
             <tr>

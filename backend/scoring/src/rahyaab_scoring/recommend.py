@@ -254,7 +254,14 @@ def recommend(
     streams: Mapping[str, Any],
     scoring: Mapping[str, Any],
     theta_ability: Mapping[str, float | None] | None = None,
+    ratings: Sequence[interests.Rating] | None = None,
 ) -> Result:
+    """Rank the class's paths for one student.
+
+    `ratings` are the student's reaction taps. With them, interests come from the calibrated M1 scorer
+    (TIRT-MAP, m1_item_params.json) when its parameter file is shipped and the estimate is ready (enough
+    choices plus taps, all six types seen); otherwise, and without taps, from m1-counts (TC-SCORE-28).
+    """
     group = SUPPORTED_GRADES.get(context.grade)
     if group is None:
         raise NotSupported(f"class {context.grade} is not supported yet")
@@ -269,7 +276,15 @@ def recommend(
     ]
     theta_ability = dict(theta_ability or {})
     scores = interests.score(choices)
-    provisional = True  # interests.MODEL_ID is the interim scorer
+    irt_id = interests.MODEL_ID
+    interest_model: dict[str, Any] | None = None
+    taps = interests.valid_ratings(ratings or ())
+    if taps:
+        estimate = interests.estimate_auto(choices, taps)
+        if estimate.estimator != "counts" and estimate.ready:
+            scores, irt_id = estimate.scores, estimate.model_id
+            interest_model = {"id": irt_id, "estimator": estimate.estimator, "taps": len(taps)}
+    provisional = interests.is_provisional(irt_id)
 
     differentiation = congruence.differentiation(scores.theta)
     problem = _evidence_problem(scores) or _pattern_problem(scores, differentiation)
@@ -360,7 +375,7 @@ def recommend(
         )
     )
 
-    versions = {"irt": interests.MODEL_ID, "m3": M3_ID, "rules": f"streams-{streams['version']}"}
+    versions = {"irt": irt_id, "m3": M3_ID, "rules": f"streams-{streams['version']}"}
     measured = {k: round(v, 4) for k, v in sorted(theta_ability.items()) if v is not None}
     if measured:
         versions["m2"] = abilities.MODEL_ID  # only when puzzles counted, so older results keep their hash
@@ -377,6 +392,8 @@ def recommend(
         "weeks_played": context.weeks_played,
         "ability": measured,
     }
+    if interest_model is not None:
+        features["interest_model"] = interest_model  # only for TIRT, so m1-counts results keep their hash
     if current_fit is not None:
         features["current_fit"] = current_fit  # FR-99, S-10c
     if context.situation:
@@ -393,6 +410,8 @@ def recommend(
             **({"situation": context.situation} if context.situation else {}),
         },
         "ability": {k: v for k, v in sorted(theta_ability.items())},
+        # only when the taps were used, so m1-counts results keep their hash
+        **({"taps": sorted((r.interest, r.value) for r in taps)} if interest_model else {}),
         "versions": versions,
         "scoring_version": scoring.get("version"),
     }

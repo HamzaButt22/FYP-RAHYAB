@@ -524,3 +524,47 @@ def test_tc_score_27_other_paths_keep_the_most_similar_plan_b() -> None:
         *(p for p in profiles if p not in {"pre_engineering", "ics", "icom", "dae"}),
     ]
     assert recommend._plan_b("pre_engineering", ranked[:3], ranked, profiles) == ["dae"]
+
+
+# TC-SCORE-28: the live result uses the calibrated M1 scorer (TIRT-MAP) once taps arrive, with a safe fallback.
+def taps(prefer: str, per_type: int = 2) -> list[interests.Rating]:
+    """Reaction taps that agree with the preference order: loved the top two types, meh the bottom two."""
+    value = {t: 2 if i < 2 else 1 if i < 4 else 0 for i, t in enumerate(prefer)}
+    return [interests.Rating(t, value[t]) for _ in range(per_type) for t in ORDER]
+
+
+def test_tc_score_28_choices_and_taps_use_the_calibrated_tirt_map_model() -> None:
+    model = interests.packaged_model()
+    assert model is not None and model.model_id.startswith("m1-tirt-map")
+    result = recommend.recommend(play("IRCSEA"), context(), STREAMS, SCORING, ratings=taps("IRCSEA"))
+    assert result.model_versions["irt"] == model.model_id
+    assert result.provisional is True  # pre-calibrated on simulated answers: still a first look
+    assert result.features["interest_model"] == {"id": model.model_id, "estimator": "map", "taps": 12}
+    assert result.ranked[0]["stream_id"] in {p["id"] for p in STREAMS["by_class"]["9-10"]["paths"]}
+    # the same choices with different taps are different inputs, so they get a different hash
+    other_taps = recommend.recommend(play("IRCSEA"), context(), STREAMS, SCORING, ratings=taps("SEAIRC"))
+    assert other_taps.input_hash != result.input_hash
+
+
+def test_tc_score_28_without_taps_or_below_readiness_it_falls_back_to_m1_counts() -> None:
+    counts = recommend.recommend(play("IRCSEA"), context(), STREAMS, SCORING)
+    assert counts.model_versions["irt"] == interests.MODEL_ID
+    assert "interest_model" not in counts.features  # results made before TC-SCORE-28 keep their hash
+    # ratings given but too few answers for the calibrated model's readiness (30 choices + 6 taps < 40)
+    thin = recommend.recommend(play("IRCSEA"), context(), STREAMS, SCORING, ratings=taps("IRCSEA", 1))
+    assert thin.model_versions["irt"] == interests.MODEL_ID
+    assert thin.input_hash == counts.input_hash  # a fallback result is exactly the m1-counts result
+    no_taps = recommend.recommend(play("IRCSEA"), context(), STREAMS, SCORING, ratings=[])
+    assert no_taps.input_hash == counts.input_hash
+
+
+def test_tc_score_28_no_parameter_file_falls_back_to_m1_counts(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(interests, "packaged_model", lambda: None)
+    result = recommend.recommend(play("IRCSEA"), context(), STREAMS, SCORING, ratings=taps("IRCSEA"))
+    assert result.model_versions["irt"] == interests.MODEL_ID
+
+
+def test_tc_score_28_every_current_m1_model_is_provisional() -> None:
+    assert interests.is_provisional(interests.MODEL_ID)
+    assert interests.is_provisional("m1-tirt-map-2026.12.0")
+    assert not interests.is_provisional("m1-tirt-map-2027.06.0-pilot")  # a pilot recalibration would not be

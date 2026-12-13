@@ -71,6 +71,12 @@ test('TC-DASH-14 classes, roster and consent forms show the seeded class with pa
   for (const serial of forms.printed) {
     await expect(table.getByRole('button', { name: `Record form ${serial}` })).toBeVisible();
   }
+
+  // At 1440 px the whole forms table, Student column included, fits without a sideways scroll.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const overflow = await page.locator('.table-scroll').first().evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width: 1280, height: 720 });
 });
 
 test('TC-A11Y-08 axe-core finds no serious problems on sign-in, classes, roster and consent forms', async ({ browser }) => {

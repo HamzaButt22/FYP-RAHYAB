@@ -4,6 +4,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { useApp } from '../app/AppContext';
 import { useBack, useMusic, useOnce } from '../app/hooks';
 import { content } from '../logic/content';
+import { DIARY, diaryAnswerRowHeight } from '../logic/diaryLayout';
 import { pick } from '../logic/rng';
 import { useL } from '../ui/layout';
 import {
@@ -512,6 +513,7 @@ export function Diary() {
   const bw = Math.min(1160, L.right - L.left);
   const x0 = cx - bw / 2;
   const pw = (bw - 60) / 2;
+  const D = DIARY;
   const names = s.progress.stalls_today.map((x) => content.stallById[x].short).join(', ');
   return (
     <View style={{ flex: 1 }}>
@@ -541,26 +543,28 @@ export function Diary() {
       </Panel>
       <Animated.View style={[L.box(x0 + 40 + pw, 116, pw, 488), { transform: [{ perspective: 1200 * L.s }, { translateX: (-pw / 2) * L.s }, { rotateY: flip.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-88deg'] }) }, { translateX: (pw / 2) * L.s }] }]}>
         <Panel fill="#FFF8E8" radius={18} ow={3} style={{ flex: 1 }}>
-          <View style={{ flex: 1, padding: 28 * L.s }}>
+          <View style={{ flex: 1, padding: D.pad * L.s }}>
             <View style={{ alignSelf: 'flex-start' }}>
-              <Pill style={{ height: 46 * L.s }}>
+              <Pill style={{ height: D.pill * L.s }}>
                 <T size={19} font="baloo" fixed>{`Question ${k + 1} of ${itemsToday.length}`}</T>
               </Pill>
             </View>
-            <T size={36} font="baloo" lh={1.15} style={{ marginTop: 14 * L.s }}>{item.text}</T>
+            <T size={D.questionSize} font="baloo" lh={D.questionLh} style={{ marginTop: D.questionGap * L.s }}>{item.text}</T>
             <View style={{ flex: 1 }} />
-            <T size={25} font="baloo" color={INK2}>{content.diary.prompt}</T>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 * L.s }}>
+            <T size={D.promptSize} font="baloo" color={INK2} lh={D.promptLh}>{content.diary.prompt}</T>
+            {/* An explicit height: each Tap's Pressable is flex: 1, so without it this row laid out as 0 high
+                and the circles were drawn below the page and cut off (diaryLayout.ts, TC-GAME-MELA-01). */}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: D.rowGap * L.s, height: diaryAnswerRowHeight() * L.s }}>
               {scale.map((lab, i) => {
                 const on = sel === i;
-                const d = 58 + i * 5;
+                const d = D.circleBase + i * D.circleStep;
                 return (
-                  <Tap key={lab} testID={`scale_${i + 1}`} onPress={() => !turning && setSel(i)} sound="sfx_ui_toggle" label={lab} style={{ width: (pw - 56) / 5 * L.s, alignItems: 'center' }}>
+                  <Tap key={lab} testID={`scale_${i + 1}`} onPress={() => !turning && setSel(i)} sound="sfx_ui_toggle" label={lab} style={{ width: (pw - 56) / 5 * L.s, height: diaryAnswerRowHeight() * L.s, alignItems: 'center' }}>
                     <View style={{ alignItems: 'center' }}>
-                      <View style={{ width: (d + 14) * L.s, height: (d + 14) * L.s, borderRadius: (d + 14) * L.s, backgroundColor: on ? c('yellow') : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                      <View style={{ width: (d + D.ring) * L.s, height: (d + D.ring) * L.s, borderRadius: (d + D.ring) * L.s, backgroundColor: on ? c('yellow') : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                         <View style={{ width: d * L.s, height: d * L.s, borderRadius: d * L.s, backgroundColor: on ? c('purple') : WHITE, borderWidth: 3 * L.s, borderColor: INK }} />
                       </View>
-                      <T size={17} font="nunito_x" align="center" fixed lh={1.1}>{lab}</T>
+                      <T size={D.labelSize} font="nunito_x" align="center" fixed lh={D.labelLh} style={{ marginTop: D.labelGap * L.s }}>{lab}</T>
                     </View>
                   </Tap>
                 );

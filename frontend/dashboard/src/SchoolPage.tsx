@@ -35,7 +35,7 @@ export function SchoolPage() {
         <h1 className="h1">{t('school.title')}</h1>
       </header>
       {staff.status !== 'ok' || classes.status !== 'ok' ? (
-        <Status state={staff.status !== 'ok' ? staff : classes} retry={() => { retryStaff(); retryClasses(); }} />
+        <Status state={staff.status !== 'ok' ? staff : classes} retry={() => { retryStaff(); retryClasses(); }} adminOnly />
       ) : (
         <>
           <StaffSection rows={staff.data} classes={classes.data} onChanged={retryStaff} />

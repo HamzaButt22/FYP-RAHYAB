@@ -24,9 +24,6 @@ export default function ElectronicsSheets() {
         {t('circuits.subject')}
       </AppText>
       <AppText>{t('bench.intro')}</AppText>
-      <AppText variant="caption" color="muted">
-        {t('bench.draft')}
-      </AppText>
       <View style={[styles.list, { borderColor: colors.border }]}>
         {SHEETS.map((s, i) => {
           const finished = done.includes(s.level);

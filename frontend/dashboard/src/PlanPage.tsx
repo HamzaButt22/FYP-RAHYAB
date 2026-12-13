@@ -14,7 +14,7 @@ export function PlanPage() {
       <header className="head">
         <h1 className="h1">{t('plan.title')}</h1>
       </header>
-      {plan.status !== 'ok' ? <Status state={plan} retry={retry} /> : <PlanBody view={planView(plan.data)} />}
+      {plan.status !== 'ok' ? <Status state={plan} retry={retry} adminOnly /> : <PlanBody view={planView(plan.data)} />}
       <p className="muted">{t('plan.seatRule')}</p>
       <p className="muted">{t('plan.renew')}</p>
     </>

@@ -2,7 +2,7 @@
 // parts from the box, pushes them into the board, lays jumper wires, clips on the supply, measures with two
 // multimeters, and asks for a check that tests what the circuit does. The physics is in workbench/sim (tested).
 import { router, type Href } from 'expo-router';
-import { ArrowLeft, Cable, ClipboardList, Gauge, Package, ShieldCheck } from 'lucide-react-native';
+import { ArrowLeft, Cable, ClipboardList, Gauge, Lightbulb, Package, ShieldCheck } from 'lucide-react-native';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,6 +16,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space, touchMin } from '@/theme/tokens';
 import { HOLES } from '@/workbench/sim/breadboard';
 import { footprint, itemAt, moveProblem, placeProblem, tapsFor, wireProblem } from '@/workbench/sim/edit';
+import { tariqHint } from '@/workbench/sim/mentor';
 import { CHIPS } from '@/workbench/sim/parts';
 import { SHEETS, emptyNotebook, record, type CheckResult, type Notebook, type Sheet } from '@/workbench/sim/sheets';
 import { emptyBench, simulate, type Bench, type Terminal } from '@/workbench/sim/simulate';
@@ -395,6 +396,15 @@ export function BenchView({ sheet, seed }: { sheet: Sheet; seed: string }) {
           onPress={() => toggle('sheet')}
         />
         <BarButton label={t('bench.check')} icon={<ShieldCheck size={18} color={colors.text} />} onPress={check} />
+        <BarButton
+          label={t('bench.tariq.button')}
+          icon={<Lightbulb size={18} color={colors.text} />}
+          onPress={() => {
+            // Ustad Tariq's Circuit Guide: a rule-based hint from the board itself, offline (TC-BENCH-15)
+            setSelected(null);
+            setStatus(t('bench.tariq.say', { hint: t(`bench.tariq.${tariqHint(bench)}`) }));
+          }}
+        />
       </View>
 
       <View style={styles.flex}>

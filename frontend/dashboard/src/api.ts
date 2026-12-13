@@ -15,6 +15,19 @@ export class ApiError extends Error {
   }
 }
 
+/** Why a page could not load: no access (HTTP 403) or anything else (network, server). */
+export type LoadFailure = { status: 'error'; reason?: 'forbidden' | 'other' };
+
+export function loadFailure(err: unknown): LoadFailure {
+  return { status: 'error', reason: err instanceof ApiError && err.status === 403 ? 'forbidden' : 'other' };
+}
+
+/** The message for a failed load: a 403 is not a network problem, so "try again" would not help (TC-DASH-15). */
+export function loadMessageKey(failure: LoadFailure, adminOnly: boolean): string {
+  if (failure.reason !== 'forbidden') return 'dash.error';
+  return adminOnly ? 'dash.adminOnly' : 'dash.forbidden';
+}
+
 type Options = { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown; csrf?: string };
 
 export async function api<T>(path: string, { method = 'GET', body, csrf }: Options = {}, fetcher: typeof fetch = fetch): Promise<T> {

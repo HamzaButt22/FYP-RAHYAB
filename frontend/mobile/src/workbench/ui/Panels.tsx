@@ -161,9 +161,6 @@ export function SheetPanel({
 
   return (
     <View style={styles.list}>
-      <AppText variant="caption" color="muted">
-        {t('bench.draft')}
-      </AppText>
       <AppText variant="label">{t('bench.aim')}</AppText>
       <AppText>{t(`${k}.aim`)}</AppText>
       <AppText variant="label">{t('bench.method')}</AppText>

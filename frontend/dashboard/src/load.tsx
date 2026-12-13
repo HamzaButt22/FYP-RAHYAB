@@ -3,11 +3,11 @@
 
 import { useEffect, useState } from 'react';
 
-import { ApiError } from './api';
+import { ApiError, loadFailure, loadMessageKey, type LoadFailure } from './api';
 import { useI18n } from './i18n';
 import { useSession } from './session';
 
-export type Load<T> = { status: 'loading' } | { status: 'error' } | { status: 'ok'; data: T };
+export type Load<T> = { status: 'loading' } | LoadFailure | { status: 'ok'; data: T };
 
 /** Loads data for a page; a 401 means the session ended, so it goes back to sign-in. */
 export function useLoad<T>(load: () => Promise<T>, key: string): [Load<T>, () => void] {
@@ -21,7 +21,7 @@ export function useLoad<T>(load: () => Promise<T>, key: string): [Load<T>, () =>
       .catch((err: unknown) => {
         if (!live) return;
         if (err instanceof ApiError && err.status === 401) signedOut();
-        else setState({ status: 'error' });
+        else setState(loadFailure(err));
       });
     return () => {
       live = false;
@@ -37,15 +37,24 @@ export function useLoad<T>(load: () => Promise<T>, key: string): [Load<T>, () =>
   return [state, retry];
 }
 
-export function Status({ state, retry }: { state: Load<unknown>; retry: () => void }) {
+/** Loading, or why the load failed. `adminOnly` pages (school, plan, courses) say so on a 403. */
+export function Status({ state, retry, adminOnly = false }: { state: Load<unknown>; retry: () => void; adminOnly?: boolean }) {
   const { t } = useI18n();
   if (state.status === 'loading') return <p role="status">{t('dash.loading')}</p>;
+  if (state.status !== 'error') return null;
+  const forbidden = state.reason === 'forbidden';
   return (
     <div role="alert" className="card notice">
-      <p>{t('dash.error')}</p>
-      <button type="button" className="btn secondary" onClick={retry}>
-        {t('dash.retry')}
-      </button>
+      <p>{t(loadMessageKey(state, adminOnly))}</p>
+      {forbidden ? (
+        <a className="btn secondary" href="#/classes">
+          {t('dash.back')}
+        </a>
+      ) : (
+        <button type="button" className="btn secondary" onClick={retry}>
+          {t('dash.retry')}
+        </button>
+      )}
     </div>
   );
 }

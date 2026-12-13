@@ -1010,7 +1010,21 @@
       "strong": "Strong"
     },
     "bench": {
-      "draft": "Draft: a subject teacher has not checked this lab yet.",
+      "tariq": {
+        "button": "Ask Ustad Tariq",
+        "name": "Ustad Tariq's Circuit Guide",
+        "say": "Ustad Tariq: {{hint}}",
+        "empty": "The board is empty. Open the Box and place your first part.",
+        "noLeads": "Clip the red lead to a + hole and the black lead to a 0 V hole first.",
+        "short": "Stop! A wire or a closed switch joins + straight to 0 V. That is a short circuit. Take that wire out.",
+        "ledBurnt": "Your LED burnt out. It had no resistor in its path. Put the burnt LED back, take a new one, and add a resistor.",
+        "noResistor": "Your LED goes straight from + to 0 V. Add a resistor in its path, or it will burn out.",
+        "open": "The loop is not closed. Follow the path from + through each part. Find the gap and close it with a wire.",
+        "ledBackwards": "Your LED is the wrong way round. Its long leg goes towards +. Turn it around.",
+        "switchOpen": "Your loop is ready, but a switch is off. Turn it on to let the current flow.",
+        "supplyOff": "Your loop looks right. Turn the supply on.",
+        "ok": "Your loop is closed and safe. Now take your readings."
+      },
       "progress": "Experiments done: {{done}} of {{total}}",
       "experiment": "Experiment {{n}}",
       "done": "Done",

@@ -29,6 +29,7 @@ from uuid import UUID
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 from jinja2 import Environment, FileSystemLoader, select_autoescape
+from rahyaab_scoring.interests import is_provisional
 from sqlalchemy import Connection, Engine, text
 
 from rahyaab_api import staff_auth as sa
@@ -288,7 +289,7 @@ def report_page(token: str, request: Request) -> Response:
         questions=questions,
         confidence=CONFIDENCE_WORDS.get(row.confidence, ""),
         weeks=int(row.weeks or 0),
-        provisional=str(versions.get("irt", "")).startswith("m1-counts"),
+        provisional=is_provisional(str(versions.get("irt", ""))),
     )
     return HTMLResponse(html, headers=HEADERS)
 

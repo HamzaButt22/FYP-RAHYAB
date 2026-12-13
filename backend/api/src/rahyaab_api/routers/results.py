@@ -88,7 +88,7 @@ def _public(row: Any) -> dict[str, Any]:
     return {
         "id": str(row.id),
         "mode": row.mode,
-        "provisional": versions.get("irt", "").startswith("m1-counts"),
+        "provisional": interests.is_provisional(str(versions.get("irt", ""))),
         "confidence": row.confidence,
         "ranked": [{k: card[k] for k in CARD_FIELDS if k in card} for card in ranked],
         "tasks_measured": features.get("tasks_measured", []),
@@ -107,7 +107,9 @@ def _public(row: Any) -> dict[str, Any]:
 
 def _gather(
     conn: Connection, student_id: UUID
-) -> tuple[Any, list[interests.Choice], int, str, list[abilities.Response], dict[str, str]]:
+) -> tuple[
+    Any, list[interests.Choice], list[interests.Rating], int, str, list[abilities.Response], dict[str, str]
+]:
     student = conn.execute(
         text(
             """
@@ -129,8 +131,8 @@ def _gather(
             JOIN game_run gr ON gr.id = re.run_id
             JOIN sitting s ON s.id = gr.sitting_id
             WHERE s.student_id = :s AND NOT gr.practice AND NOT re.a11y_mode
-              AND re.type IN ('choice_made', 'week_complete', 'task_item_presented', 'task_result',
-                              'value_choice')
+              AND re.type IN ('choice_made', 'reaction', 'week_complete', 'task_item_presented',
+                              'task_result', 'value_choice')
               -- FR-101: after a class check-in, play less than 12 months old is reused; older play is not
               AND re.received_at > now() - interval '12 months'
             -- runs in the order they started (UUIDv7 ids), then the run's own seq: two events in the same
@@ -141,6 +143,7 @@ def _gather(
         {"s": student_id},
     ).all()
     choices: list[interests.Choice] = []
+    taps: list[interests.Rating] = []  # TC-SCORE-28: reaction taps feed the calibrated M1 scorer (TIRT-MAP)
     puzzles: list[abilities.Response] = []
     shown_difficulty: dict[str, object] = {}  # Valley Explorer sends an item's difficulty when it shows it
     picks: dict[str, str] = {}  # dilemma id -> the value picked; a later pick replaces an earlier one
@@ -155,12 +158,44 @@ def _gather(
         elif r.type == "value_choice":
             if isinstance(data.get("dilemma_id"), str) and isinstance(data.get("picked"), str):
                 picks[data["dilemma_id"]] = data["picked"]
+        elif r.type == "reaction":
+            tap = _tap(data)
+            if tap is not None:
+                taps.append(tap)
         elif r.type == "task_result" and r.item_id and isinstance(data.get("family"), str):
             puzzles.append(_puzzle_answer(r.item_id, data, shown_difficulty.get(r.item_id)))
         elif isinstance(data.get("pair"), str) and isinstance(data.get("picked"), str):
             choices.append(interests.Choice(data["pair"], data["picked"]))
             content_version = r.content_version
-    return student, choices, weeks, content_version, puzzles, picks
+    return student, choices, taps, weeks, content_version, puzzles, picks
+
+
+def _calibrated_m1_active(conn: Connection) -> bool:
+    """True when the shipped TIRT parameters are the registry's active irt model (FR-82)."""
+    model = interests.packaged_model()
+    if model is None:
+        return False
+    return bool(
+        conn.execute(
+            text("SELECT count(*) FROM model_version WHERE id = :i AND kind = 'irt' AND active"),
+            {"i": model.model_id},
+        ).scalar_one()
+    )
+
+
+TAP_VALUE = {"meh": 0, "okay": 1, "loved": 2}  # the phone's reaction words (sheharBridge.ts) on the 0-2 scale
+
+
+def _tap(data: dict[str, Any]) -> interests.Rating | None:
+    """One reaction {type, value}; a malformed one is ignored, never guessed (like a malformed choice)."""
+    kind, value = data.get("type"), data.get("value")
+    if not isinstance(kind, str) or kind not in interests.RIASEC:
+        return None
+    if isinstance(value, str) and value in TAP_VALUE:
+        return interests.Rating(kind, TAP_VALUE[value])
+    if isinstance(value, int) and not isinstance(value, bool) and value in interests.TAP_VALUES:
+        return interests.Rating(kind, value)
+    return None
 
 
 def _puzzle_answer(item_id: str, data: dict[str, Any], shown_difficulty: object) -> abilities.Response:
@@ -198,7 +233,7 @@ def _marks(raw: Any) -> dict[str, float] | None:
 def _compute(engine: Any, student_id: UUID) -> dict[str, Any]:
     streams, scoring = frameworks()
     with engine.begin() as conn:
-        student, choices, weeks, content_version, puzzles, value_picks = _gather(conn, student_id)
+        student, choices, taps, weeks, content_version, puzzles, value_picks = _gather(conn, student_id)
         if not student.consented:
             raise _consent_required()
         context = recommend.Context(
@@ -213,7 +248,12 @@ def _compute(engine: Any, student_id: UUID) -> dict[str, Any]:
             ability = abilities.score(puzzles)
             # Only the measured families: unmeasured ones are simply absent, as before puzzles counted.
             theta_ability = {name: s.theta for name, s in ability.families.items()}
-            result = recommend.recommend(choices, context, streams, scoring, theta_ability)
+            # with taps, the calibrated M1 scorer (TIRT-MAP) when ready; m1-counts otherwise (TC-SCORE-28).
+            # Only while the registry has it active: re-activating m1-counts is the rollback (taps ignored).
+            calibrated = _calibrated_m1_active(conn)
+            result = recommend.recommend(
+                choices, context, streams, scoring, theta_ability, ratings=taps if calibrated else None
+            )
         except recommend.InsufficientEvidence as e:
             raise ProblemError(
                 409,
@@ -239,6 +279,9 @@ def _compute(engine: Any, student_id: UUID) -> dict[str, Any]:
         # FR-82: a new result is saved only by versions the model registry has active, so deactivating one
         # (or rolling back to an older one) stops it at once; stored results keep their versions.
         used = [v for k, v in result.model_versions.items() if k != "rules"]
+        if calibrated and result.model_versions["irt"] == interests.MODEL_ID:
+            # m1-counts here is the active TIRT model's own fallback (estimate not ready yet), not a rollback
+            used = [v for v in used if v != interests.MODEL_ID]
         live = conn.execute(
             text("SELECT count(*) FROM model_version WHERE id = ANY(:ids) AND active"), {"ids": used}
         ).scalar_one()

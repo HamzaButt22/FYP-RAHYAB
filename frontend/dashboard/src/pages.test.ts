@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bandsFor, canConfirm, courseProblems, type CourseRow, type SchoolCourseIn, daysSince, homeFor, lastGroup, parseRoute, percent, planView, rankProblem, routeHash, validSection, type SchoolPlan } from './api';
+import { ApiError, bandsFor, canConfirm, loadFailure, loadMessageKey, courseProblems, type CourseRow, type SchoolCourseIn, daysSince, homeFor, lastGroup, parseRoute, percent, planView, rankProblem, routeHash, validSection, type SchoolPlan } from './api';
 import { lookup } from './i18n';
 
 const ID = '0b5e8a52-3f0e-4c4b-9d1a-2f6d7e8a9b01';
@@ -195,5 +195,25 @@ describe('school courses (D-14, FR-115, TC-SCOURSE-03)', () => {
     ];
     for (const k of keys) expect(lookup(`schoolCourses.${k}`)).not.toBe(`schoolCourses.${k}`);
     expect(lookup('nav.courses')).not.toBe('nav.courses');
+  });
+});
+
+describe('dashboard load errors', () => {
+  it('TC-DASH-15 a 403 on an admin-only page says it is for school admins, not "check your internet"', () => {
+    const forbidden = loadFailure(new ApiError(403, 'forbidden'));
+    expect(forbidden).toEqual({ status: 'error', reason: 'forbidden' });
+    expect(loadMessageKey(forbidden, true)).toBe('dash.adminOnly');
+    expect(lookup('dash.adminOnly')).toBe('This page is for school admins only.');
+    // A 403 elsewhere (say, another teacher's class) gets a plain no-access message, not the admin one.
+    expect(loadMessageKey(forbidden, false)).toBe('dash.forbidden');
+    expect(lookup('dash.forbidden')).not.toBe('dash.forbidden');
+  });
+
+  it('TC-DASH-15 network and server failures keep the try-again message', () => {
+    for (const err of [new TypeError('Failed to fetch'), new ApiError(500, 'http_500'), new ApiError(404, 'not_found')]) {
+      const failure = loadFailure(err);
+      expect(failure).toEqual({ status: 'error', reason: 'other' });
+      expect(loadMessageKey(failure, true)).toBe('dash.error');
+    }
   });
 });

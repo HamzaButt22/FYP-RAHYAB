@@ -451,3 +451,72 @@ def test_tc_game_11_value_moments_are_words_on_the_result_and_never_move_a_path(
     assert a["values"] == ["independence"]  # the only value picked every time it was offered
     assert b["values"] == []
     assert a["ranked"] == b["ranked"]  # FR-92: explanations only, never part of the fit
+
+
+def reactions(prefer: str, per_type: int = 2) -> list[tuple[str, str, dict[str, Any]]]:
+    """Naya Shehar's "how was it?" taps as the phone sends them (sheharBridge: reaction {type, value})."""
+    value = {t: "loved" if i < 2 else "okay" if i < 4 else "meh" for i, t in enumerate(prefer)}
+    return [
+        ("reaction", f"shehar_rx_{t}{n}", {"type": t, "value": value[t], "week": 1})
+        for n in range(per_type)
+        for t in RIASEC
+    ]
+
+
+def test_tc_score_28_choices_and_reaction_taps_use_the_calibrated_tirt_map_model(
+    api: TestClient, world: World, pack: str
+) -> None:
+    s = Student(api, world, pack)
+    picks = choices("IRCSEA")  # 30 forced choices
+    taps = reactions("IRCSEA")  # 12 taps: 42 answers, all six types, so the TIRT estimate is ready
+    for week in range(1, 5):
+        s.play(picks[(week - 1) * 8 : week * 8], week=week, puzzles=taps[(week - 1) * 3 : week * 3])
+    r = s.compute()
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["provisional"] is True  # simulated calibration: still "a first look"
+    sql = "SELECT model_versions->>'irt' AS irt FROM recommendation WHERE id = :i"
+    irt = one(world, sql, i=body["id"]).irt
+    assert irt.startswith("m1-tirt-map-")
+    models = world.scalar(
+        "SELECT count(DISTINCT model_version) FROM trait_estimate "
+        "WHERE student_id = :s AND model_version = :m",
+        s=s.id,
+        m=irt,
+    )
+    assert models == 1  # the six interest estimates are stored under the TIRT model id
+    assert set(body["top_interests"][:2]) == {"I", "R"}  # both "loved"; their order is the model's call
+
+
+def test_tc_score_28_without_reaction_taps_the_result_stays_on_m1_counts(
+    api: TestClient, world: World, pack: str
+) -> None:
+    s = Student(api, world, pack)
+    s.play_weeks(choices("IRCSEA"))
+    r = s.compute()
+    assert r.status_code == 200, r.text
+    sql = "SELECT model_versions->>'irt' AS irt FROM recommendation WHERE id = :i"
+    irt = one(world, sql, i=r.json()["id"]).irt
+    assert irt.startswith("m1-counts-")
+
+
+def test_tc_score_28_reactivating_m1_counts_rolls_back_and_the_taps_are_ignored(
+    api: TestClient, world: World, pack: str
+) -> None:
+    s = Student(api, world, pack)
+    picks, taps = choices("IRCSEA"), reactions("IRCSEA")
+    for week in range(1, 5):
+        s.play(picks[(week - 1) * 8 : week * 8], week=week, puzzles=taps[(week - 1) * 3 : week * 3])
+    swap = "UPDATE model_version SET active = :on WHERE id = :i"
+    with world.admin.begin() as conn:  # the rollback, as `admin model-activate m1-counts-2026.11.0` does it
+        conn.execute(text(swap), {"on": False, "i": "m1-tirt-map-2026.12.0"})
+        conn.execute(text(swap), {"on": True, "i": "m1-counts-2026.11.0"})
+    try:
+        r = s.compute()
+        assert r.status_code == 200, r.text
+        sql = "SELECT model_versions->>'irt' AS irt FROM recommendation WHERE id = :i"
+        assert one(world, sql, i=r.json()["id"]).irt.startswith("m1-counts-")
+    finally:
+        with world.admin.begin() as conn:
+            conn.execute(text(swap), {"on": False, "i": "m1-counts-2026.11.0"})
+            conn.execute(text(swap), {"on": True, "i": "m1-tirt-map-2026.12.0"})

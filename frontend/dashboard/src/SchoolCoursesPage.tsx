@@ -38,7 +38,7 @@ export function SchoolCoursesPage() {
       </header>
       <p className="muted">{t('schoolCourses.help')}</p>
       {notReady || courses.status !== 'ok' || classes.status !== 'ok' || plan.status !== 'ok' ? (
-        <Status state={notReady ?? courses} retry={retry} />
+        <Status state={notReady ?? courses} retry={retry} adminOnly />
       ) : (
         <>
           {!plan.data.active ? (

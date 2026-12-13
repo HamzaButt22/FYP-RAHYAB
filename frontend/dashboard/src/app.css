@@ -176,6 +176,10 @@ body {
   border-block-start: 1px solid var(--border);
   vertical-align: middle;
 }
+.tbl.compact th,
+.tbl.compact td {
+  padding-inline: 14px; /* eight columns: the consent forms table fits 1440 px without a sideways scroll (TC-DASH-14) */
+}
 .chip {
   display: inline-flex;
   align-items: center;

@@ -18,6 +18,7 @@ from collections.abc import Callable, Mapping
 from email.message import EmailMessage
 from functools import partial
 
+from rahyaab_scoring import interests
 from sqlalchemy import Engine, create_engine, text
 
 from rahyaab_api import mail
@@ -39,9 +40,10 @@ STALLED_DAYS = 14  # started, not finished, and nothing played for this long
 HANDLED_QUIET_DAYS = 14  # a flag a teacher marked handled is not raised again for this long
 AUTO_FLAGS = ("not_started", "stalled", "low_confidence", "route_question")
 
-# Which students have a reason for each automatic flag now. low_confidence ignores provisional results (from
-# the interim m1-counts scorer): its confidence rules are themselves interim (scoring.json
-# confidence.interim_rules), so they do not raise teacher flags until the IRT scorer exists. route_question
+# Which students have a reason for each automatic flag now. low_confidence ignores provisional results
+# (interests.PROVISIONAL_M1: m1-counts and the TIRT-MAP model calibrated on simulated answers): their
+# confidence rules are themselves interim (scoring.json confidence.interim_rules), so they do not raise
+# teacher flags until a pilot-calibrated scorer exists. route_question
 # (FR-99, EDGE_CASES 3.3) counts every result: its own anti-push rules already need medium confidence, and
 # a teacher should talk with the student before any re-take or group change.
 _DUE = """
@@ -56,7 +58,7 @@ _DUE = """
              greatest(st.last_active_at, (SELECT max(si.started_at) FROM sitting si
                                           WHERE si.student_id = st.id)) AS last_seen,
              (SELECT r.confidence FROM recommendation r
-              WHERE r.student_id = st.id AND r.model_versions->>'irt' NOT LIKE 'm1-counts%'
+              WHERE r.student_id = st.id AND NOT (r.model_versions->>'irt' LIKE ANY (:provisional_irt))
               ORDER BY r.created_at DESC LIMIT 1) AS confidence
              ,(SELECT r.features->'current_fit'->>'show_routes' FROM recommendation r
               WHERE r.student_id = st.id ORDER BY r.created_at DESC LIMIT 1) AS show_routes
@@ -162,6 +164,7 @@ def refresh_flags(engine: Engine) -> tuple[int, int]:
         "st": STALLED_DAYS,
         "quiet": HANDLED_QUIET_DAYS,
         "auto": list(AUTO_FLAGS),
+        "provisional_irt": [f"{prefix}%" for prefix in interests.PROVISIONAL_M1],
     }
     with engine.begin() as conn:
         closed = conn.execute(

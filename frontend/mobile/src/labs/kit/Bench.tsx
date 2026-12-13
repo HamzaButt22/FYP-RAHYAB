@@ -56,9 +56,6 @@ export function BenchScreen({
       <AppText variant="heading" accessibilityRole="header">
         {title}
       </AppText>
-      <AppText variant="caption" color="muted">
-        {t('bench.draft')}
-      </AppText>
       <View style={[styles.list, { borderColor: colors.border }]} accessibilityRole="tablist">
         <AppText variant="label" style={styles.listHead}>
           {t('bench.progress', { done, total: experiments.length })}
