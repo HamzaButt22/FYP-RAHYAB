@@ -1643,6 +1643,8 @@ def report(
     tag: str,
 ) -> str:
     suffix = f"_{tag}" if tag else ""
+    # the readiness threshold written to m1_item_params.json (40 when the main run's file is current)
+    n_ready = int(m1["selected"]["min_choices"]) if m1 else 40
     title = "V1 M1 and M2 simulation report"
     if tag:
         title += f": sensitivity run `{tag}`"
@@ -1661,8 +1663,9 @@ git-ignored). Every number below is copied from those files by the script; nothi
 > **What this is.** A pre-calibration and model-selection study on public data, as SRS 12.6 plans it. It shows
 > whether the scoring methods can recover traits *under the simulation's assumptions*. It is **not** evidence
 > that the game measures Pakistani students' interests or abilities; that needs the pilot (V2-V6).
-> M3 stays on the deterministic rules plus Pearson congruence (ADR-0006) and M4 stays frozen (ADR-0004);
-> nothing here changes them, the API or the app.
+> M3 stays on the deterministic rules plus Pearson congruence (ADR-0006), and M4 (LLM explanations) stays
+> optional research, post-MVP (SRS 12.6, MVP.md; ADR-0006 lets an LLM only rephrase computed reasons). The
+> M1 parameters exported here are live in the API as a provisional model (section 7); M2's are not.
 
 ## Summary: the SRS r >= .80 criterion
 
@@ -1703,15 +1706,21 @@ git-ignored). Every number below is copied from those files by the script; nothi
 {runs_section}
 ## 7. Limits and next steps
 
-1. Recalibrate both models on pilot data before any production use (SRS 12.6 "Recalibration").
+1. Recalibrate both models on pilot data (SRS 12.6 "Recalibration"). Until then every M1 result stays marked
+   provisional, and the calibrated M2 scorer stays unused.
 2. DIF, parameter recovery and identification above are run on simulated answers. They test the scoring
    method, not the game's own cards and puzzles; T-FAIR-01 DIF on real play needs the pilot. The SRS's third
    choice rule ("ties to no preference") is not simulated: the model has no "no preference" answer yet.
-3. The readiness threshold counts reaction taps as choices. The API passes only forced choices today, so the
-   taps must reach the scorer before the calibrated M1 model can be switched on.
-4. Wiring `interests.estimate_auto` / `abilities.estimate_auto` into the API is a separate, reviewed change
-   (backend/api was out of scope); until then production scores with m1-counts and the interim M2 scorer.
-   `abilities.estimate_auto` stays out of production until the game's puzzles are calibrated.
+3. **M1 is live, provisionally.** Migration 0018 registers `m1-tirt-map-2026.12.0` (this report as its
+   evaluation, the parameter file's SHA-256 as its artifact) and makes it the active `irt` model in place of
+   m1-counts. `POST /v1/results/compute` then passes the student's reaction taps (meh / okay / loved it, 0-2)
+   with the forced choices, and `recommend.recommend()` uses TIRT-MAP when its estimate is ready (at least
+   {n_ready} counted answers, taps included, touching all six types; TC-SCORE-28). Otherwise, and for
+   students without taps, the result falls back to m1-counts. Rollback: re-activate m1-counts in the
+   registry; results then ignore the taps. Re-running the M1 study rewrites `m1_item_params.json`, so the
+   hash in the registry must be updated in the same change.
+4. **M2 is not live.** `abilities.estimate_auto` stays out of production until the game's puzzles are
+   calibrated on pilot data; the API keeps the interim scorer (`abilities.score`).
 
 ## 8. Reproduce
 
