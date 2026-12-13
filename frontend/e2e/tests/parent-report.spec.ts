@@ -84,7 +84,7 @@ test('TC-SHARE-05 strict headers, and the browser reports no blocked script or s
   }
 });
 
-test('TC-SHARE-08 two children on one parent phone: saved only by choice, and no request carries the other child', async ({
+test('TC-SHARE-08 two children on one parent phone: one link shows one child, nothing is kept, no request carries the other child', async ({
   browser,
 }) => {
   const [a, b] = seed().students;
@@ -93,37 +93,19 @@ test('TC-SHARE-08 two children on one parent phone: saved only by choice, and no
   const sent: Request[] = [];
   context.on('request', (r) => sent.push(r));
   const page = await context.newPage();
-  const children = page.locator('#children-list > li');
 
-  // Default: nothing saved, the offer to save is there, the switcher is hidden.
-  await page.goto(a.report_url);
-  await expect(page.getByRole('button', { name: 'Save to this phone' })).toBeVisible();
-  await expect(page.locator('#children')).toBeHidden();
-  expect(await page.evaluate(() => localStorage.getItem('rahyaab.children'))).toBeNull();
-
-  await page.getByRole('button', { name: 'Save to this phone' }).click();
-  await expect(page.getByRole('button', { name: 'Save to this phone' })).toBeHidden();
-  await expect(page.getByRole('heading', { name: 'My children' })).toBeVisible();
-  await expect(children).toHaveText([`${a.nickname} (this report)Remove`]);
-
-  await page.goto(b.report_url);
-  await expect(page.getByRole('link', { name: a.nickname })).toBeVisible(); // A is listed before B is saved
-  await page.getByRole('button', { name: 'Save to this phone' }).click();
-  await expect(children).toHaveText([`${a.nickname}Remove`, `${b.nickname} (this report)Remove`]);
-
-  // Switch from B to A with the list: A's page opens, and the list follows.
-  await page.getByRole('link', { name: a.nickname }).click();
-  await expect(page).toHaveURL(a.report_url);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(a.nickname);
-  await expect(children).toHaveText([`${a.nickname} (this report)Remove`, `${b.nickname}Remove`]);
-
-  // Remove deletes the entry from this phone.
-  await page.getByRole('button', { name: `Remove ${b.nickname} from this phone` }).click();
-  await expect(children).toHaveText([`${a.nickname} (this report)Remove`]);
-  expect(await page.evaluate(() => localStorage.getItem('rahyaab.children'))).not.toContain(tokenOf(b.report_url));
+  // Audit 07 (P-01b): the "Save to this phone" list was removed; a shared phone never lists another child.
+  for (const child of [a, b]) {
+    await page.goto(child.report_url);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(child.nickname);
+    await expect(page.getByRole('button', { name: 'Save to this phone' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'My children' })).toHaveCount(0);
+  }
+  await expect(page.getByRole('link', { name: a.nickname })).toHaveCount(0); // B's page never points to A
+  expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
 
   // What left the phone: each request names at most its own child, never the other one (no Referer either).
-  expect(sent.length).toBeGreaterThan(4);
+  expect(sent.length).toBeGreaterThan(2);
   for (const request of sent) {
     const own = request.url().includes(tokenOf(a.report_url)) ? a : request.url().includes(tokenOf(b.report_url)) ? b : null;
     const others = [a, b].filter((c) => c !== own);
@@ -142,8 +124,6 @@ test('TC-A11Y-07 axe-core finds no serious problems at 320 px, and nothing scrol
   const context = await browser.newContext({ viewport: { width: 320, height: 640 } });
   const page = await context.newPage();
   await page.goto(students[0].report_url);
-  await page.getByRole('button', { name: 'Save to this phone' }).click(); // check with "My children" showing too
-  await expect(page.locator('#children')).toBeVisible();
   expect(await seriousA11yProblems(page)).toEqual([]);
   expect(await scrollsSideways(page)).toBe(false);
 

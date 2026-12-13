@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<main id="report" data-child="{{ nickname }}">
+<main id="report">
   <p class="muted">Family report</p>
   <h1>{{ nickname }}'s paths that fit best right now</h1>
 
@@ -33,10 +33,5 @@
   {% if provisional %}
   <p class="muted small">This is an early result: the scoring is still being finished, so treat it as a first look.</p>
   {% endif %}
-
-  <section class="save" id="save" hidden>
-    <button type="button" id="save-button">Save to this phone</button>
-    <p class="muted small">Only on this phone, so you can switch between your children's reports. Anyone using this phone could open it.</p>
-  </section>
 </main>
 {% endblock %}

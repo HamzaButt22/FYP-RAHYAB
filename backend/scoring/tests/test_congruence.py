@@ -103,3 +103,12 @@ def test_interest_match_is_bounded() -> None:
     for pid, profile in _paths().items():
         match = path_fit(pid, theta, profile, {}, []).contributions["interest"]
         assert 0.0 <= match <= 1.0, pid
+
+
+def test_audit_1_007_a_near_flat_or_broken_profile_has_no_correlation() -> None:
+    """SD below 1e-6 (or a NaN) means no shape to compare: None, so the interest term is dropped."""
+    path = [0.9, 0.1, 0.5, 0.3, 0.7, 0.2]
+    assert pearson([0.5 + 1e-9 * i for i in range(6)], path) is None
+    assert pearson(path, [0.4] * 6) is None
+    assert pearson([math.nan, 0.1, 0.5, 0.3, 0.7, 0.2], path) is None
+    assert pearson(path, path) == pytest.approx(1.0)

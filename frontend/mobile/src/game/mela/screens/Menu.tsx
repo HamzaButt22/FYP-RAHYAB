@@ -1,13 +1,12 @@
 /** Main menu, "Before we start" (privacy + research consent) and avatar selection. */
 import React, { useMemo, useState } from 'react';
-import { BackHandler, TextInput, View } from 'react-native';
+import { Animated, BackHandler, TextInput, View } from 'react-native';
 import { useApp } from '../app/AppContext';
 import { useBack, useMusic } from '../app/hooks';
 import { SaveCorrupt } from '../logic/storage';
 import { useL } from '../ui/layout';
 import { Bg, Btn, Bubble, Char, Check, IconBtn, Img, Panel, Pill, Ribbon, T, Tap, useAppear } from '../ui/kit';
 import { c, CREAM, INK, INK2, LILAC, WHITE } from '../ui/theme';
-import { Animated } from 'react-native';
 
 // =============================================================================== main menu
 export function MainMenu() {
@@ -203,7 +202,7 @@ export function Avatar({ consent }: { consent: boolean }) {
       <Btn at={[gx + 420, 496, 220, 92]} label="That's me!" size={32} pulse onPress={confirm} testID="thats_me" />
       <View style={[L.box(gx, 604, 640, 34), { flexDirection: 'row', alignItems: 'center' }]}>
         <Img src="ui/icon_lock" style={{ width: 20 * L.s, height: 20 * L.s, marginRight: 8 * L.s }} />
-        <T size={18} font="nunito_x" color={INK2}>First name or a nickname only. It stays on this phone.</T>
+        <T size={18} font="nunito_x" color={INK2}>Nickname only, not your real name. It stays on this phone.</T>
       </View>
       <Btn at={[L.left, 620, 170, 80]} label="Leave" icon="back" color="cream" size={26} onPress={() => app.toMenu()} />
     </View>

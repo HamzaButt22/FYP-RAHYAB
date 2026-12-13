@@ -50,8 +50,12 @@ def offered_on(path: Mapping[str, Any], board: str | None) -> bool:
 
 def for_o_level_student(path: Mapping[str, Any], o_level: bool) -> bool:
     """The A Level bundles (paths kept for the O/A-Level situation, FR-104) are ranked only for O Level
-    students, and an O Level student is ranked only on them."""
-    return ("o_a_level" in path.get("situations", [])) == o_level
+    students, and an O Level student is ranked only on them. A Matric student never gets any path that needs
+    O Level first, as a card or as Plan B (Audit 07-017: "A Level subject bundle (after O Level)")."""
+    bundle = "o_a_level" in path.get("situations", [])
+    if o_level:
+        return bundle
+    return not bundle and not any(str(r).startswith("O Level") for r in path.get("requires", []))
 
 
 @dataclass(frozen=True)

@@ -23,6 +23,7 @@ Every test name carries its `TC-` ID from [`TEST_CASES.md`](TEST_CASES.md). CI (
 |---|---|---|---|
 | 18 Nov 2026 | **Persona check:** 17 simulated students (fixed likes plus randomness, 200 plays each on the real 30-choice schedule) and pure random tapping, through the recommender | Clear students got the expected paths. Random tapping was first ranked 100% of the time; after the fix (differentiation ≥ 0.50 and repeated-pair agreement ≥ 0.60) it is ranked about 11% of the time and "fairly sure" about 1% | [`SCIENTIFIC_BASIS.md`](../project/SCIENTIFIC_BASIS.md) §4.3 |
 | Nov 2026 | **Golden profiles:** 200 synthetic students (seeded, no real data) run through the Python scorer; the phone's TypeScript copy must give the same top 3, bands, confidence and mode | Parity test passes in the phone suite above (TC-SCORE-02, T-PAR-03) | `backend/scoring/tools/golden_profiles.py`; `frontend/mobile/src/results/golden.json` |
+| 12 Dec 2026 | **V1 M1/M2 simulation** (feasibility only) on held-out open RIASEC respondents; game choices simulated from their ratings | Calibrated Thurstonian IRT (tirt-map): profile r **0.831** at 40 choices (30 forced choices + 10 taps), **0.874** on the raw scale, so the SRS r ≥ .80 target is met there; 0.795 at 30 choices (not met); the interim count scorer reaches 0.696. Gender DIF: no item flagged, largest ΔR² 0.001 (flag at 0.035). RK-19 identification: with taps the level is identified (level r 0.838, prior share 0.284); with pairs only it is not (level r 0.044), which is why the taps are needed. With a separate 4-item truth the reachable ceiling is about 0.638 (split-half), and tirt-map reaches 0.573, 90% of it. Not evidence that the game measures Pakistani students’ interests (that needs V2–V6). Production still scores with m1-counts until taps reach the API (ADR-0006) | [`V1_M1_SIMULATION_REPORT.md`](V1_M1_SIMULATION_REPORT.md) |
 | 11 Nov 2026 | **O\*NET 31.0 path profiles** built from the O\*NET database | Written into `streams.json` with the O\*NET version and occupation codes | `tools/onet_profiles.py` |
 | Dec 2026 | **Games tested separately** before joining the app (Valley Explorer, Apna Mela, Naya Shehar) | Their own reports | `archive/games/G1-valley-explorer/COMPLETION_REPORT.md`, `archive/games/G3-naya-shehar/docs/TESTING.md` and `MEASUREMENT.md` |
 
@@ -43,7 +44,6 @@ Every test name carries its `TC-` ID from [`TEST_CASES.md`](TEST_CASES.md). CI (
 
 | ID | What | When | Where |
 |---|---|---|---|
-| V1 | Feasibility simulation on 145,828 open RIASEC responses (target r ≥ .80) | **FYP-1, not yet run** | `SCIENTIFIC_BASIS.md` §5 |
 | V2–V8 | Pilot studies: validity against the O\*NET Mini Interest Profiler, reliability, usability (SUS ≥ 70), fairness | FYP-2, after ethics approval | `SCIENTIFIC_BASIS.md` §5–5.2 |
 | Baselines | Random, rules only, questionnaire only, Rahyaab; NDCG@3, top-3 hit rate, κ with a counsellor panel | FYP-2 | `SCIENTIFIC_BASIS.md` §5.2; ADR-0006 |
 | Load | Spike (300 joins in 60 s), soak (8 h), break-point | FYP-2 | `TEST_STRATEGY.md` §3.1 |

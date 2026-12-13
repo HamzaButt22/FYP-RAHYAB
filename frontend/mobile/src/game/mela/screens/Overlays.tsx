@@ -343,7 +343,6 @@ function SettingsOverlay({ close }: { close: () => void }) {
   const L = useL();
   const app = useApp();
   const st = app.settings;
-  const s = app.session;
   useBack(close);
   const cx = L.cx;
   const W = Math.min(1200, L.right - L.left);
@@ -392,7 +391,6 @@ function SettingsOverlay({ close }: { close: () => void }) {
 // =============================================================================== how to play
 function HowTo({ close }: { close: () => void }) {
   const L = useL();
-  const app = useApp();
   const pages = content.dialogues.howto;
   const [i, setI] = useState(0);
   useBack(close);

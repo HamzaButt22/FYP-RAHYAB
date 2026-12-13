@@ -418,3 +418,52 @@ def test_tc_edge_13_the_situation_changes_the_hash_only_when_it_is_set() -> None
     assert c.mode == "university"  # TC-EDGE-11: the mode follows the class; no penalty
     assert c.features["situation"] == "repeating_class" and "situation" not in a.features
     assert [x["stream_id"] for x in c.ranked] == [x["stream_id"] for x in a.ranked]
+
+
+# ------------------------------------------------------------------------- audit safeguards (Phase 2)
+def test_audit_m1_005_no_choices_is_never_ready() -> None:
+    """score([]) gives neutral zeros; `ready` says they are not evidence (FR-51)."""
+    empty = interests.score([])
+    assert empty.choices == 0 and not empty.ready
+    assert not interests.score(play("IRCSEA", rounds=1)[:20]).ready  # 20 < 24 choices
+    assert interests.score(play("IRCSEA", rounds=2)).ready
+    assert not interests.estimate([]).ready  # production path: still the count scorer (ADR-0006)
+    assert interests.estimate([]).model_id == interests.MODEL_ID
+
+
+def test_audit_m1_005_no_choices_gives_no_ranking_before_the_extra_week() -> None:
+    with pytest.raises(recommend.InsufficientEvidence) as e:
+        recommend.recommend([], context(), STREAMS, SCORING)
+    assert e.value.reason == "low_coverage"
+
+
+def test_audit_1_007_no_evidence_at_all_falls_back_to_the_streams_order() -> None:
+    """After the extra week with no interests, abilities or marks, the order is streams.json's, never a guess."""
+    r = recommend.recommend([], context(weeks=5), STREAMS, SCORING)
+    again = recommend.recommend([], context(weeks=5), STREAMS, SCORING)
+    offered = [
+        p["id"] for p in STREAMS["by_class"]["9-10"]["paths"] if rules.offered_on(p, context(weeks=5).board)
+    ]
+    assert [c["stream_id"] for c in r.ranked] == offered[:3]
+    assert r.ranked == again.ranked and r.input_hash == again.input_hash
+    assert r.confidence == "low" and all(c["fit_band"] == "worth_a_look" for c in r.ranked)
+    assert r.extras["no_evidence"] is True
+    some = recommend.recommend(play("IRCSEA", rounds=1)[:5], context(weeks=5), STREAMS, SCORING)
+    assert some.extras["no_evidence"] is False
+
+
+@pytest.mark.parametrize("prefer", ["SIRCEA", "ISRCAE", "SAIECR", "CEISAR", "AEISCR"])
+def test_audit_07_017_a_matric_student_never_gets_an_o_level_path(prefer: str) -> None:
+    """P01: "A Level subject bundle (after O Level)" was Plan B (and even a card) for a Matric student."""
+    o_level_only = {
+        p["id"]
+        for p in STREAMS["by_class"]["9-10"]["paths"]
+        if any(r.startswith("O Level") for r in p.get("requires", []))
+    }
+    assert "a_level" in o_level_only
+    for grade in (9, 10):
+        r = recommend.recommend(
+            play(prefer), recommend.Context(grade=grade, weeks_played=4), STREAMS, SCORING
+        )
+        shown = {c["stream_id"] for c in r.ranked} | {b for c in r.ranked for b in c["plan_b"]}
+        assert not shown & o_level_only, (grade, shown)

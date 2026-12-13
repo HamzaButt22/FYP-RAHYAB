@@ -64,6 +64,11 @@ class InterestScores:
     repeated_pairs: int = 0  # pairs answered more than once
     agreement: float | None = None  # repeated-pair agreement, 0..1; None when too few repeats
 
+    @property
+    def ready(self) -> bool:
+        """Enough choices to report (AUDIT-M1-005): score([]) gives neutral zeros, which are not evidence."""
+        return self.choices >= COUNTS_MIN_CHOICES and self.coverage >= READY_COVERAGE
+
 
 def canonical_pair(pair: str) -> str | None:
     """'S-R' -> 'R-S'; None for anything that is not two different RIASEC letters."""
@@ -260,8 +265,7 @@ def estimate(
     choice_list = list(choices)
     base = score(choice_list)
     if model is None:
-        ready = base.coverage >= READY_COVERAGE
-        return InterestEstimate(base, MODEL_ID, "counts", True, ready, COUNTS_MIN_CHOICES)
+        return InterestEstimate(base, MODEL_ID, "counts", True, base.ready, COUNTS_MIN_CHOICES)
     evidence, counted, seen = _evidence(choice_list, list(ratings), model)
     theta, se = _eap(evidence, model) if model.estimator == "eap" else _map(evidence, model)
     scores = InterestScores(

@@ -217,6 +217,8 @@ export function testsFor(data: StreamsData, path: LibraryPath): { name: string; 
 /** careers.json (FR-61, tools/careers.py): O*NET occupations the paths lead to, with O*NET's credit line. */
 export interface Career {
   code: string;
+  /** The plain Grade 6 name students see (career_names.json); `title` is O*NET's, shown as the source. */
+  name: string;
   title: string;
   description: string;
   types: InterestType[];
@@ -231,9 +233,9 @@ export interface CareersData {
   careers: Career[];
 }
 
-/** The careers a path can lead to, by title (the file is already sorted by title). */
+/** The careers a path can lead to, A to Z by the name students see. */
 export function careersFor(data: CareersData, pathId: string): Career[] {
-  return data.careers.filter((c) => c.paths.includes(pathId));
+  return data.careers.filter((c) => c.paths.includes(pathId)).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export function findCareer(data: CareersData, code: string): Career | null {

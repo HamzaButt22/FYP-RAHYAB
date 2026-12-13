@@ -10,8 +10,9 @@ revoked link, a withdrawn consent or an archived student all get the same 410 pa
 strict CSP with no inline script or style, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`,
 `Cache-Control: no-store` and `noindex`; there are no CORS headers. The link preview names no child.
 Rate limits (RFC-0004): 30 requests a minute per address; 20 unknown tokens in 10 minutes block that address
-for 15 minutes. The page works without JavaScript; parent.js adds Listen (the phone's own voice) and the
-"My children" list, which lives only in the parent's browser (localStorage), off unless the parent saves.
+for 15 minutes. The page works without JavaScript; parent.js adds only Listen (the phone's own voice).
+Nothing is kept in the browser: one link shows one child (FR-105), so a shared phone never lists another
+child's report.
 Entry odds and costs (FR-68) come only from streams.json with a source and a date; otherwise the page says
 to ask the school. Talk-together questions are draft copy for the content review.
 """

@@ -44,10 +44,11 @@ export default function CareerScreen() {
       <Header title={t('career.title')} onBack={goBack} />
       <View style={styles.row}>
         <AppText variant="title" accessibilityRole="header" style={styles.grow}>
-          {career.title}
+          {career.name}
         </AppText>
-        <ListenButton id={`career:${career.code}`} text={`${career.title}. ${suits} ${career.description}`} />
+        <ListenButton id={`career:${career.code}`} text={`${career.name}. ${suits} ${career.description}`} />
       </View>
+      <AppText variant="caption" color="muted">{t('career.onetTitle', { title: career.title })}</AppText>
       <AppText color="secondaryText">{suits}</AppText>
       <AppText>{career.description}</AppText>
 

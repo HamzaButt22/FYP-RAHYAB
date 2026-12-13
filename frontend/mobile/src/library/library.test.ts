@@ -261,16 +261,18 @@ test('TC-LIB-01 career pages (FR-61): O*NET title and description, the paths tha
   assert.match(careers.attribution, /O\*NET® is a trademark of USDOL\/ETA/);
   assert.match(careers.attribution, /has modified all or some of this information/);
   for (const c of careers.careers) {
-    assert.deepEqual(Object.keys(c).sort(), ['code', 'description', 'paths', 'title', 'types']); // no wages or outlook
+    assert.deepEqual(Object.keys(c).sort(), ['code', 'description', 'name', 'paths', 'title', 'types']); // no wages or outlook
+    // Audit 07: students see a short plain name; the O*NET title stays as the source line
+    assert.ok(c.name.length <= 32 && !/[,/]|Except|Including/.test(c.name), `${c.code} name ${c.name}`);
     assert.match(c.code, /^[0-9]{2}-[0-9]{4}\.[0-9]{2}$/);
     assert.equal(c.types.length, 2);
     for (const id of c.paths) assert.ok(findPath(data, id), `${c.code} names an unknown path ${id}`);
   }
   const ics = careersFor(careers, 'ics');
   assert.ok(ics.length >= 3 && ics.every((c) => c.paths.includes('ics')));
-  assert.deepEqual(ics.map((c) => c.title), [...ics.map((c) => c.title)].sort());
+  assert.deepEqual(ics.map((c) => c.name), [...ics.map((c) => c.name)].sort((a, b) => a.localeCompare(b)));
   assert.equal(findCareer(careers, ics[0].code)?.title, ics[0].title);
   assert.equal(findCareer(careers, '00-0000.00'), null);
-  for (const key of ['library.careersTitle', 'library.openCareer', 'career.title', 'career.notFound', 'career.typesLabel', 'career.routeTitle', 'career.routeBody', 'career.license'])
+  for (const key of ['library.careersTitle', 'library.openCareer', 'career.title', 'career.notFound', 'career.typesLabel', 'career.routeTitle', 'career.routeBody', 'career.license', 'career.onetTitle'])
     assert.ok(has(key), `en.json is missing ${key}`);
 });

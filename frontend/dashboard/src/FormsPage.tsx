@@ -141,7 +141,8 @@ function FormsTable({ forms, onRecord }: { forms: ConsentForm[]; onRecord: (form
                 <td>{f.age_band ?? '—'}</td>
                 <td>{yesNo(f.research_opt_in)}</td>
                 <td>{yesNo(f.teacher_visible)}</td>
-                <td>
+                <td className="wrap">
+                  {/* wraps so the Student column fits at 1440 px (Audit 07, D09) */}
                   {f.recorded_at && f.recorded_by
                     ? t('forms.recordedOn', { date: new Date(f.recorded_at).toLocaleDateString('en-GB'), who: f.recorded_by })
                     : '—'}

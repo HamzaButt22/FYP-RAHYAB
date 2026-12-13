@@ -73,6 +73,8 @@ export function MapScreen() {
       <Animated.View pointerEvents="none" style={[L.box(ox + 624, 462, 32, 24), { transform: [{ translateY: marker.interpolate({ inputRange: [0, 1], outputRange: [0, 8 * L.s] }) }] }]}>
         <View style={{ width: 0, height: 0, borderLeftWidth: 16 * L.s, borderRightWidth: 16 * L.s, borderTopWidth: 22 * L.s, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: c('pink') }} />
       </Animated.View>
+      {/* hidden under an overlay: it showed through the stall picker behind its Map button (Audit 07, G10) */}
+      {app.overlays.length === 0 ? (
       <Panel at={[L.left, 578, 380, 124]} radius={24} lip={6} pointerEvents="none">
         <View style={{ flex: 1, paddingHorizontal: 20 * L.s, paddingVertical: 10 * L.s }}>
           <T size={28} font="baloo">Today's plan</T>
@@ -85,6 +87,7 @@ export function MapScreen() {
           </View>
         </View>
       </Panel>
+      ) : null}
       <Btn at={[L.cx - 175, 610, 350, 92]} label="Choose a Stall" size={32} onPress={() => open(null)} pulse testID="choose" />
       <Portrait kind={buddy} expr="talk" x={L.right - 430} y={644} d={100} ring={NAME_COLOR[buddy]} />
       <View pointerEvents="none" style={L.box(L.right - 372, 584, 372, 118)}>

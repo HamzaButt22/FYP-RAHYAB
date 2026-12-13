@@ -24,7 +24,7 @@
       "codeLabel": "Class code from your teacher",
       "codeHint": "6 letters and numbers, like RYB-4K2",
       "nicknameLabel": "Nickname",
-      "nicknameHint": "2 to 20 letters or numbers. Not your real name.",
+      "nicknameHint": "2 to 20 letters, numbers or _. Not your real name.",
       "gradeLabel": "Your class",
       "gradeOption": "Class {{grade}}",
       "birthLabel": "When you were born",
@@ -59,7 +59,7 @@
         "codeLookalike": "Codes never use O, 0, I or 1. Check that letter with your teacher, like RYB-4K2.",
         "codeNotAccepted": "That code didn't work. Check each letter with your teacher.",
         "nicknameRequired": "Choose a nickname, like Kite_10.",
-        "nicknameFormat": "Use 2 to 20 letters or numbers, like Kite_10.",
+        "nicknameFormat": "Use 2 to 20 letters, numbers or _, like Kite_10.",
         "nicknamePhone": "Please don't add a phone number or email. Use a nickname instead.",
         "nicknameFullName": "This looks like a full name. A nickname keeps you private, like Kite_10.",
         "gradeRequired": "Pick your class: 8, 9, 10, 11 or 12.",
@@ -674,7 +674,7 @@
       "full": "The whole letter can be read: the app is as sure as it gets about what you like."
     },
     "canBlur": "If your choices surprise it, some words can blur again. That is fine: there are no right answers.",
-    "early": "This early version reads your choices with a simple count. A better model comes later.",
+    "early": "For now, the app counts which kinds of choices you made most. It is a first look, not a final answer.",
     "readyTitle": "All four weeks are done",
     "readyBody": "Your letter is as clear as your choices make it. Next, see the paths that fit you.",
     "seePaths": "See my paths",
@@ -718,6 +718,7 @@
   "career": {
     "title": "Job",
     "notFound": "We could not find this job.",
+    "onetTitle": "Official job title: {{title}}",
     "typesLabel": "Suits people who enjoy {{types}}.",
     "routeTitle": "How to get there in Pakistan",
     "routeBody": "These paths lead here. Open one to see what it needs first and its entry tests.",
@@ -837,7 +838,7 @@
     },
     "triage": {
       "title": "Clinic Triage Detective",
-      "badge": "Pre-Med / Allied Health • Homeostasis",
+      "badge": "Health and medicine • How the body keeps steady",
       "intro": "Help Dr. Amna check patients. Read the vitals, pick the best first check, and choose the right care step.",
       "vitals": "Vitals",
       "pickCheck": "1. Pick the first check",
@@ -852,7 +853,7 @@
     },
     "logicGrid": {
       "title": "Boolean & Deduction Vault",
-      "badge": "CHC Fluid Reasoning (Gf) • Entry-Test Logic",
+      "badge": "Logic puzzles • Entry test practice",
       "intro": "Read every rule. Set switches A, B and C to ON or OFF so that every rule is true at the same time.",
       "rulesHeading": "Rules",
       "win": "Exact deduction! Solving combined constraints like this builds the core logic tested in ECAT, NET, and LAT.",
@@ -867,7 +868,7 @@
     },
     "spatialNet": {
       "title": "Spatial Blueprint & Rotation",
-      "badge": "CHC Visual-Spatial (Gv) • Engineering & Design",
+      "badge": "Turning shapes in your head • Engineering and design",
       "intro": "Look at the target L-block shape or unfolded box net. Pick the match that is a true rotation (not a flipped mirror).",
       "win": "Sharp spatial eye! Mental rotation training directly improves engineering drawing and geometry.",
       "fail": "Careful — that option is a mirror flip or has a shifted tab. Imagine turning the shape without lifting it off the table.",
@@ -889,7 +890,7 @@
     },
     "dispatchMemory": {
       "title": "Train Dispatch Memory",
-      "badge": "CHC Working Memory (Gwm) • Focus & Math",
+      "badge": "Memory game • Focus and maths",
       "intro": "Platform numbers light up one at a time. Remember them in order. Answer one ticket check. Then tap the platforms in the same order.",
       "memorize": "Watch the board and remember the order",
       "distract": "Quick ticket check before dispatch",
@@ -906,7 +907,7 @@
     },
     "algebraScale": {
       "title": "Balance Scale Algebra",
-      "badge": "Mastery Learning • Visual Equations",
+      "badge": "Practise until you are sure • Equations with pictures",
       "intro": "Each x box hides the same number. Change one pan at a time. If the scale tips, do the same step to the other pan. Win by leaving one x box alone on a balanced scale.",
       "leftPan": "Left pan",
       "rightPan": "Right pan",
@@ -930,7 +931,7 @@
     },
     "chemBalance": {
       "title": "Reaction Recipe Lab",
-      "badge": "Chemistry & Bio Systems • Conservation of Mass",
+      "badge": "Chemistry • Nothing is lost in a reaction",
       "intro": "Change how many of each molecule there are. Atoms never appear or vanish, so every kind of atom must match before and after.",
       "reactants": "Before (Reactants)",
       "products": "After (Products)",
@@ -943,7 +944,7 @@
     },
     "familyTalk": {
       "title": "The Family Table Talk",
-      "badge": "CASEL SEL • Parent Communication",
+      "badge": "Life skills • Talking with your family",
       "intro": "Talk with your family about a real choice. Listen to their worry first, then share facts and a backup plan.",
       "trust": "Family Trust",
       "clarity": "Path Clarity",

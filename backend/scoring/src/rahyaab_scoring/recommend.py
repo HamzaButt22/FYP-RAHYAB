@@ -284,10 +284,13 @@ def recommend(
         )
         for p in paths
     ]
-    if all(not f.contributions for f in fits) and not after_extra_week:
+    no_evidence = all(not f.contributions for f in fits)
+    if no_evidence and not after_extra_week:
         raise InsufficientEvidence("no_clear_pattern", scores.coverage)
 
-    ordered = congruence.rank(fits, top=len(fits))
+    # AUDIT-1-007: with no interests, abilities or marks every fit is 0, so keep streams.json's own order
+    # (a fixed, reviewed order) rather than ranking by id; confidence is low and every band "worth_a_look".
+    ordered = fits if no_evidence else congruence.rank(fits, top=len(fits))
     top = ordered[:3]
     profiles = {p["id"]: p["riasec"] for p in paths}
     by_id = {p["id"]: p for p in paths}
@@ -384,5 +387,9 @@ def recommend(
         model_versions=versions,
         input_hash=input_hash(hash_input),
         is_differentiated=differentiated,
-        extras={"evidence_problem": problem, "after_extra_week": after_extra_week},
+        extras={
+            "evidence_problem": problem,
+            "after_extra_week": after_extra_week,
+            "no_evidence": no_evidence,
+        },
     )

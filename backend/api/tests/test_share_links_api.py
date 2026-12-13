@@ -263,3 +263,13 @@ def test_tc_score_16_the_parent_page_words_the_puzzle_and_marks_reasons() -> Non
     assert say("Kite_10", {"code": "ability_support"}, {}) == ""  # never a claim without the puzzles
     marks = say("Kite_10", {"code": "marks_support"}, {})
     assert marks == "Kite_10's marks in the subjects it needs are good."
+
+
+def test_tc_share_08_nothing_is_kept_on_the_phone(api: TestClient, world: World, pack: str) -> None:
+    # Audit 07 (P-01b): a shared family phone would show one child's report to anyone. FR-105 is now
+    # "one link, one child": nothing is saved in the browser and no other child is ever listed.
+    s, result = with_result(api, world, pack)
+    html = api.get(f"/p/{token_of(make_link(api, s, result['id']))}").text
+    js = api.get("/p/static/parent.js").text
+    assert "Save to this phone" not in html and "My children" not in html and "data-child" not in html
+    assert "localStorage" not in js and "sessionStorage" not in js

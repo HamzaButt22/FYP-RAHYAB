@@ -4,6 +4,7 @@
 import React, { useEffect } from 'react';
 import { Animated, AppState, StyleSheet, View } from 'react-native';
 import { useFonts } from 'expo-font';
+import { StatusBar } from 'expo-status-bar';
 
 import { AppProvider, useApp, type MelaHost } from './app/AppContext.tsx';
 import { LayoutProvider, useL } from './ui/layout.tsx';
@@ -30,13 +31,20 @@ const FONT_FILES = {
 export function MelaGame({ host }: { host: MelaHost }) {
   const [fontsLoaded, fontError] = useFonts(FONT_FILES);
   useGameOrientation('landscape');
-  if (!fontsLoaded && !fontError) return <View style={styles.root} />;
   return (
-    <LayoutProvider>
-      <AppProvider host={host}>
-        <Root />
-      </AppProvider>
-    </LayoutProvider>
+    <>
+      {/* Audit 07 (G07-G12): a full-screen landscape game; the clock and icons sat on top of the HUD */}
+      <StatusBar hidden />
+      {!fontsLoaded && !fontError ? (
+        <View style={styles.root} />
+      ) : (
+        <LayoutProvider>
+          <AppProvider host={host}>
+            <Root />
+          </AppProvider>
+        </LayoutProvider>
+      )}
+    </>
   );
 }
 

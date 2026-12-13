@@ -33,7 +33,12 @@ export function Screen({ children, footer, centered = false, edges = ['top', 'bo
       >
         <View style={[frame, styles.column, !centered && styles.grow]}>{children}</View>
       </ScrollView>
-      {footer ? <View style={[frame, styles.column, styles.footer]}>{footer}</View> : null}
+      {/* the line shows the page scrolls under a pinned button, not behind it (Audit 07: M09, M61) */}
+      {footer ? (
+        <View style={[styles.footerBar, { borderTopColor: colors.border }]}>
+          <View style={[frame, styles.column, styles.footer]}>{footer}</View>
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -44,5 +49,6 @@ const styles = StyleSheet.create({
   centered: { justifyContent: 'center' },
   column: { alignSelf: 'center', gap: space[4] },
   grow: { flexGrow: 1 }, // lets a screen centre a message in the space left (Middle, below)
-  footer: { paddingBottom: space[4], paddingTop: space[2] },
+  footer: { paddingBottom: space[4], paddingTop: space[3] },
+  footerBar: { borderTopWidth: StyleSheet.hairlineWidth },
 });

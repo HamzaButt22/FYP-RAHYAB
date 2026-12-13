@@ -42,11 +42,9 @@ Parents never install anything and never create an account. The student creates 
 
 There are still no parent accounts. Each child shares their own link, and each child's consent is separate.
 
-- **Saving a child:** when a parent opens a report, the page offers **"Save to this phone"**. If the parent accepts, the browser keeps a local list of the child's nickname and report link in `localStorage`, on that device only.
-- **Switching:** the next time any saved report is opened, a **"My children"** switcher (P-01b) shows every saved child.
-- **Nothing on the server links siblings.** The server never learns that two students share a parent, and the list never leaves the parent's browser.
-- **Removing:** "Remove from this phone" deletes an entry. An expired or revoked link shows as "Ask for a new link" and can be removed.
-- **Shared phones:** the save prompt warns that "Anyone using this phone can open saved reports" and defaults to **not saving**.
+- **One link, one child.** A parent with two children opens two links. The page keeps nothing in the browser.
+- **Nothing on the server links siblings.** The server never learns that two students share a parent.
+- **Changed 13 Dec 2026 (Audit 07, P-01b):** the first design let a parent "Save to this phone" and switch between saved children (a `localStorage` list). It was removed: many families share one phone, and anyone using it could open a saved child's report.
 
 ### Consent page (P-02, individual path)
 

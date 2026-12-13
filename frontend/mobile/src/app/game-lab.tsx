@@ -163,7 +163,7 @@ export default function GameLab() {
           context={context}
           crashMessage="The module crashed. The run was closed with quit; see the console."
         />
-        <Button kind="text" label="Leave (sends quit)" onPress={() => playing.run.abandon()} />
+        <Button kind="text" label="Save and leave" onPress={() => playing.run.abandon()} />
       </Screen>
     );
   }

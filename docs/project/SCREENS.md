@@ -112,7 +112,7 @@ After 4 weeks the letter opens as the **Blueprint**, followed by optional **"Try
 | ID | Screen | Contents |
 |---|---|---|
 | P-01 | Family report | The child's top paths in plain English, reasons, honest entry odds, cost and duration ranges, Plan B, a "talk about it together" checklist, disclaimer. Branch logo only; no mascot |
-| P-01b | My children | A parent's saved children on this phone only (opt-in), with a switcher; expired links shown as "ask for a new link" (FR-105) |
+| P-01b | ~~My children~~ (removed 13 Dec 2026) | Retired after Audit 07: a list saved on a shared family phone let anyone open another child's report. Each link now shows one child only (FR-105) |
 | P-02 | Family OK (built 10 Dec 2026, `/c/<token>`, for a student on their own) | Who is asking, what the app does, exactly what is kept; relation (mother, father, guardian) and the guardian statement; **Yes, I agree / No**; after an OK, a new link offers **Take back my OK** (FR-70). No phone, name or email is asked for |
 | P-03 | PDF / image | One-page WhatsApp-friendly version, readable in greyscale |
 | P-04 | Upgrade (future) | Detailed family PDF or a counsellor session; outside SRS v1.1 scope (see §5) |

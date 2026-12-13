@@ -186,11 +186,11 @@ export default function StreamScreen() {
             <Pressable
               key={c.code}
               accessibilityRole="button"
-              accessibilityLabel={tx('library.openCareer', { name: c.title })}
+              accessibilityLabel={tx('library.openCareer', { name: c.name })}
               onPress={() => router.push({ pathname: '/career/[code]', params: { code: c.code } })}
               style={({ pressed }) => [styles.similar, card, pressed && { backgroundColor: colors.sunken }]}
             >
-              <AppText>{c.title}</AppText>
+              <AppText>{c.name}</AppText>
             </Pressable>
           ))}
         </Section>

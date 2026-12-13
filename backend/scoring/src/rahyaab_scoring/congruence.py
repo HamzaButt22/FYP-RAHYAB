@@ -30,6 +30,7 @@ MARKS_SUBJECTS = ("overall", "math", "physics", "chemistry", "biology", "compute
 # on the Phi scale, a spread below 0.15 means all six interests lie within a narrow band. It only decides
 # whether interests count at all; whether a result is ranked early is recommend.RANK_MIN_DIFFERENTIATION.
 MIN_DIFFERENTIATION = 0.15
+MIN_SD = 1e-6  # a profile flatter than this has no shape (AUDIT-1-007)
 
 
 def phi(x: float) -> float:
@@ -47,13 +48,17 @@ def cosine(a: Sequence[float], b: Sequence[float]) -> float:
 
 
 def pearson(a: Sequence[float], b: Sequence[float]) -> float | None:
-    """Pearson correlation of two profiles; None when either profile is flat (no shape to compare)."""
+    """Pearson correlation of two profiles; None when either profile is flat or not a number.
+
+    AUDIT-1-007: a standard deviation below MIN_SD has no shape to compare (and would divide by ~0)."""
+    if not all(math.isfinite(x) for x in (*a, *b)):
+        return None
     ma, mb = sum(a) / len(a), sum(b) / len(b)
     da = [x - ma for x in a]
     db = [y - mb for y in b]
     sa = math.sqrt(sum(x * x for x in da))
     sb = math.sqrt(sum(y * y for y in db))
-    if sa < 1e-12 or sb < 1e-12:
+    if sa / math.sqrt(len(a)) < MIN_SD or sb / math.sqrt(len(b)) < MIN_SD:
         return None
     return sum(x * y for x, y in zip(da, db, strict=True)) / (sa * sb)
 

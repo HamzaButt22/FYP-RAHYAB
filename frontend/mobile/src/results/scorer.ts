@@ -17,6 +17,7 @@ interface Path {
   subjects?: unknown[];
   boards?: string[];
   situations?: string[];
+  requires?: string[];
 }
 interface Gate {
   id: string;
@@ -131,14 +132,17 @@ export function scoreAbilities(answers: readonly Answer[]): Record<string, numbe
 const WEIGHTS = { interest: 0.55, ability: 0.35, marks: 0.1 } as const;
 type Term = keyof typeof WEIGHTS;
 
+const MIN_SD = 1e-6; // congruence.py: a flatter profile has no shape (AUDIT-1-007)
+
 function pearson(a: number[], b: number[]): number | null {
+  if (![...a, ...b].every(Number.isFinite)) return null;
   const ma = a.reduce((s, x) => s + x, 0) / a.length;
   const mb = b.reduce((s, x) => s + x, 0) / b.length;
   const da = a.map((x) => x - ma);
   const db = b.map((y) => y - mb);
   const sa = Math.sqrt(da.reduce((s, x) => s + x * x, 0));
   const sb = Math.sqrt(db.reduce((s, y) => s + y * y, 0));
-  if (sa < 1e-12 || sb < 1e-12) return null;
+  if (sa / Math.sqrt(a.length) < MIN_SD || sb / Math.sqrt(b.length) < MIN_SD) return null;
   return da.reduce((s, x, i) => s + x * db[i], 0) / (sa * sb);
 }
 
@@ -304,6 +308,13 @@ export interface Card {
   doors: DoorJson[];
   plan_b: string[];
 }
+/** rules.py for_o_level_student: bundles only for O Level students; never an O-Level-only path for Matric. */
+function forOLevelStudent(p: Path, oLevel: boolean): boolean {
+  const bundle = (p.situations ?? []).includes('o_a_level');
+  if (oLevel) return bundle;
+  return !bundle && !(p.requires ?? []).some((r) => String(r).startsWith('O Level'));
+}
+
 export interface LocalResult {
   mode: string;
   confidence: 'medium' | 'low';
@@ -368,7 +379,7 @@ export function recommend(
   const oLevel = group !== '11-12' && (context.situation === 'o_a_level' || context.current_group === 'o_level');
   if (oLevel) group = '9-10';
   const paths = data.by_class[group].paths.filter(
-    (p) => (!p.boards?.length || (context.board !== null && p.boards.includes(context.board))) && (p.situations ?? []).includes('o_a_level') === oLevel
+    (p) => (!p.boards?.length || (context.board !== null && p.boards.includes(context.board))) && forOLevelStudent(p, oLevel)
   );
   const scores = scoreInterests(choices);
   const diff = differentiation(scores.theta);
@@ -383,11 +394,13 @@ export function recommend(
     ((p.subjects?.length ? p.subjects : m3.congruence.marks_subjects?.[p.id]) ?? []).filter((x): x is string => typeof x === 'string');
   const differentiated = diff >= minDiff;
   const fits = paths.map((p) => pathFit(p, scores.theta, ability, context.marks, subjects(p), minDiff));
-  if (fits.every((f) => Object.keys(f.contributions).length === 0) && !afterExtraWeek) {
+  const noEvidence = fits.every((f) => Object.keys(f.contributions).length === 0);
+  if (noEvidence && !afterExtraWeek) {
     throw new InsufficientEvidence('no_clear_pattern');
   }
 
-  const ordered = [...fits].sort(byFit);
+  // recommend.py (AUDIT-1-007): with no evidence at all keep streams.json's own order
+  const ordered = noEvidence ? fits : [...fits].sort(byFit);
   const top = ordered.slice(0, 3);
   const byId = new Map(paths.map((p) => [p.id, p]));
   const profiles = new Map(paths.map((p) => [p.id, p.riasec]));

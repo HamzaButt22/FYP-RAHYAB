@@ -1,7 +1,8 @@
 """Write the career pages' data (FR-61, screen S-16) to design/game/frameworks/careers.json.
 
 Each career is an O*NET occupation that a path leads to (the `onet_codes` in each path's `riasec_source` in
-streams.json, from path_occupations.json). The file keeps the O*NET title and description unchanged, the
+streams.json, from path_occupations.json). The file keeps the O*NET title and description unchanged, adds
+a plain Grade 6 name from career_names.json (what students see first), and the
 career's two strongest interest types, and the Pakistani paths that lead to it (our addition). No US wages
 or outlook. `pnpm streams` copies it into the app, which never calls O*NET (works offline, FR-65).
 
@@ -47,12 +48,17 @@ def build(
                 paths.setdefault(code, [])
                 if path["id"] not in paths[code]:
                     paths[code].append(path["id"])
+    names = json.loads((FRAMEWORKS / "career_names.json").read_text(encoding="utf-8"))
+    unnamed = sorted(c for c in paths if c not in names)
+    if unnamed:
+        sys.exit(f"codes with no plain name in career_names.json: {unnamed}")
     missing = sorted(c for c in paths if c not in by_code)
     if missing:
         sys.exit(f"codes in streams.json that are not in occupation_data.csv: {missing}")
     careers = [
         {
             "code": code,
+            "name": names[code],
             "title": by_code[code]["Title"],
             "description": by_code[code]["Description"],
             "types": sorted(scores.get(code, {}), key=lambda t: -scores[code][t])[:2],
