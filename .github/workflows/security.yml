@@ -41,6 +41,11 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           queries: security-extended
+          # archive/ holds read-only history (old prototypes and stand-alone game builds) that is never built or
+          # deployed; the app's ported copies are scanned where they live. See archive/README.md.
+          config: |
+            paths-ignore:
+              - archive
       - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4
 
   dependency-review:
