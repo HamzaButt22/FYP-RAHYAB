@@ -4,7 +4,7 @@ What has been done so far, in detail. Everything listed here is in this reposito
 
 16 Nov 2026: the interface is now English only (ADR-0016); entries below are kept as written.
 
-11 Dec 2026: for progress after 13 Nov see [`docs/project/DEV_LOG.md`](../docs/project/DEV_LOG.md), and for test and experiment results see [`docs/testing/EVIDENCE.md`](../docs/testing/EVIDENCE.md). The stand-alone games and the old prototypes are now in `archive/games/` and `archive/prototypes/`; the original game design documents are in `design/game/sources/`.
+11 Dec 2026: for progress after 13 Nov see [`docs/project/DEV_LOG.md`](../../docs/project/DEV_LOG.md), and for test and experiment results see [`docs/testing/EVIDENCE.md`](../../docs/testing/EVIDENCE.md). The stand-alone games and the old prototypes are now in `archive/games/` and `archive/prototypes/`; the original game design documents are in `design/game/sources/`.
 
 ## 1. Research (`docs/research/`)
 
@@ -34,7 +34,7 @@ What has been done so far, in detail. Everything listed here is in this reposito
 - **Mascot:** 10 poses (messenger, listening, curious, thinking, reading, headphones, sleeping, waving, celebrating, plain), each in light and dark, as SVG plus PNG at 1×, 2× and 3×. The dark versions have a cream outline, drawn as real shapes so React Native can render it.
 - **App icons:** iOS/Expo, the Android adaptive set (foreground, background, monochrome), light and dark splash screens, and favicons.
 - **Other:** the Play Store feature graphic (1024 × 500) and `BRAND_GUIDELINES.md`.
-- **Index:** [`design/APPROVED.md`](../design/APPROVED.md) lists every approved design and where its editable file is.
+- **Index:** [`design/APPROVED.md`](../../design/APPROVED.md) lists every approved design and where its editable file is.
 
 ## 3. Design system (`design/tokens/`, `design/specs/`, Figma)
 
@@ -174,7 +174,7 @@ What has been done so far, in detail. Everything listed here is in this reposito
   - the test strategy and plan;
   - 131 test cases with acceptance criteria (including spike, soak, break-point, monkey and chaos tests);
   - a table of who can access what.
-- **35 diagrams** in `docs/architecture/diagrams/`, as PlantUML files in standard notation with SVG and PNG exports (package, composite structure and profile diagrams added on 5 Nov):
+- **35 diagrams** (archived on 22 Dec 2026 in `archive/diagrams-plantuml/`; the FYP-I set in `docs/university/fyp1-diagrams/` replaces them), first in `docs/architecture/diagrams/`, as PlantUML files in standard notation with SVG and PNG exports (package, composite structure and profile diagrams added on 5 Nov):
   - C4, levels 1 to 4;
   - UML class, object, component and deployment diagrams;
   - a use-case diagram;
@@ -269,5 +269,5 @@ All merged into `main` through pull requests, with CI green:
 
 ## Where to start
 
-- [`docs/README.md`](../docs/README.md): all documents.
-- [`design/README.md`](../design/README.md): all design files.
+- [`docs/README.md`](../../docs/README.md): all documents.
+- [`design/README.md`](../../design/README.md): all design files.

@@ -4,23 +4,38 @@ A game-based stream and career guidance app for Pakistani students in classes 8�
 
 Final Year Project, BS Computer Science, Riphah International University (2026–27). Team: Zahid Bashir, Hamza Butt, Muhammad Daniyal Sarwar. Supervisor: Zeeshan Ali.
 
+## Status: FYP-I and FYP-II
+
+The FYP-I report (*RahYaab Part 1 documentation*) sets the scope. Its diagrams and logical design are in [`docs/university/fyp1-diagrams/`](docs/university/fyp1-diagrams/) and `docs/university/RahYaab - Logical Design.docx`.
+
+| | What | Where |
+|---|---|---|
+| **FYP-I: built** | Student onboarding with a class code and age gate; paper consent slip claim | `frontend/mobile/`, `backend/api/` |
+| | Weekly play loop: Week 0 practice and three games (Naya Shehar, Valley Explorer, Apna Mela) | `frontend/mobile/` |
+| | Encrypted offline outbox (SQLite + SQLCipher) and batch sync | `frontend/mobile/` |
+| | FastAPI + PostgreSQL 16: join, consent, event validation, quarantine | `backend/api/`, `database/` |
+| | Teacher and admin web dashboard with MFA (React + Vite) | `frontend/dashboard/` |
+| **FYP-II: built early** (in the code, evaluated in FYP-II) | Interest and ability models (M1 Thurstonian, M2 Rasch) and the recommendation pipeline (M3) | `backend/scoring/`, `tools/ml_experiments/` |
+| | Results screen with "Why this?", parent report share link | `frontend/mobile/`, `backend/api/` (results, share links, parent) |
+| | Courses, Skill Labs and topic checks (extra work beyond the report) | `frontend/mobile/`, `backend/api/` (courses) |
+| **FYP-II: not done yet** | Hosted deployment; school pilot and validation studies (V2–V8) | `docs/devops/DEPLOYMENT.md`, `docs/project/SCIENTIFIC_BASIS.md` |
+
 ## Repository layout
 
 | Folder | What | Start here |
 |---|---|---|
 | `frontend/mobile/` | Student app: Expo SDK 58, React Native, TypeScript | `frontend/mobile/README.md` |
-| `frontend/dashboard/` | Teacher and admin dashboard: React + Vite (FYP-2) | `frontend/dashboard/README.md` |
+| `frontend/dashboard/` | Teacher and admin dashboard: React + Vite, MFA | `frontend/dashboard/README.md` |
 | `backend/api/` | API: FastAPI, Python 3.13, Alembic migrations | `backend/README.md` |
-| `backend/scoring/` | Scoring models: interests (M1), abilities (M2), ranking and eligibility (M3) | `backend/README.md` |
+| `backend/scoring/` | Scoring models (FYP-II, built early): interests (M1), abilities (M2), ranking and eligibility (M3) | `backend/README.md` |
 | `database/` | PostgreSQL 16 schema design, role set-up, development seed | `database/README.md` |
 | `infra/docker/` | Docker Compose for local development and the pilot server; Caddy | `docs/devops/DEPLOYMENT.md` |
-| `infra/k8s/` | Unused draft Kubernetes manifests, not checked in CI or deployed; the pilot deploys with Docker Compose over SSH | `docs/devops/DEPLOYMENT.md` §7 |
 | `infra/backup/` | Nightly encrypted, off-site database backup image | `infra/backup/Dockerfile` |
 | `.github/` | CI/CD workflows, Dependabot, PR and issue templates | `docs/devops/CI_CD.md` |
+| `tools/` | Development and CI scripts (docs audit, content checks, seeds) and the ML experiments | `tools/dev.py` |
 | `design/` | Brand, design tokens, screen designs, game design and framework data; the original game design documents in `design/game/sources/` | `design/README.md` |
-| `docs/` | SRS, MVP, plan, architecture, API spec, security, privacy, tests, research | `docs/README.md`; to review the project, `docs/project/AUDIT_GUIDE.md` |
-| `project-summary/` | One-page overview of the project so far | `project-summary/README.md` |
-| `archive/` | Read-only: superseded work (Big Five demo, RIASEC browser game, draw.io diagrams), the earlier prototypes (`archive/prototypes/`) and the stand-alone game builds G1–G4 (`archive/games/`) that the app's games were ported from | `docs/game/GAMES_INTEGRATION.md` |
+| `docs/` | SRS, MVP, plan, architecture, API spec, security, privacy, tests, research; FYP-I report diagrams in `docs/university/` | `docs/README.md`; to review the project, `docs/project/AUDIT_GUIDE.md` |
+| `archive/` | Read-only history: superseded designs and documents, old diagram sets, draft Kubernetes manifests, the earlier prototypes and the stand-alone game builds G1–G4 that the app's games were ported from | [`archive/README.md`](archive/README.md) |
 
 ## Quick start
 

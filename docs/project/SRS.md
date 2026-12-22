@@ -230,7 +230,7 @@ Benefits and goals:
 | **[N4]** | … / `hci_accessibility_color.md` |
 | **[N5]** | … / `competitor_features_flows.md` |
 | **[N6]** | … / `pakistan_mobile_context_nfrs.md` |
-| **[REV]** | *Rahyaab FYP review* (29 Oct 2026), `docs/project/FYP_REVIEW.md` |
+| **[REV]** | *Rahyaab FYP review* (29 Oct 2026), `archive/reviews/FYP_REVIEW.md` (archived) |
 | **[GD]** | *Rahyaab Game Design Document*, final v3 (`design/game/GAME_DESIGN.md`) and its framework data (`design/game/frameworks/`). Supersedes [REV] and earlier design drafts |
 | **[BR]** | Brand and design system: `design/brand/BRAND_GUIDELINES.md`, `design/tokens/` |
 | **[PROTO]** | Git branch `wip/hamza-career-game-prototype`, folder `archive/prototypes/career-game-prototype/` (engine modules `power_grid`, `glyph_sequence`, `calibration`, `session_log`, `aggregate`, `stream_transformation_engine`, `telemetry_schema`) |

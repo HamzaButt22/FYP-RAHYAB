@@ -11,7 +11,7 @@
 
 This document shows how Rahyaab is built, in **C4** levels and **UML** views, with data-flow and data-model diagrams.
 
-Every diagram is an editable **PlantUML** source (`.puml`) in [`diagrams/`](diagrams/README.md), drawn in standard UML, C4, DFD and ERD notation, with SVG and PNG exports beside it. The older drawings in the repository's `System Design/` folder describe the superseded Big Five design.
+**Diagrams (22 Dec 2026):** the PlantUML set that this document first linked (C4, UML, DFD and per-area ERDs) was archived on 22 Dec 2026 in [`archive/diagrams-plantuml/`](../../archive/diagrams-plantuml/README.md) (subfolders `c4/`, `uml/`, `dfd/`, `erd/`, `devops/`). The diagrams kept are the FYP-I report set in [`docs/university/fyp1-diagrams/`](../university/fyp1-diagrams/): the module diagram, the activity diagram, the use case diagram, three system sequence diagrams and the crow's-foot ERD (22 tables). The names below still identify each removed view, and the tables keep their descriptions.
 
 ## 1. Goals, constraints and quality attributes
 
@@ -42,8 +42,6 @@ Every diagram is an editable **PlantUML** source (`.puml`) in [`diagrams/`](diag
 
 ## 2. C4 level 1: system context
 
-![C4 context](diagrams/c4/c4-1-context.svg)
-
 **Users:**
 - **Students** play in the app.
 - **Parents** get a link through WhatsApp; they need no app and no account.
@@ -60,8 +58,6 @@ Errors are found from the API's own logs (request IDs, no personal data); no cra
 
 ## 3. C4 level 2: containers
 
-![C4 containers](diagrams/c4/c4-2-containers.svg)
-
 | Container | Technology | Responsibility |
 |---|---|---|
 | Mobile app | Expo SDK 58, React Native 0.88, TypeScript, inkjs, Skia, Reanimated, Rive | Game, results, library, sharing, read-aloud; provisional offline result |
@@ -76,17 +72,11 @@ Errors are found from the API's own logs (request IDs, no personal data); no cra
 
 **API (modular monolith, ADR-0012).** Each router module owns its tables. Cross-cutting middleware applies identity, RBAC and tenant scope, the consent gate, rate limits, security headers and problem+json errors.
 
-![API components](diagrams/c4/c4-3-components-api.svg)
-
 **Mobile app.** The week loop drives the Ink story and the task modules. Every interaction becomes an envelope-v3 event, committed to the outbox before the story moves on. The sync worker uploads it later.
-
-![App components](diagrams/c4/c4-3-components-app.svg)
 
 ## 5. C4 level 4: code (the scoring package)
 
 The `rahyaab_scoring` pipeline uses strategy interfaces (`Estimator`, `Recommender`, `Explainer`), so models can be swapped through the registry without changing the pipeline (RFC-0003).
-
-![Scoring classes](diagrams/c4/c4-4-code-scoring.svg)
 
 ## 6. Deployment
 
@@ -99,60 +89,58 @@ One Ubuntu VM runs Docker Compose:
 
 Environments and the release process are in `docs/devops/CI_CD.md`.
 
-![Deployment](diagrams/uml/deployment.svg)
-
 ## 7. UML structural views
 
 | Diagram | What it shows |
 |---|---|
-| [Class diagram (domain model)](diagrams/uml/class-domain.svg) | The 21 domain classes, with multiplicities and composition. `GuardianContact` is «restricted»; `RawEvent` and `AuditLog` are «append-only»; `Recommendation` is «immutable». |
-| [Object diagram](diagrams/uml/object-snapshot.svg) | A snapshot of one student (Kite_10, class 9-B) mid-pilot: consent, a week-2 run, one event, one trait estimate, a recommendation, a path card and a share link. |
-| [Component diagram](diagrams/uml/component.svg) | Provided and required interfaces: REST /v1, HTML /p /c, IScoring, IOutbox, SQL, O*NET. |
-| [Deployment diagram](diagrams/uml/deployment.svg) | Devices, execution environments and artefacts (§6). |
-| [Package diagram](diagrams/uml/package.svg) | Monorepo packages and their «import», «use» and «deploy» dependencies (ADR-0014) |
-| [Composite structure diagram](diagrams/uml/composite-structure.svg) | The internal parts, ports and connectors of the scoring service (RFC-0003) |
-| [Profile diagram](diagrams/uml/profile.svg) | The Rahyaab data-protection profile: «Pseudonymous», «Restricted», «AppendOnly», «Immutable» and «ResearchOnly» stereotypes extending UML metaclasses, applied to the domain packages |
+| Class diagram (domain model) | The 21 domain classes, with multiplicities and composition. `GuardianContact` is «restricted»; `RawEvent` and `AuditLog` are «append-only»; `Recommendation` is «immutable». |
+| Object diagram | A snapshot of one student (Kite_10, class 9-B) mid-pilot: consent, a week-2 run, one event, one trait estimate, a recommendation, a path card and a share link. |
+| Component diagram | Provided and required interfaces: REST /v1, HTML /p /c, IScoring, IOutbox, SQL, O*NET. |
+| Deployment diagram | Devices, execution environments and artefacts (§6). |
+| Package diagram | Monorepo packages and their «import», «use» and «deploy» dependencies (ADR-0014) |
+| Composite structure diagram | The internal parts, ports and connectors of the scoring service (RFC-0003) |
+| Profile diagram | The Rahyaab data-protection profile: «Pseudonymous», «Restricted», «AppendOnly», «Immutable» and «ResearchOnly» stereotypes extending UML metaclasses, applied to the domain packages |
 
 ## 8. UML behavioural views
 
 **Use cases.** UC-01 to UC-15 from SRS §11, plus UC-16 for read-aloud and accessibility settings.
 
-![Use cases](diagrams/uml/use-case.svg)
+![Use cases (FYP-I)](../university/fyp1-diagrams/rahyaab-use-case-diagram.svg)
 
 **Sequence diagrams:**
 
 | Flow | Diagram | Key points |
 |---|---|---|
-| Join and consent | [seq-01](diagrams/uml/seq-01-join-consent.svg) | Rate limit; age gate; the consent state decides whether sync is allowed |
-| Play a week and sync | [seq-02](diagrams/uml/seq-02-play-sync.svg) | Commit before advancing; batch upload with idempotency; quarantine |
-| Compute results | [seq-03](diagrams/uml/seq-03-compute-results.svg) | Evidence rule; active models; immutable stored result; "Why this?" |
-| Share with a parent | [seq-04](diagrams/uml/seq-04-share-parent.svg) | Token shown once; hash stored; expiry and revocation |
-| Staff login and roster | [seq-05](diagrams/uml/seq-05-staff-login.svg) | argon2id + TOTP; RBAC and tenant scope; every read audited |
+| Join and consent | seq-01 | Rate limit; age gate; the consent state decides whether sync is allowed |
+| Play a week and sync | seq-02 | Commit before advancing; batch upload with idempotency; quarantine |
+| Compute results | seq-03 | Evidence rule; active models; immutable stored result; "Why this?" |
+| Share with a parent | seq-04 | Token shown once; hash stored; expiry and revocation |
+| Staff login and roster | seq-05 | argon2id + TOTP; RBAC and tenant scope; every read audited |
 
 **State machines:**
 
 | Object | Diagram | Why it matters |
 |---|---|---|
-| Consent | [state-consent](diagrams/uml/state-consent.svg) | Pending → Granted → Withdrawn → Deleted; 30-day purge |
-| Week run | [state-week-run](diagrams/uml/state-week-run.svg) | Planner → 3 scenes (dialogue, choices, tasks, reaction) → value moment → diary; resume after a pause or kill |
-| Outbox event | [state-outbox-event](diagrams/uml/state-outbox-event.svg) | Queued, Held (no consent), Sending, Acked, Rejected, Purged |
-| Share link | [state-share-link](diagrams/uml/state-share-link.svg) | Active → Revoked or Expired → Deleted |
+| Consent | state-consent | Pending → Granted → Withdrawn → Deleted; 30-day purge |
+| Week run | state-week-run | Planner → 3 scenes (dialogue, choices, tasks, reaction) → value moment → diary; resume after a pause or kill |
+| Outbox event | state-outbox-event | Queued, Held (no consent), Sending, Acked, Rejected, Purged |
+| Share link | state-share-link | Active → Revoked or Expired → Deleted |
 
-**Activity diagrams:**
+**Activity diagrams.** The FYP-I activity diagram is [`rahyaab-activity-diagram.svg`](../university/fyp1-diagrams/rahyaab-activity-diagram.svg).
 
 | Diagram | Flow |
 |---|---|
-| [activity-onboarding](diagrams/uml/activity-onboarding.svg) | Code or individual path → age gate → assent → profile → consent → prologue |
-| [activity-play-week](diagrams/uml/activity-play-week.svg) | The full week loop, with commit points |
-| [activity-recommendation](diagrams/uml/activity-recommendation.svg) | Evidence → M1, M2 and values in parallel → confidence → recommender → gates → Plan B → explanations → store |
+| activity-onboarding | Code or individual path → age gate → assent → profile → consent → prologue |
+| activity-play-week | The full week loop, with commit points |
+| activity-recommendation | Evidence → M1, M2 and values in parallel → confidence → recommender → gates → Plan B → explanations → store |
 
 ## 9. Data flow diagrams
 
 | Level | Diagram |
 |---|---|
-| Level 0 (context) | [dfd-0-context](diagrams/dfd/dfd-0-context.svg) |
-| Level 1 (8 processes, 8 data stores) | [dfd-1](diagrams/dfd/dfd-1.svg) |
-| Level 2 of process 4.0, Score and recommend | [dfd-2-scoring](diagrams/dfd/dfd-2-scoring.svg) |
+| Level 0 (context) | dfd-0-context |
+| Level 1 (8 processes, 8 data stores) | dfd-1 |
+| Level 2 of process 4.0, Score and recommend | dfd-2-scoring |
 
 The data stores D1–D8 map to tables as follows:
 
@@ -169,13 +157,15 @@ The data stores D1–D8 map to tables as follows:
 
 ## 10. Data model
 
+The FYP-I crow's-foot ERD of the 22 report tables is [`rahyaab-erd.svg`](../university/fyp1-diagrams/rahyaab-erd.svg); the column-level design is `docs/university/RahYaab - Logical Design.docx`.
+
 | Diagram | Scope |
 |---|---|
-| [ERD overview](diagrams/erd/erd-0-overview.svg) | All entities and relationships |
-| [Identity and consent](diagrams/erd/erd-1-identity-consent.svg) | School, class, student, guardian contact, consent, device |
-| [Gameplay and telemetry](diagrams/erd/erd-2-gameplay-telemetry.svg) | Sitting, game run, raw event, quarantine, item, content pack |
-| [Results and library](diagrams/erd/erd-3-results-library.svg) | Trait estimate, recommendation, model version, share link, stream, rule, career, saved item |
-| [Staff and operations](diagrams/erd/erd-4-staff-operations.svg) | Staff user, note, flag, audit log, panel label |
+| ERD overview | All entities and relationships |
+| Identity and consent | School, class, student, guardian contact, consent, device |
+| Gameplay and telemetry | Sitting, game run, raw event, quarantine, item, content pack |
+| Results and library | Trait estimate, recommendation, model version, share link, stream, rule, career, saved item |
+| Staff and operations | Staff user, note, flag, audit log, panel label |
 
 **The reviewed DDL is [`database/schema.sql`](../../database/schema.sql)** (PostgreSQL 16; it passes the PostgreSQL parser). Key choices:
 - `raw_event` is append-only and partitioned by month on its UUIDv7 key, so `ON CONFLICT (event_id)` deduplication works across partitions.

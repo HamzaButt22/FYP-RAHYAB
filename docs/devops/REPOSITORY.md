@@ -30,12 +30,12 @@ The GitHub repository (`HamzaButt22/FYP-RAHYAB`) and the local folder (`W:\Devel
 | — | `backend/scoring/` (new: congruence ranking with tests) | Scoring models (M1–M3) |
 | `docs/architecture/data/schema.sql` | `database/schema.sql` (+ `set_role_passwords.sql`, `seed/dev_seed.sql`) | The database |
 | `docs/devops/templates/` | `infra/docker/` (Compose, Caddy, `.env.example`) | Deployment on one VM |
-| — | `infra/k8s/` (new: Kustomize base + staging and production overlays) | Deployment on Kubernetes when needed |
+| — | `infra/k8s/` (new: Kustomize base + staging and production overlays; archived on 22 Dec 2026 in `archive/infra-k8s-draft/`) | Deployment on Kubernetes when needed |
 | — | `infra/backup/` (new: backup image: `pg_dump` → `age` → off-site) | Nightly encrypted backups |
 | — | `.github/workflows/` (`ci.yml`, `security.yml`, `release.yml`, `mobile-build.yml`) and `.github/dependabot.yml` | CI/CD |
 | `career-game-prototype/` | `archive/prototypes/career-game-prototype/` | Reference for porting the planning task and telemetry |
 | `RahYaab Application/` | `archive/prototypes/rahyaab-application/` | Reference only. **Never give a build of it to students:** it shows a demo admin login, uses a non-cryptographic password hash, keeps data in plain storage, and has no role, ownership or consent checks (`docs/project/REVIEW_LOG.md`, prototype pack) |
-| `riasec_career_game/`, `demos/big-five-game/`, `System Design/` | `archive/riasec-career-game/`, `archive/big-five-game/`, `archive/system-design-drawio/` | Superseded; kept for history. They can be removed from `main` later after a tag (§4) |
+| `riasec_career_game/`, `demos/big-five-game/`, `System Design/` | `archive/riasec-career-game/`, `archive/big-five-game/`, `archive/system-design-drawio/` | Superseded; kept for history. They can be removed from `main` later after a tag (§4). The PlantUML diagrams were also archived, in `archive/diagrams-plantuml/` (22 Dec 2026) |
 
 The full layout is described in the root `README.md`.
 

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="950" height="1815" viewBox="0 0 950 1815" font-family="Arial, Helvetica, sans-serif" role="img" aria-label="RahYaab high-level system modules">
+<rect width="950" height="1815" fill="#ffffff"/>
+<g fill="none" stroke="#000000" stroke-width="3">
+<rect x="70" y="45" width="810" height="1340"/>
+<rect x="142" y="155" width="666" height="170"/>
+<rect x="142" y="355" width="666" height="170"/>
+<rect x="142" y="555" width="666" height="170"/>
+<rect x="142" y="755" width="666" height="170"/>
+<rect x="142" y="955" width="666" height="170"/>
+<rect x="142" y="1155" width="666" height="170"/>
+<rect x="70" y="1440" width="810" height="150"/>
+<rect x="225.0" y="1645" width="500" height="130"/>
+<line x1="475.0" y1="1385" x2="475.0" y2="1440"/>
+<line x1="475.0" y1="1590" x2="475.0" y2="1645"/>
+</g>
+<g fill="#000000" text-anchor="middle" font-size="36">
+<text x="475.0" y="117" font-size="60">RahYaab</text>
+<text id="mod1-label"><tspan x="475.0" y="208.6">Student Identity, Onboarding</tspan><tspan x="475.0" y="252.6">&amp; Parental Consent</tspan><tspan x="475.0" y="296.6">Management</tspan></text>
+<text id="mod2-label"><tspan x="475.0" y="408.6">Weekly Play Loop &amp; Game Host</tspan><tspan x="475.0" y="452.6">Integration (Naya Shehar,</tspan><tspan x="475.0" y="496.6">Valley Explorer, Apna Mela)</tspan></text>
+<text id="mod3-label"><tspan x="475.0" y="608.6">Encrypted Offline Outbox &amp;</tspan><tspan x="475.0" y="652.6">Batch Sync Engine</tspan><tspan x="475.0" y="696.6">(SQLite / SQLCipher)</tspan></text>
+<text id="mod4-label"><tspan x="475.0" y="808.6">Event Validation &amp; Raw</tspan><tspan x="475.0" y="852.6">Event Storage</tspan><tspan x="475.0" y="896.6">(FastAPI Backend)</tspan></text>
+<text id="mod5-label"><tspan x="475.0" y="1008.6">Teacher &amp; School Admin</tspan><tspan x="475.0" y="1052.6">Web Dashboard</tspan><tspan x="475.0" y="1096.6">(React / Vite / MFA)</tspan></text>
+<text id="mod6-label"><tspan x="475.0" y="1208.6">Assessment, Interest/Ability</tspan><tspan x="475.0" y="1252.6">Modeling &amp; Recommendation</tspan><tspan x="475.0" y="1296.6">Pipeline (FYP-II: M1/M2/M3)</tspan></text>
+<text id="platform-label"><tspan x="475.0" y="1505.6">RahYaab Mobile App (Expo / React Native),</tspan><tspan x="475.0" y="1549.6">FastAPI Server &amp; Web Dashboard</tspan></text>
+<text id="database-label"><tspan x="475.0" y="1700.6">PostgreSQL 16 Database &amp;</tspan><tspan x="475.0" y="1744.6">Offline SQLCipher Outbox</tspan></text>
+</g></svg>

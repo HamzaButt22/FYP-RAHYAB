@@ -4,11 +4,11 @@ How Rahyaab's code is checked, built, released and run. The pipeline runs on **G
 
 **Status (4 Nov 2026):** this is the design. The workflow files under `.github/workflows/` are not in the repository yet. Adding them is a Sprint 1 task, and the repository owner does it (see §7).
 
-**Requirements:** NFR-41, NFR-50–55, NFR-66, NFR-71; SRS §13.3; ADR-0003, ADR-0014. The diagram is `docs/architecture/diagrams/devops/pipeline` (`.puml` / `.svg`).
+**Requirements:** NFR-41, NFR-50–55, NFR-66, NFR-71; SRS §13.3; ADR-0003, ADR-0014.
 
 ## 1. Pipeline at a glance
 
-![CI/CD pipeline](../architecture/diagrams/devops/pipeline.svg)
+The pipeline diagram was archived on 22 Dec 2026 (`archive/diagrams-plantuml/devops/pipeline.svg`); the workflow list below describes the pipeline.
 
 ## 2. Workflows
 

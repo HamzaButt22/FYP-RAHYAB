@@ -5,7 +5,7 @@ Run: python tools/docs_audit.py   (exits 1 if anything is wrong; CI runs it on e
 import pathlib, re, sys
 
 R = pathlib.Path(__file__).resolve().parents[1]
-md = [p for p in list((R / "docs").rglob("*.md")) + list((R / "design").rglob("*.md")) + list((R / "project-summary").rglob("*.md"))
+md = [p for p in list((R / "docs").rglob("*.md")) + list((R / "design").rglob("*.md"))
       if "archive" not in p.parts and "research" not in p.parts]
 srs = (R / "docs/project/SRS.md").read_text(encoding="utf-8")
 tcs = (R / "docs/testing/TEST_CASES.md").read_text(encoding="utf-8")
