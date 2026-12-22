@@ -54,15 +54,7 @@ This folder holds the documents. The code and infrastructure live next to it at 
 
 ## System design
 
-| View | Where (`architecture/diagrams/`) |
-|---|---|
-| **UML structural:** class, object, component, deployment, package, composite structure, profile | `uml/class-domain`, `uml/object-snapshot`, `uml/component`, `uml/deployment`, `uml/package`, `uml/composite-structure`, `uml/profile` |
-| **UML behavioural:** use case, sequence, state machine, activity | `uml/use-case`, `uml/seq-01`…`05`, `uml/state-*` (4), `uml/activity-*` (3) |
-| **Data flow diagrams** | `dfd/dfd-0-context`, `dfd/dfd-1`, `dfd/dfd-2-scoring` |
-| **Entity-relationship diagrams** | `erd/erd-0`…`erd-4`, plus `database/schema.sql` (repository root) |
-| **C4 model:** context, containers, components, code | `c4/c4-1-context`, `c4/c4-2-containers`, `c4/c4-3-components-api` and `-app`, `c4/c4-4-code-scoring` |
-
-All 35 diagrams are PlantUML (`.puml`) in standard notation, with SVG and PNG exports. The written walkthrough is `architecture/SYSTEM_DESIGN.md`.
+The FYP-I report diagrams are in `university/fyp1-diagrams/` (draw.io + SVG): the module diagram, the activity diagram, the use case diagram, three system sequence diagrams (student, teacher, school admin) and the crow's-foot ERD. The logical design is `university/RahYaab - Logical Design.docx`. The earlier PlantUML set (35 diagrams, formerly `architecture/diagrams/`) and the Gantt chart were archived on 22 Dec 2026 in `archive/diagrams-plantuml/`. The written walkthrough is `architecture/SYSTEM_DESIGN.md`.
 
 ## Which document answers what
 
@@ -93,7 +85,7 @@ All 35 diagrams are PlantUML (`.puml`) in standard notation, with SVG and PNG ex
 | One-page project summary | `project/PROJECT_BRIEF.md` |
 | Every screen, by role | `project/SCREENS.md` (the screen list is still valid; the visuals are superseded by `design/`) |
 | How the brand was chosen | `project/BRAND_DECISIONS.md` |
-| Review of the earlier prototype and plan | `project/FYP_REVIEW.md` |
+| Review of the earlier prototype and plan (archived) | `../archive/reviews/FYP_REVIEW.md` |
 
 ## Research
 
@@ -113,9 +105,9 @@ All 35 diagrams are PlantUML (`.puml`) in standard notation, with SVG and PNG ex
 
 `archive/` holds superseded versions: game design v1, the Fern design system, and early app and SRS drafts. They are kept only for history.
 
-The old draw.io diagrams of the Big Five design are in `archive/system-design-drawio/` (moved on 9 Nov 2026). They are superseded by `architecture/`.
+The old draw.io diagrams of the Big Five design are in `archive/system-design-drawio/` (moved on 9 Nov 2026). The PlantUML set is in `archive/diagrams-plantuml/` (moved on 22 Dec 2026). Both are superseded by `university/fyp1-diagrams/`.
 
 ## Status
 
-What was built and when is in `project/DEV_LOG.md` (updated weekly); what has been tested, with results, is in `testing/EVIDENCE.md`. The history of the documents up to development is in `../project-summary/README.md`.
+What was built and when is in `project/DEV_LOG.md` (updated weekly); what has been tested, with results, is in `testing/EVIDENCE.md`. The history of the documents up to development is in `../archive/project-summary/README.md` (archived).
 

@@ -152,7 +152,7 @@ git push -u origin HEAD           # open a PR, link the issue, ask a teammate to
 
 ## 6. What to push before development starts
 
-1. **The pre-development pack:** `design/`, `docs/`, `project-summary/`, `.gitignore`, `.vscode/extensions.json`, `.github/` templates. This is the PR from REPOSITORY.md §3.
+1. **The pre-development pack:** `design/`, `docs/`, `project-summary/` (now `archive/project-summary/`), `.gitignore`, `.vscode/extensions.json`, `.github/` templates. This is the PR from REPOSITORY.md §3.
 2. **The prototype branch**, merged (PR 1).
 3. **The cleanup:** the 4 untracked junk files (already staged), and later the archived folders (Sprint 1 PR).
 4. **Never push:**

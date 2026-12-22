@@ -25,7 +25,7 @@ For teammates, the supervisor, and any AI assistant asked to review Rahyaab. Eac
 | 15 | **Scripts and data checks** | `tools/` (dev commands, docs audit, data checks, O\*NET profiles, seed scripts) | 10 files, about 1,900 lines | Run on Windows; no real data; checks catch what they claim |
 | 16 | **Infrastructure** | `infra/` (Docker Compose, Kubernetes, backup), `.github/workflows/` (CI, gitleaks, CodeQL, Dependabot) | 14 + workflows | Secrets not in files; backups encrypted |
 | 17 | **Project management** | `docs/project/PLAN.md`, `DEV_LOG.md`, `REVIEW_LOG.md`, `GETTING_STARTED.md`, `CONTRIBUTING.md`, `docs/devops/REPOSITORY.md` | 6 files | Progress log matches the Git history |
-| 18 | **Archive (read-only)** | `archive/` (stand-alone games G1–G4, earlier prototypes, Big Five demo, RIASEC browser game, draw.io diagrams), `docs/archive/` (old design versions) | — | Not audited; kept as history. Never give a prototype build to students |
+| 18 | **Archive (read-only)** | `archive/` (stand-alone games G1–G4, earlier prototypes, Big Five demo, RIASEC browser game, draw.io and PlantUML diagrams, the draft Kubernetes manifests), `archive/docs-v0/` (old design versions); see `archive/README.md` | — | Not audited; kept as history. Never give a prototype build to students |
 
 ## 2. Sharing with an AI assistant
 

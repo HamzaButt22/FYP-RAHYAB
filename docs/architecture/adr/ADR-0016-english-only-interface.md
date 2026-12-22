@@ -36,7 +36,7 @@ That work had a real cost. Nastaliq needed its own type scale and repeated fixes
 - **Bad, and how we handle it:**
   - **Students from Urdu-medium schools may read English less fluently.** This can lower engagement and add measurement error unrelated to interests or abilities. Mitigations: all copy at about a Grade 6 reading level (AGENTS.md), English read-aloud on every screen, icons and pictures beside text, short sentences, and teachers can explain the app in class. Analysis records each school's medium and reports results by medium; this is stated as a limitation in the final report.
   - **Parents who read only Urdu** see an English parent page. The paper consent form remains in Urdu, and the parent page uses short plain English.
-  - Earlier design work (Urdu screens, the Gulzar type scale, the Figma Urdu frames) is set aside. The history stays in `docs/archive/`, `docs/research/` and Git.
+  - Earlier design work (Urdu screens, the Gulzar type scale, the Figma Urdu frames) is set aside. The history stays in `archive/docs-v0/` (formerly `docs/archive/`), `docs/research/` and Git.
 - **Reversible:** adding a language later means a new strings file and, for Urdu, the right-to-left and font work again. The Git history keeps the removed implementation (`main` at e189353, 16 Nov 2026).
 
 ## Alternatives

@@ -62,7 +62,7 @@ When a limit is hit, the server returns `429` with `Retry-After` and a `RateLimi
 
 ## 4. Main flows
 
-The sequence diagrams in `docs/architecture/diagrams/uml/` show each flow step by step:
+The PlantUML sequence diagrams for these flows were archived on 22 Dec 2026 in `archive/diagrams-plantuml/uml/` (`seq-01`…`seq-05`). The FYP-I system sequence diagrams are in `docs/university/fyp1-diagrams/` (`rahyaab-ssd-*`). The main flows:
 
 | Flow | Diagram |
 |---|---|

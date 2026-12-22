@@ -20,7 +20,7 @@ Everything the team has signed off, and where its editable master lives. When so
 **Rejected, and kept out of this folder:**
 - the P3 "Night hoopoe" mascot;
 - the AI-app and storybook looks;
-- the Fern design system (in `docs/archive/`);
+- the Fern design system (in `archive/docs-v0/`);
 - the roots and GT Road logo ideas.
 
 `docs/project/BRAND_DECISIONS.md` records why each option was rejected.

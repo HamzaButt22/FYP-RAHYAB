@@ -8,7 +8,7 @@ Updated versions of the Faculty of Computing templates, filled in with the curre
 | `Template-02 Initial Proposal - Rahyaab.docx` | 02: Initial Proposal | The description rewritten for the game-only design, frameworks, models, privacy and validation |
 | `Template-04 Proposal and Plan - Rahyaab v1.5.docx` | 04: Proposal & Plan | **v1.5:** change record; all proposal sections rewritten (opportunity, existing system, problem, solution, 7 modules); faculty changes table; WBS; roles and responsibility matrix; approval blocks |
 
-> **These `.docx` files are not pushed to GitHub.** They contain the team's phone numbers, so `.gitignore` excludes `docs/university/*.docx`. Keep them on your machine or a private drive, and submit them as the coordinator asks.
+> **These `.docx` files are not pushed to GitHub.** They contain the team's phone numbers, so `.gitignore` excludes `docs/university/*.docx`. Keep them on your machine or a private drive, and submit them as the coordinator asks. The one exception is `RahYaab - Logical Design.docx`, which has no personal data and is tracked with the FYP-I diagrams in `fyp1-diagrams/`.
 
 ## Before you submit
 

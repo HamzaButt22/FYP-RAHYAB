@@ -121,7 +121,7 @@ ollama pull qwen3:32b
 
 ## 8. Your first week with an assistant (S1)
 
-1. Commit `design/`, `docs/` and `project-summary/`. Run the `git rm --cached` step in `docs/devops/CI_CD.md` §7.
+1. Commit `design/`, `docs/` and `project-summary/` (archived on 22 Dec 2026 in `archive/project-summary/`). Run the `git rm --cached` step in `docs/devops/CI_CD.md` §7.
 2. Scaffold the monorepo (prompt above). Add the CI workflows from `CI_CD.md` §2, starting with lint, typecheck and tests.
 3. Build the FastAPI skeleton with `/health`, the schema v1 migration, and the join endpoint with its tests.
 4. Build the Expo theme from `theme.ts`, plus screens S-02 to S-03 with field help.

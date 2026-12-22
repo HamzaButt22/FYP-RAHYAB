@@ -75,6 +75,8 @@ secrets/
 
 # ---------------------------------------------------------------- personal data of the team (phone numbers in filled university templates)
 docs/university/*.docx
+# The FYP-I logical design has no personal data, so it is tracked beside docs/university/fyp1-diagrams/.
+!docs/university/RahYaab - Logical Design.docx
 
 # ---------------------------------------------------------------- local review tooling and its findings (kept on this machine only)
 review/

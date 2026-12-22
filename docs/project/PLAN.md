@@ -94,9 +94,7 @@ A bottom-up estimate in hours, made on 9 Nov 2026 before any code exists. Coding
 
 ## 4. Gantt chart
 
-The source is `diagrams/gantt.puml` (PlantUML). Bars are linked by dependencies, and the two buffers (the January break and the last June week) are shown.
-
-![Gantt chart](diagrams/gantt.png)
+The PlantUML Gantt chart was archived on 22 Dec 2026 in `archive/diagrams-plantuml/project/` (`gantt.puml`, `.svg`, `.png`). The plan and its two buffers (the January break and the last June week) are in the tables above.
 
 **Critical path:** ethics package → ethics approval (by 15 Feb) → usability round 1 → feature freeze (26 Feb) → pentest (S8) → fix sprint (S9) → pilot build (26 Mar) → pilot (5 Apr – 14 May) → psychometrics (S13) → final report. A slip anywhere on it moves the pilot, and the pilot cannot move past mid-May because of Eid al-Adha and the end of the semester.
 

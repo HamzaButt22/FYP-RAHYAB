@@ -2,7 +2,7 @@
 
 | File | What |
 |---|---|
-| `schema.sql` | The reviewed schema design (v1.3): tables, constraints, roles, grants and triggers. The ERDs in `docs/architecture/diagrams/erd/` follow it. |
+| `schema.sql` | The reviewed schema design (v1.3): tables, constraints, roles, grants and triggers. The FYP-I ERD in `docs/university/fyp1-diagrams/rahyaab-erd.svg` shows the 22 report tables of it. |
 | `set_role_passwords.sql` | Sets the passwords of the least-privilege roles (`api_rw`, `jobs`, `research_ro`, `guardian_rw`) once per environment, from psql variables |
 | `seed/dev_seed.sql` | Synthetic data for local development only (one school, two classes). Never load it into staging or production. |
 

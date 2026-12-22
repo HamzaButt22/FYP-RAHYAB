@@ -16,7 +16,7 @@ How Rahyaab runs, from a developer laptop to the pilot server.
 |---|---|---|
 | Containers? | **Yes: Docker** for every server process (API, jobs, PostgreSQL, Caddy, backup; Uptime Kuma on a second machine) | The same image runs on a laptop, staging and production; there is no "works on my machine" |
 | Orchestrator? | **Docker Compose** on one VM per environment | 3 developers; pilot ≤ 1,000 students (5,000 tested, NFR-57); one VM is enough and simple to run |
-| Kubernetes? | **Not for the pilot, but ready.** The pilot runs on one VM with Docker Compose. Draft Kubernetes manifests are kept in `infra/k8s/` as a reference for §7; CI no longer checks them and the release workflow deploys with Compose only (13 Dec 2026) | Running Kubernetes (control plane, ingress, certificates, storage) costs more time than it saves at pilot scale; having the manifests ready keeps the option open |
+| Kubernetes? | **Not for the pilot, but ready.** The pilot runs on one VM with Docker Compose. Draft Kubernetes manifests are kept in `archive/infra-k8s-draft/` (moved from `infra/k8s/` on 22 Dec 2026) as a reference for §7; CI no longer checks them and the release workflow deploys with Compose only (13 Dec 2026) | Running Kubernetes (control plane, ingress, certificates, storage) costs more time than it saves at pilot scale; having the manifests ready keeps the option open |
 | Mobile app hosting | **Google Play**, built by EAS Build or `eas build --local`; internal → closed → production tracks | The standard Android path |
 | Dashboard hosting | Static files served by **Caddy** on the same VM | No extra service |
 | TLS certificates | **Caddy** obtains and renews Let's Encrypt certificates automatically | Zero-maintenance HTTPS |
@@ -105,14 +105,14 @@ The targets come from NFR-09 and NFR-57, and the tests are TC-PERF-03 and TC-PER
 | Backups | `jobs` container nightly: `pg_dump` → encrypted with `age` (public key on the server, private key offline) → copied the same night to object storage in another location (`rclone`, credentials as a Docker secret). Nightly automated restore test: the newest off-site dump is restored into a throwaway PostgreSQL container on staging and checked (row counts, schema version), then the container is removed; staging data is never touched (TC-OPS-01) |
 | Patching | Unattended upgrades; base images rebuilt weekly (Dependabot) |
 
-## 7. When to switch to Kubernetes (draft manifests in `infra/k8s/`, not checked by CI)
+## 7. When to switch to Kubernetes (draft manifests in `archive/infra-k8s-draft/`, not checked by CI)
 
 Move to Kubernetes (k3s on two or three VMs, or a managed service) **only if at least two** of these become true after the FYP:
 - more than ~20,000 active students, or several provinces with separate data-residency needs;
 - a need for zero-downtime deploys across several hosts, or for horizontal autoscaling;
 - a separate team operating the platform.
 
-**Migration path (drafted in `infra/k8s/`, see its README; re-check them before use):** the same Docker images become a Kubernetes `Deployment` (api, jobs) with a `StatefulSet` or managed PostgreSQL. Caddy becomes an ingress controller, and the `.env` file becomes `Secret`s. No application code changes, because the API is stateless (NFR-57).
+**Migration path (drafted in `archive/infra-k8s-draft/`, see its README; re-check them before use):** the same Docker images become a Kubernetes `Deployment` (api, jobs) with a `StatefulSet` or managed PostgreSQL. Caddy becomes an ingress controller, and the `.env` file becomes `Secret`s. No application code changes, because the API is stateless (NFR-57).
 
 ## 8. Checklist before the pilot goes live
 

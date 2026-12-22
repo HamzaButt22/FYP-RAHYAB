@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="1469" viewBox="0 0 1320 1469" font-family="Helvetica, Arial, sans-serif" font-size="12" role="img" aria-label="RahYaab UML activity diagram">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#000"/></marker></defs>
+<rect width="1320" height="1469" fill="#fff"/>
+<g fill="none" stroke="#000" stroke-width="1.2">
+<polyline points="740,30 740,64" marker-end="url(#arr)"/>
+<polyline points="740,104 740,128" marker-end="url(#arr)"/>
+<polyline points="740,204 740,240 330,240 330,280" marker-end="url(#arr)"/>
+<polyline points="740,204 740,280" marker-end="url(#arr)"/>
+<polyline points="740,204 740,240 1200,240 1200,280" marker-end="url(#arr)"/>
+<polyline points="330,324 330,348" marker-end="url(#arr)"/>
+<polyline points="230,388 190,388" marker-end="url(#arr)"/>
+<polyline points="105,366 105,302 230,302" marker-end="url(#arr)"/>
+<polyline points="330,428 330,452" marker-end="url(#arr)"/>
+<polyline points="230,492 190,492" marker-end="url(#arr)"/>
+<polyline points="105,514 105,538" marker-end="url(#arr)"/>
+<polyline points="330,532 330,556" marker-end="url(#arr)"/>
+<polyline points="330,600 330,624" marker-end="url(#arr)"/>
+<polyline points="230,664 190,664" marker-end="url(#arr)"/>
+<polyline points="105,686 105,818 230,818" marker-end="url(#arr)"/>
+<polyline points="330,704 330,728" marker-end="url(#arr)"/>
+<polyline points="330,772 330,796" marker-end="url(#arr)"/>
+<polyline points="330,840 330,864" marker-end="url(#arr)"/>
+<polyline points="170,870 170,894" marker-end="url(#arr)"/>
+<polyline points="170,950 170,974" marker-end="url(#arr)"/>
+<polyline points="330,870 330,894" marker-end="url(#arr)"/>
+<polyline points="330,950 330,974" marker-end="url(#arr)"/>
+<polyline points="490,870 490,894" marker-end="url(#arr)"/>
+<polyline points="490,950 490,974" marker-end="url(#arr)"/>
+<polyline points="330,980 330,1004" marker-end="url(#arr)"/>
+<polyline points="330,1048 330,1072" marker-end="url(#arr)"/>
+<polyline points="230,1112 190,1112" marker-end="url(#arr)"/>
+<polyline points="105,1090 105,1060 330,1060" marker-end="url(#arr)"/>
+<polyline points="330,1152 330,1176" marker-end="url(#arr)"/>
+<polyline points="330,1220 330,1244" marker-end="url(#arr)"/>
+<polyline points="330,1288 330,1356 640,1356" marker-end="url(#arr)"/>
+<polyline points="740,324 740,348" marker-end="url(#arr)"/>
+<polyline points="840,388 880,388" marker-end="url(#arr)"/>
+<polyline points="970,366 970,302 840,302" marker-end="url(#arr)"/>
+<polyline points="740,428 740,452" marker-end="url(#arr)"/>
+<polyline points="740,496 740,520" marker-end="url(#arr)"/>
+<polyline points="740,564 740,588" marker-end="url(#arr)"/>
+<polyline points="740,632 740,656" marker-end="url(#arr)"/>
+<polyline points="740,700 740,724" marker-end="url(#arr)"/>
+<polyline points="740,768 740,1334" marker-end="url(#arr)"/>
+<polyline points="1200,324 1200,348" marker-end="url(#arr)"/>
+<polyline points="1200,392 1200,416" marker-end="url(#arr)"/>
+<polyline points="1200,460 1200,1356 840,1356" marker-end="url(#arr)"/>
+<polyline points="740,1378 740,1404" marker-end="url(#arr)"/>
+</g>
+<circle id="start" cx="740" cy="20" r="10" fill="#000"/>
+<rect id="open" x="625" y="64" width="230" height="40" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="open-label" text-anchor="middle" fill="#000"><tspan x="740" y="88.2">Open RahYaab App / Web Dashboard</tspan></text>
+<polygon id="role" points="740,128 820,166 740,204 660,166" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="role-label" text-anchor="middle" fill="#000"><tspan x="740" y="170.2">Select Role?</tspan></text>
+<rect id="s_enter" x="230" y="280" width="200" height="44" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="s_enter-label" text-anchor="middle" fill="#000"><tspan x="330" y="299.2">Enter Class Code, Nickname</tspan><tspan x="330" y="313.2">&amp; Birth Month/Year</tspan></text>
+<polygon id="s_d_code" points="330,348 430,388 330,428 230,388" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="s_d_code-label" text-anchor="middle" fill="#000"><tspan x="330" y="385.2">Valid Class</tspan><tspan x="330" y="399.2">Code?</tspan></text>
+<rect id="s_err" x="20" y="366" width="170" height="44" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="s_err-label" text-anchor="middle" fill="#000"><tspan x="105" y="385.2">Show Guided</tspan><tspan x="105" y="399.2">Error Message</tspan></text>
+<polygon id="s_d_age" points="330,452 430,492 330,532 230,492" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="s_d_age-label" text-anchor="middle" fill="#000"><tspan x="330" y="496.2">Age ≥ 13?</tspan></text>
+<rect id="s_stop" x="20" y="470" width="170" height="44" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="s_stop-label" text-anchor="middle" fill="#000"><tspan x="105" y="489.2">Show Neutral Stop Screen</tspan><tspan x="105" y="503.2">(Nothing Stored)</tspan></text>
+<circle id="s_stop_end" cx="105" cy="553" r="14" fill="#fff" stroke="#000" stroke-width="2"/>
+<circle cx="105" cy="553" r="9" fill="#000"/>
+<rect id="s_profile" x="230" y="556" width="200" height="44" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="s_profile-label" text-anchor="middle" fill="#000"><tspan x="330" y="575.2">Create Student Profile</tspan><tspan x="330" y="589.2">&amp; Device Key</tspan></text>
+<polygon id="s_d_slip" points="330,624 430,664 330,704 230,664" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="s_d_slip-label" text-anchor="middle" fill="#000"><tspan x="330" y="661.2">Has Consent Slip</tspan><tspan x="330" y="675.2">Claim Code?</tspan></text>
+<rect id="s_offline" x="20" y="642" width="170" height="44" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="s_offline-label" text-anchor="middle" fill="#000"><tspan x="105" y="661.2">Play Offline</tspan><tspan x="105" y="675.2">(Data Locked Locally)</tspan></text>
+<rect id="s_link" x="230" y="728" width="200" height="44" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="s_link-label" text-anchor="middle" fill="#000"><tspan x="330" y="747.2">Link Recorded</tspan><tspan x="330" y="761.2">Consent Record</tspan></text>
+<rect id="s_home" x="230" y="796" width="200" height="44" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="s_home-label" text-anchor="middle" fill="#000"><tspan x="330" y="815.2">Open Home</tspan><tspan x="330" y="829.2">Weekly Play Plan</tspan></text>
+<rect id="fork" x="100" y="864" width="460" height="6" fill="#000"/>
+<rect id="g_naya" x="105" y="894" width="130" height="56" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="g_naya-label" text-anchor="middle" fill="#000"><tspan x="170" y="919.2">Play</tspan><tspan x="170" y="933.2">Naya Shehar</tspan></text>
+<rect id="g_valley" x="265" y="894" width="130" height="56" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="g_valley-label" text-anchor="middle" fill="#000"><tspan x="330" y="919.2">Play</tspan><tspan x="330" y="933.2">Valley Explorer</tspan></text>
+<rect id="g_mela" x="425" y="894" width="130" height="56" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="g_mela-label" text-anchor="middle" fill="#000"><tspan x="490" y="919.2">Play</tspan><tspan x="490" y="933.2">Apna Mela</tspan></text>
+<rect id="join" x="100" y="974" width="460" height="6" fill="#000"/>
+<rect id="s_save" x="230" y="1004" width="200" height="44" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="s_save-label" text-anchor="middle" fill="#000"><tspan x="330" y="1023.2">Save Game Event to</tspan><tspan x="330" y="1037.2">Encrypted Local Outbox</tspan></text>
+<polygon id="s_d_sync" points="330,1072 430,1112 330,1152 230,1112" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="s_d_sync-label" text-anchor="middle" fill="#000"><tspan x="330" y="1109.2">Online &amp; Consent</tspan><tspan x="330" y="1123.2">Exists?</tspan></text>
+<rect id="s_retain" x="20" y="1090" width="170" height="44" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="s_retain-label" text-anchor="middle" fill="#000"><tspan x="105" y="1109.2">Retain in Outbox &amp;</tspan><tspan x="105" y="1123.2">Retry Later</tspan></text>
+<rect id="s_sync" x="230" y="1176" width="200" height="44" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="s_sync-label" text-anchor="middle" fill="#000"><tspan x="330" y="1195.2">Batch Sync Events to</tspan><tspan x="330" y="1209.2">FastAPI Server</tspan></text>
+<rect id="s_week" x="230" y="1244" width="200" height="44" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="s_week-label" text-anchor="middle" fill="#000"><tspan x="330" y="1263.2">Complete Week /</tspan><tspan x="330" y="1277.2">View Status</tspan></text>
+<rect id="t_signin" x="640" y="280" width="200" height="44" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="t_signin-label" text-anchor="middle" fill="#000"><tspan x="740" y="299.2">Sign In (Email + Password</tspan><tspan x="740" y="313.2">+ MFA OTP)</tspan></text>
+<polygon id="t_d_valid" points="740,348 840,388 740,428 640,388" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="t_d_valid-label" text-anchor="middle" fill="#000"><tspan x="740" y="385.2">Valid Credentials</tspan><tspan x="740" y="399.2">&amp; OTP?</tspan></text>
+<rect id="t_err" x="880" y="366" width="180" height="44" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="t_err-label" text-anchor="middle" fill="#000"><tspan x="970" y="385.2">Show Error &amp; Increment</tspan><tspan x="970" y="399.2">Lockout Counter</tspan></text>
+<rect id="t_print" x="640" y="452" width="200" height="44" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="t_print-label" text-anchor="middle" fill="#000"><tspan x="740" y="471.2">Print Numbered Paper</tspan><tspan x="740" y="485.2">Consent Slips</tspan></text>
+<rect id="t_record" x="640" y="520" width="200" height="44" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="t_record-label" text-anchor="middle" fill="#000"><tspan x="740" y="539.2">Record Returned Signed</tspan><tspan x="740" y="553.2">Consent Slips</tspan></text>
+<rect id="t_roster" x="640" y="588" width="200" height="44" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="t_roster-label" text-anchor="middle" fill="#000"><tspan x="740" y="607.2">View Class Roster,</tspan><tspan x="740" y="621.2">Weekly Progress &amp; Flags</tspan></text>
+<rect id="t_relink" x="640" y="656" width="200" height="44" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="t_relink-label" text-anchor="middle" fill="#000"><tspan x="740" y="675.2">Generate Re-link Code</tspan><tspan x="740" y="689.2">(if Student Changes Phone)</tspan></text>
+<rect id="t_summary" x="640" y="724" width="200" height="44" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="t_summary-label" text-anchor="middle" fill="#000"><tspan x="740" y="743.2">Print One-Page</tspan><tspan x="740" y="757.2">Student Summary</tspan></text>
+<rect id="a_signin" x="1100" y="280" width="200" height="44" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="a_signin-label" text-anchor="middle" fill="#000"><tspan x="1200" y="299.2">Sign In (Email + Password</tspan><tspan x="1200" y="313.2">+ MFA OTP)</tspan></text>
+<rect id="a_classes" x="1100" y="348" width="200" height="44" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="a_classes-label" text-anchor="middle" fill="#000"><tspan x="1200" y="367.2">Create &amp; Manage Classes</tspan><tspan x="1200" y="381.2">and Class Codes</tspan></text>
+<rect id="a_staff" x="1100" y="416" width="200" height="44" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="a_staff-label" text-anchor="middle" fill="#000"><tspan x="1200" y="435.2">Invite / Manage Teacher</tspan><tspan x="1200" y="449.2">&amp; Staff Accounts</tspan></text>
+<rect id="logout" x="640" y="1334" width="200" height="44" rx="8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text id="logout-label" text-anchor="middle" fill="#000"><tspan x="740" y="1360.2">Log Out / End Session</tspan></text>
+<circle id="end" cx="740" cy="1419" r="14" fill="#fff" stroke="#000" stroke-width="2"/>
+<circle cx="740" cy="1419" r="9" fill="#000"/>
+<rect x="500.4" y="231" width="69.2" height="18" fill="#fff"/>
+<text x="535" y="244" text-anchor="middle" fill="#000">[Student]</text>
+<text x="746" y="258" text-anchor="start" fill="#000">[Teacher / Counsellor]</text>
+<rect x="918.4" y="231" width="103.2" height="18" fill="#fff"/>
+<text x="970" y="244" text-anchor="middle" fill="#000">[School Admin]</text>
+<text x="210" y="382" text-anchor="middle" fill="#000">No</text>
+<text x="336" y="442" text-anchor="start" fill="#000">Yes</text>
+<text x="210" y="486" text-anchor="middle" fill="#000">No</text>
+<text x="336" y="546" text-anchor="start" fill="#000">Yes</text>
+<text x="210" y="658" text-anchor="middle" fill="#000">No</text>
+<text x="336" y="718" text-anchor="start" fill="#000">Yes</text>
+<text x="210" y="1106" text-anchor="middle" fill="#000">No</text>
+<text x="336" y="1166" text-anchor="start" fill="#000">Yes</text>
+<text x="860" y="382" text-anchor="middle" fill="#000">No</text>
+<text x="746" y="442" text-anchor="start" fill="#000">Yes</text>
+<text x="10" y="1457" text-anchor="start" font-size="11" fill="#000">MFA: Multi-Factor Authentication  ·  OTP: One-Time Password</text>
+</svg>
