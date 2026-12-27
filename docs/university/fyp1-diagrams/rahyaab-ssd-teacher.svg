@@ -1,39 +1,102 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1750" height="2025" viewBox="0 0 1750 2025" font-family="Arial, Helvetica, sans-serif" role="img" aria-label="System Sequence Diagram – Teacher / Counsellor">
-<defs><marker id="tri" viewBox="0 0 12 10" refX="12" refY="5" markerWidth="16" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L12,5 L0,10 z" fill="#808080"/></marker></defs>
-<rect width="1750" height="2025" fill="#fff"/>
-<text x="773" y="52" text-anchor="middle" font-size="30" font-weight="bold" fill="#333333">System Sequence Diagram – Teacher / Counsellor</text>
-<g stroke="#808080" stroke-width="2" fill="none"><circle cx="86" cy="152" r="19" fill="#fff"/><line x1="86" y1="171" x2="86" y2="240"/><line x1="51" y1="186" x2="121" y2="186"/><line x1="86" y1="240" x2="51" y2="293"/><line x1="86" y1="240" x2="121" y2="293"/></g>
-<text text-anchor="middle" font-size="26" font-weight="bold" fill="#333333"><tspan x="86" y="332">Teacher /</tspan><tspan x="86" y="362">Counsellor</tspan></text>
-<rect x="1187" y="152" width="546" height="182" rx="26" fill="#fff" stroke="#808080" stroke-width="2"/>
-<text x="1460" y="253" text-anchor="middle" font-size="30" font-weight="bold" fill="#333333">System</text>
-<rect x="69.5" y="476" width="33" height="1519.9" fill="#fff" stroke="#808080" stroke-width="2"/>
-<rect x="1443.5" y="476" width="33" height="1519.9" fill="#fff" stroke="#808080" stroke-width="2"/>
-<line x1="102.5" y1="577.0" x2="1443.5" y2="577.0" stroke="#808080" stroke-width="2" marker-end="url(#tri)"/>
-<text id="msg1" x="773" y="566.0" text-anchor="middle" font-size="22" fill="#333333">Login(email, password, mfaOtp)</text>
-<line x1="1443.5" y1="678.3" x2="102.5" y2="678.3" stroke="#808080" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#tri)"/>
-<text id="msg2" x="773" y="667.3" text-anchor="middle" font-size="22" fill="#333333">AuthenticationResponse()</text>
-<line x1="102.5" y1="779.6" x2="1443.5" y2="779.6" stroke="#808080" stroke-width="2" marker-end="url(#tri)"/>
-<text id="msg3" x="773" y="768.6" text-anchor="middle" font-size="22" fill="#333333">PrintConsentSlips(classId)</text>
-<line x1="1443.5" y1="880.9" x2="102.5" y2="880.9" stroke="#808080" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#tri)"/>
-<text id="msg4" x="773" y="869.9" text-anchor="middle" font-size="22" fill="#333333">NumberedConsentFormsPDF()</text>
-<line x1="102.5" y1="982.2" x2="1443.5" y2="982.2" stroke="#808080" stroke-width="2" marker-end="url(#tri)"/>
-<text id="msg5" x="773" y="971.2" text-anchor="middle" font-size="22" fill="#333333">RecordSignedConsentSlip(slipNo)</text>
-<line x1="1443.5" y1="1083.5" x2="102.5" y2="1083.5" stroke="#808080" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#tri)"/>
-<text id="msg6" x="773" y="1072.5" text-anchor="middle" font-size="22" fill="#333333">ConsentRecordedConfirmation()</text>
-<line x1="102.5" y1="1184.8" x2="1443.5" y2="1184.8" stroke="#808080" stroke-width="2" marker-end="url(#tri)"/>
-<text id="msg7" x="773" y="1173.8" text-anchor="middle" font-size="22" fill="#333333">ViewClassRosterAndFlags(classId)</text>
-<line x1="1443.5" y1="1286.1" x2="102.5" y2="1286.1" stroke="#808080" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#tri)"/>
-<text id="msg8" x="773" y="1275.1" text-anchor="middle" font-size="22" fill="#333333">StudentProgressAndFlags()</text>
-<line x1="102.5" y1="1387.4" x2="1443.5" y2="1387.4" stroke="#808080" stroke-width="2" marker-end="url(#tri)"/>
-<text id="msg9" x="773" y="1376.4" text-anchor="middle" font-size="22" fill="#333333">IssueRelinkCode(studentId)</text>
-<line x1="1443.5" y1="1488.7" x2="102.5" y2="1488.7" stroke="#808080" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#tri)"/>
-<text id="msg10" x="773" y="1477.7" text-anchor="middle" font-size="22" fill="#333333">RelinkCodeGenerated()</text>
-<line x1="102.5" y1="1590.0" x2="1443.5" y2="1590.0" stroke="#808080" stroke-width="2" marker-end="url(#tri)"/>
-<text id="msg11" x="773" y="1579.0" text-anchor="middle" font-size="22" fill="#333333">ViewStudentSummary(studentId)</text>
-<line x1="1443.5" y1="1691.3" x2="102.5" y2="1691.3" stroke="#808080" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#tri)"/>
-<text id="msg12" x="773" y="1680.3" text-anchor="middle" font-size="22" fill="#333333">PrintableSummaryReport()</text>
-<line x1="102.5" y1="1792.6" x2="1443.5" y2="1792.6" stroke="#808080" stroke-width="2" marker-end="url(#tri)"/>
-<text id="msg13" x="773" y="1781.6" text-anchor="middle" font-size="22" fill="#333333">Logout()</text>
-<line x1="1443.5" y1="1893.9" x2="102.5" y2="1893.9" stroke="#808080" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#tri)"/>
-<text id="msg14" x="773" y="1882.9" text-anchor="middle" font-size="22" fill="#333333">LogoutConfirmation()</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1750" height="2574" viewBox="0 0 1750 2574" font-family="Arial, Helvetica, sans-serif" role="img" aria-label="System Sequence Diagram – Teacher / Counsellor">
+<rect width="1750" height="2574" fill="#fff"/>
+<g stroke="#808080" stroke-width="2" fill="none"><circle cx="140" cy="157" r="24" fill="#fff"/><path d="M140,181 V237 M105,186.333 H175 M105,293 L140,237 L175,293"/></g>
+<text text-anchor="middle" font-size="26" font-weight="bold" fill="#333333"><tspan x="140" y="328.8">Teacher /</tspan><tspan x="140" y="360">Counsellor</tspan></text>
+<rect x="1187" y="152" width="546" height="182" rx="26" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<text text-anchor="middle" font-size="30" font-weight="bold" fill="#333333"><tspan x="1460" y="253.5">:RahYaab System</tspan></text>
+<rect x="24" y="658" width="1600" height="210" rx="0" fill="none" stroke="#808080" stroke-width="1.6"/>
+<rect x="24" y="1050" width="1600" height="1286" rx="0" fill="none" stroke="#808080" stroke-width="1.6"/>
+<rect x="46" y="1118" width="1556" height="1190" rx="0" fill="none" stroke="#808080" stroke-width="1.6"/>
+<path d="M140,383 L140,476" fill="none" stroke="#808080" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M1460,334 L1460,476" fill="none" stroke="#808080" stroke-width="2" stroke-dasharray="7 5"/>
+<rect x="123.5" y="476" width="33" height="2058" rx="0" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="1443.5" y="476" width="33" height="2058" rx="0" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<path d="M156.5,550 L1443.5,550" fill="none" stroke="#808080" stroke-width="2"/>
+<path d="M1443.5,550 L1428.5,542.5 L1428.5,557.5 z" fill="#808080"/>
+<path d="M1443.5,624 L156.5,624" fill="none" stroke="#808080" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M172.5,632 L156.5,624 L172.5,616" fill="none" stroke="#808080" stroke-width="2"/>
+<path d="M156.5,766 L1443.5,766" fill="none" stroke="#808080" stroke-width="2"/>
+<path d="M1443.5,766 L1428.5,758.5 L1428.5,773.5 z" fill="#808080"/>
+<path d="M1443.5,840 L156.5,840" fill="none" stroke="#808080" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M172.5,848 L156.5,840 L172.5,832" fill="none" stroke="#808080" stroke-width="2"/>
+<path d="M24,658 H92 V678 L78,692 H24 z" fill="#FFFFFF" stroke="#808080" stroke-width="1.6"/>
+<text text-anchor="middle" font-size="20" font-weight="bold" fill="#333333"><tspan x="58" y="682">opt</tspan></text>
+<path d="M156.5,942 L1443.5,942" fill="none" stroke="#808080" stroke-width="2"/>
+<path d="M1443.5,942 L1428.5,934.5 L1428.5,949.5 z" fill="#808080"/>
+<path d="M1443.5,1016 L156.5,1016" fill="none" stroke="#808080" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M172.5,1024 L156.5,1016 L172.5,1008" fill="none" stroke="#808080" stroke-width="2"/>
+<path d="M156.5,1198 L1443.5,1198" fill="none" stroke="#808080" stroke-width="2"/>
+<path d="M1443.5,1198 L1428.5,1190.5 L1428.5,1205.5 z" fill="#808080"/>
+<path d="M1443.5,1272 L156.5,1272" fill="none" stroke="#808080" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M172.5,1280 L156.5,1272 L172.5,1264" fill="none" stroke="#808080" stroke-width="2"/>
+<path d="M46,1300 L1602,1300" fill="none" stroke="#808080" stroke-width="1.6" stroke-dasharray="7 5"/>
+<path d="M156.5,1366 L1443.5,1366" fill="none" stroke="#808080" stroke-width="2"/>
+<path d="M1443.5,1366 L1428.5,1358.5 L1428.5,1373.5 z" fill="#808080"/>
+<path d="M1443.5,1440 L156.5,1440" fill="none" stroke="#808080" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M172.5,1448 L156.5,1440 L172.5,1432" fill="none" stroke="#808080" stroke-width="2"/>
+<path d="M46,1468 L1602,1468" fill="none" stroke="#808080" stroke-width="1.6" stroke-dasharray="7 5"/>
+<path d="M156.5,1534 L1443.5,1534" fill="none" stroke="#808080" stroke-width="2"/>
+<path d="M1443.5,1534 L1428.5,1526.5 L1428.5,1541.5 z" fill="#808080"/>
+<path d="M1443.5,1608 L156.5,1608" fill="none" stroke="#808080" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M172.5,1616 L156.5,1608 L172.5,1600" fill="none" stroke="#808080" stroke-width="2"/>
+<path d="M46,1636 L1602,1636" fill="none" stroke="#808080" stroke-width="1.6" stroke-dasharray="7 5"/>
+<path d="M156.5,1702 L1443.5,1702" fill="none" stroke="#808080" stroke-width="2"/>
+<path d="M1443.5,1702 L1428.5,1694.5 L1428.5,1709.5 z" fill="#808080"/>
+<path d="M1443.5,1776 L156.5,1776" fill="none" stroke="#808080" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M172.5,1784 L156.5,1776 L172.5,1768" fill="none" stroke="#808080" stroke-width="2"/>
+<path d="M46,1804 L1602,1804" fill="none" stroke="#808080" stroke-width="1.6" stroke-dasharray="7 5"/>
+<path d="M156.5,1870 L1443.5,1870" fill="none" stroke="#808080" stroke-width="2"/>
+<path d="M1443.5,1870 L1428.5,1862.5 L1428.5,1877.5 z" fill="#808080"/>
+<path d="M1443.5,1944 L156.5,1944" fill="none" stroke="#808080" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M172.5,1952 L156.5,1944 L172.5,1936" fill="none" stroke="#808080" stroke-width="2"/>
+<path d="M46,1972 L1602,1972" fill="none" stroke="#808080" stroke-width="1.6" stroke-dasharray="7 5"/>
+<path d="M156.5,2038 L1443.5,2038" fill="none" stroke="#808080" stroke-width="2"/>
+<path d="M1443.5,2038 L1428.5,2030.5 L1428.5,2045.5 z" fill="#808080"/>
+<path d="M1443.5,2112 L156.5,2112" fill="none" stroke="#808080" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M172.5,2120 L156.5,2112 L172.5,2104" fill="none" stroke="#808080" stroke-width="2"/>
+<path d="M46,2140 L1602,2140" fill="none" stroke="#808080" stroke-width="1.6" stroke-dasharray="7 5"/>
+<path d="M156.5,2206 L1443.5,2206" fill="none" stroke="#808080" stroke-width="2"/>
+<path d="M1443.5,2206 L1428.5,2198.5 L1428.5,2213.5 z" fill="#808080"/>
+<path d="M1443.5,2280 L156.5,2280" fill="none" stroke="#808080" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M172.5,2288 L156.5,2280 L172.5,2272" fill="none" stroke="#808080" stroke-width="2"/>
+<path d="M46,1118 H114 V1138 L100,1152 H46 z" fill="#FFFFFF" stroke="#808080" stroke-width="1.6"/>
+<text text-anchor="middle" font-size="20" font-weight="bold" fill="#333333"><tspan x="80" y="1142">alt</tspan></text>
+<path d="M24,1050 H92 V1070 L78,1084 H24 z" fill="#FFFFFF" stroke="#808080" stroke-width="1.6"/>
+<text text-anchor="middle" font-size="20" font-weight="bold" fill="#333333"><tspan x="58" y="1074">loop</tspan></text>
+<path d="M156.5,2410 L1443.5,2410" fill="none" stroke="#808080" stroke-width="2"/>
+<path d="M1443.5,2410 L1428.5,2402.5 L1428.5,2417.5 z" fill="#808080"/>
+<path d="M1443.5,2484 L156.5,2484" fill="none" stroke="#808080" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M172.5,2492 L156.5,2484 L172.5,2476" fill="none" stroke="#808080" stroke-width="2"/>
+<text text-anchor="middle" font-size="30" font-weight="bold" fill="#333333"><tspan x="800" y="52.5">System Sequence Diagram – Teacher / Counsellor</tspan></text>
+<text text-anchor="middle" font-size="22" fill="#333333"><tspan x="830" y="541.7">Login(email, password)</tspan></text>
+<text text-anchor="middle" font-size="22" fill="#333333"><tspan x="830" y="615.7">MfaChallenge(challengeId, setupRequired)</tspan></text>
+<text text-anchor="middle" font-size="22" fill="#333333"><tspan x="830" y="757.7">SetUpAuthenticator(challengeId)</tspan></text>
+<text text-anchor="middle" font-size="22" fill="#333333"><tspan x="830" y="831.7">AuthenticatorKey(setupKey, otpauthUri)</tspan></text>
+<text text-anchor="start" font-size="20" fill="#333333"><tspan x="180.5" y="684">[first sign-in only]</tspan></text>
+<text text-anchor="middle" font-size="22" fill="#333333"><tspan x="830" y="933.7">VerifyCode(challengeId, sixDigitCode)</tspan></text>
+<text text-anchor="middle" font-size="22" fill="#333333"><tspan x="830" y="1007.7">SessionStarted()</tspan></text>
+<text text-anchor="start" font-size="20" fill="#333333"><tspan x="180.5" y="1189">[print forms]</tspan></text>
+<text text-anchor="middle" font-size="22" fill="#333333"><tspan x="830" y="1189.7">PrintConsentForms(classId, count, kind)</tspan></text>
+<text text-anchor="middle" font-size="22" fill="#333333"><tspan x="830" y="1263.7">ConsentFormFiles(slipsXlsx, registerXlsx, password)</tspan></text>
+<text text-anchor="start" font-size="20" fill="#333333"><tspan x="180.5" y="1357">[record slip]</tspan></text>
+<text text-anchor="middle" font-size="22" fill="#333333"><tspan x="830" y="1357.7">RecordSignedConsentSlip(classId, slipNo, ageBand, researchOptIn, teacherVisible)</tspan></text>
+<text text-anchor="middle" font-size="22" fill="#333333"><tspan x="830" y="1431.7">ConsentRecordedConfirmation()</tspan></text>
+<text text-anchor="start" font-size="20" fill="#333333"><tspan x="180.5" y="1525">[view class]</tspan></text>
+<text text-anchor="middle" font-size="22" fill="#333333"><tspan x="830" y="1525.7">ViewClassRosterAndFlags(classId)</tspan></text>
+<text text-anchor="middle" font-size="22" fill="#333333"><tspan x="830" y="1599.7">StudentProgressAndFlags()</tspan></text>
+<text text-anchor="start" font-size="20" fill="#333333"><tspan x="180.5" y="1693">[handle flag]</tspan></text>
+<text text-anchor="middle" font-size="22" fill="#333333"><tspan x="830" y="1693.7">ResolveFlag(flagId)</tspan></text>
+<text text-anchor="middle" font-size="22" fill="#333333"><tspan x="830" y="1767.7">FlagResolved()</tspan></text>
+<text text-anchor="start" font-size="20" fill="#333333"><tspan x="180.5" y="1861">[new phone]</tspan></text>
+<text text-anchor="middle" font-size="22" fill="#333333"><tspan x="830" y="1861.7">IssueRelinkCode(studentId)</tspan></text>
+<text text-anchor="middle" font-size="22" fill="#333333"><tspan x="830" y="1935.7">RelinkCodeGenerated(relinkCode, expiresAt)</tspan></text>
+<text text-anchor="start" font-size="20" fill="#333333"><tspan x="180.5" y="2029">[summary]</tspan></text>
+<text text-anchor="middle" font-size="22" fill="#333333"><tspan x="830" y="2029.7">ViewStudentSummary(studentId)</tspan></text>
+<text text-anchor="middle" font-size="22" fill="#333333"><tspan x="830" y="2103.7">StudentSummaryPage()</tspan></text>
+<text text-anchor="start" font-size="20" fill="#333333"><tspan x="180.5" y="2197">[export]</tspan></text>
+<text text-anchor="middle" font-size="22" fill="#333333"><tspan x="830" y="2197.7">ExportClassList(classId)</tspan></text>
+<text text-anchor="middle" font-size="22" fill="#333333"><tspan x="830" y="2271.7">ClassListCsv()</tspan></text>
+<text text-anchor="start" font-size="20" fill="#333333"><tspan x="180.5" y="1076">[until sign-out: one task at a time, in any order]</tspan></text>
+<text text-anchor="middle" font-size="22" fill="#333333"><tspan x="830" y="2401.7">Logout()</tspan></text>
+<text text-anchor="middle" font-size="22" fill="#333333"><tspan x="830" y="2475.7">LogoutConfirmation()</tspan></text>
 </svg>

@@ -1,26 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="950" height="1815" viewBox="0 0 950 1815" font-family="Arial, Helvetica, sans-serif" role="img" aria-label="RahYaab high-level system modules">
-<rect width="950" height="1815" fill="#ffffff"/>
-<g fill="none" stroke="#000000" stroke-width="3">
-<rect x="70" y="45" width="810" height="1340"/>
-<rect x="142" y="155" width="666" height="170"/>
-<rect x="142" y="355" width="666" height="170"/>
-<rect x="142" y="555" width="666" height="170"/>
-<rect x="142" y="755" width="666" height="170"/>
-<rect x="142" y="955" width="666" height="170"/>
-<rect x="142" y="1155" width="666" height="170"/>
-<rect x="70" y="1440" width="810" height="150"/>
-<rect x="225.0" y="1645" width="500" height="130"/>
-<line x1="475.0" y1="1385" x2="475.0" y2="1440"/>
-<line x1="475.0" y1="1590" x2="475.0" y2="1645"/>
-</g>
-<g fill="#000000" text-anchor="middle" font-size="36">
-<text x="475.0" y="117" font-size="60">RahYaab</text>
-<text id="mod1-label"><tspan x="475.0" y="208.6">Student Identity, Onboarding</tspan><tspan x="475.0" y="252.6">&amp; Parental Consent</tspan><tspan x="475.0" y="296.6">Management</tspan></text>
-<text id="mod2-label"><tspan x="475.0" y="408.6">Weekly Play Loop &amp; Game Host</tspan><tspan x="475.0" y="452.6">Integration (Naya Shehar,</tspan><tspan x="475.0" y="496.6">Valley Explorer, Apna Mela)</tspan></text>
-<text id="mod3-label"><tspan x="475.0" y="608.6">Encrypted Offline Outbox &amp;</tspan><tspan x="475.0" y="652.6">Batch Sync Engine</tspan><tspan x="475.0" y="696.6">(SQLite / SQLCipher)</tspan></text>
-<text id="mod4-label"><tspan x="475.0" y="808.6">Event Validation &amp; Raw</tspan><tspan x="475.0" y="852.6">Event Storage</tspan><tspan x="475.0" y="896.6">(FastAPI Backend)</tspan></text>
-<text id="mod5-label"><tspan x="475.0" y="1008.6">Teacher &amp; School Admin</tspan><tspan x="475.0" y="1052.6">Web Dashboard</tspan><tspan x="475.0" y="1096.6">(React / Vite / MFA)</tspan></text>
-<text id="mod6-label"><tspan x="475.0" y="1208.6">Assessment, Interest/Ability</tspan><tspan x="475.0" y="1252.6">Modeling &amp; Recommendation</tspan><tspan x="475.0" y="1296.6">Pipeline (FYP-II: M1/M2/M3)</tspan></text>
-<text id="platform-label"><tspan x="475.0" y="1505.6">RahYaab Mobile App (Expo / React Native),</tspan><tspan x="475.0" y="1549.6">FastAPI Server &amp; Web Dashboard</tspan></text>
-<text id="database-label"><tspan x="475.0" y="1700.6">PostgreSQL 16 Database &amp;</tspan><tspan x="475.0" y="1744.6">Offline SQLCipher Outbox</tspan></text>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="1960" viewBox="0 0 1640 1960" font-family="Arial, Helvetica, sans-serif" role="img" aria-label="RahYaab high-level module diagram">
+<rect width="1640" height="1960" fill="#fff"/>
+<rect x="40" y="40" width="1560" height="1880" rx="0" fill="#FFFFFF" stroke="#000000" stroke-width="3"/>
+<text text-anchor="middle" font-size="56" fill="#000000"><tspan x="820" y="105.2">RahYaab</tspan></text>
+<rect x="90" y="140" width="710" height="700" rx="0" fill="#FFFFFF" stroke="#000000" stroke-width="3"/>
+<text text-anchor="middle" font-size="34" font-weight="bold" fill="#000000"><tspan x="445" y="184.3">Student Mobile App</tspan><tspan x="445" y="225.1">(Expo / React Native)</tspan></text>
+<rect x="130" y="270" width="630" height="112" rx="0" fill="#FFFFFF" stroke="#000000" stroke-width="2.5"/>
+<text text-anchor="middle" font-size="26" fill="#000000"><tspan x="445" y="319.5">Onboarding, Age Check</tspan><tspan x="445" y="350.7">&amp; Consent Slip Claim</tspan></text>
+<rect x="130" y="406" width="630" height="112" rx="0" fill="#FFFFFF" stroke="#000000" stroke-width="2.5"/>
+<text text-anchor="middle" font-size="26" fill="#000000"><tspan x="445" y="439.9">Weekly Play Loop &amp; Game Host</tspan><tspan x="445" y="471.1">(Valley Explorer, Apna Mela,</tspan><tspan x="445" y="502.3">Naya Shehar)</tspan></text>
+<rect x="130" y="542" width="630" height="112" rx="0" fill="#FFFFFF" stroke="#000000" stroke-width="2.5"/>
+<text text-anchor="middle" font-size="26" fill="#000000"><tspan x="445" y="591.5">Encrypted Offline Outbox &amp; Batch</tspan><tspan x="445" y="622.7">Sync (SQLite / SQLCipher)</tspan></text>
+<rect x="130" y="678" width="630" height="112" rx="0" fill="#FFFFFF" stroke="#000000" stroke-width="2.5"/>
+<text text-anchor="middle" font-size="26" fill="#000000"><tspan x="445" y="727.5">Read-Aloud &amp;</tspan><tspan x="445" y="758.7">Accessibility Settings</tspan></text>
+<rect x="840" y="140" width="710" height="700" rx="0" fill="#FFFFFF" stroke="#000000" stroke-width="3"/>
+<text text-anchor="middle" font-size="34" font-weight="bold" fill="#000000"><tspan x="1195" y="184.3">Staff Web Dashboard</tspan><tspan x="1195" y="225.1">(React / Vite)</tspan></text>
+<rect x="880" y="270" width="630" height="112" rx="0" fill="#FFFFFF" stroke="#000000" stroke-width="2.5"/>
+<text text-anchor="middle" font-size="26" fill="#000000"><tspan x="1195" y="335.1">Staff Sign-In with MFA</tspan></text>
+<rect x="880" y="406" width="630" height="112" rx="0" fill="#FFFFFF" stroke="#000000" stroke-width="2.5"/>
+<text text-anchor="middle" font-size="26" fill="#000000"><tspan x="1195" y="455.5">Classes, Roster, Flags</tspan><tspan x="1195" y="486.7">&amp; Student Summary</tspan></text>
+<rect x="880" y="542" width="630" height="112" rx="0" fill="#FFFFFF" stroke="#000000" stroke-width="2.5"/>
+<text text-anchor="middle" font-size="26" fill="#000000"><tspan x="1195" y="591.5">Consent Forms</tspan><tspan x="1195" y="622.7">(Print &amp; Record)</tspan></text>
+<rect x="880" y="678" width="630" height="112" rx="0" fill="#FFFFFF" stroke="#000000" stroke-width="2.5"/>
+<text text-anchor="middle" font-size="26" fill="#000000"><tspan x="1195" y="727.5">School Page</tspan><tspan x="1195" y="758.7">(Classes, Codes &amp; Staff)</tspan></text>
+<rect x="90" y="960" width="1460" height="500" rx="0" fill="#FFFFFF" stroke="#000000" stroke-width="3"/>
+<text text-anchor="middle" font-size="34" font-weight="bold" fill="#000000"><tspan x="820" y="1004.3">Server (FastAPI / Python)</tspan></text>
+<rect x="130" y="1046" width="440" height="170" rx="0" fill="#FFFFFF" stroke="#000000" stroke-width="2.5"/>
+<text text-anchor="middle" font-size="26" fill="#000000"><tspan x="350" y="1124.5">Student Identity</tspan><tspan x="350" y="1155.7">&amp; Consent</tspan></text>
+<rect x="600" y="1046" width="440" height="170" rx="0" fill="#FFFFFF" stroke="#000000" stroke-width="2.5"/>
+<text text-anchor="middle" font-size="26" fill="#000000"><tspan x="820" y="1124.5">Event Validation, Raw Event</tspan><tspan x="820" y="1155.7">Storage &amp; Quarantine</tspan></text>
+<rect x="1070" y="1046" width="440" height="170" rx="0" fill="#FFFFFF" stroke="#000000" stroke-width="2.5"/>
+<text text-anchor="middle" font-size="26" fill="#000000"><tspan x="1290" y="1124.5">Staff Sign-In, Access</tspan><tspan x="1290" y="1155.7">Control &amp; Audit Log</tspan></text>
+<rect x="130" y="1240" width="440" height="170" rx="0" fill="#FFFFFF" stroke="#000000" stroke-width="2.5"/>
+<text text-anchor="middle" font-size="26" fill="#000000"><tspan x="350" y="1318.5">Dashboard &amp;</tspan><tspan x="350" y="1349.7">School Services</tspan></text>
+<rect x="600" y="1240" width="440" height="170" rx="0" fill="#FFFFFF" stroke="#000000" stroke-width="2.5"/>
+<text text-anchor="middle" font-size="26" fill="#000000"><tspan x="820" y="1318.5">Background Jobs</tspan><tspan x="820" y="1349.7">(Clean-Up, Flags, Staff E-mail)</tspan></text>
+<rect x="1070" y="1240" width="440" height="170" rx="0" fill="#FFFFFF" stroke="#000000" stroke-width="2.5"/>
+<text text-anchor="middle" font-size="26" fill="#000000"><tspan x="1290" y="1302.9">Assessment &amp;</tspan><tspan x="1290" y="1334.1">Recommendation Pipeline</tspan><tspan x="1290" y="1365.3">(FYP-II: M1 / M2 / M3)</tspan></text>
+<rect x="440" y="1590" width="760" height="150" rx="0" fill="#FFFFFF" stroke="#000000" stroke-width="3"/>
+<text text-anchor="middle" font-size="34" font-weight="bold" fill="#000000"><tspan x="820" y="1676.9">PostgreSQL 16 Database</tspan></text>
+<path d="M445,840 L445,960" fill="none" stroke="#000000" stroke-width="3"/>
+<path d="M445,840 L436,858 L454,858 z" fill="#000000"/>
+<path d="M445,960 L454,942 L436,942 z" fill="#000000"/>
+<path d="M1195,840 L1195,960" fill="none" stroke="#000000" stroke-width="3"/>
+<path d="M1195,840 L1186,858 L1204,858 z" fill="#000000"/>
+<path d="M1195,960 L1204,942 L1186,942 z" fill="#000000"/>
+<path d="M820,1460 L820,1590" fill="none" stroke="#000000" stroke-width="3"/>
+<path d="M820,1460 L811,1478 L829,1478 z" fill="#000000"/>
+<path d="M820,1590 L829,1572 L811,1572 z" fill="#000000"/>
+<text text-anchor="start" font-size="26" fill="#000000"><tspan x="469" y="909.1">HTTPS (JSON)</tspan></text>
+<text text-anchor="start" font-size="26" fill="#000000"><tspan x="1219" y="909.1">HTTPS (JSON)</tspan></text>
+<text text-anchor="start" font-size="26" fill="#000000"><tspan x="844" y="1534.1">SQL</tspan></text>
+<text text-anchor="middle" font-size="26" fill="#333333"><tspan x="820" y="1808.5">The outbox is on the student’s phone; PostgreSQL is on the server.</tspan><tspan x="820" y="1839.7">The phone never connects to the database directly.</tspan></text>
+</svg>
