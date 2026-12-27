@@ -17,6 +17,8 @@ overrides:
   # GHSA-37g9-w4hg-h9qr (high): ws before 8.23.0 / 7.5.14, pulled in by Expo's CLI and React Native's dev server.
   "ws@>=8.0.0 <8.23.0": ^8.23.0
   "ws@>=7.0.0 <7.5.14": ^7.5.14
+  # GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr (high): domutils <=4.0.2, pulled in by react-native-svg > css-select.
+  domutils: ^4.1.0
 auditConfig:
   ignoreGhsas:
     # picomatch <=4.0.7 ReDoS (published 19 Oct 2026; no fixed version yet). It needs an attacker to supply the glob
