@@ -1,86 +1,102 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1558" viewBox="0 0 1500 1558" font-family="Arial, Helvetica, sans-serif" font-size="15" role="img" aria-label="RahYaab UML use case diagram">
-<defs><marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#000" stroke-width="1.3"/></marker></defs>
-<rect width="1500" height="1558" fill="#fff"/>
-<rect x="240" y="20" width="1080" height="1508" fill="none" stroke="#000" stroke-width="1.5"/>
-<text x="780.0" y="60" text-anchor="middle" font-size="26" font-weight="bold">RAHYAAB</text>
-<g stroke="#000" stroke-width="1.2" fill="none">
-<line x1="115.0" y1="192.0" x2="325.0" y2="140.0" marker-end="url(#open)"/>
-<line x1="115.0" y1="192.0" x2="325.0" y2="256.0" marker-end="url(#open)"/>
-<line x1="115.0" y1="893.2" x2="325.0" y2="372.0" marker-end="url(#open)"/>
-<line x1="115.0" y1="893.2" x2="325.0" y2="488.0" marker-end="url(#open)"/>
-<line x1="115.0" y1="893.2" x2="325.0" y2="604.0" marker-end="url(#open)"/>
-<line x1="115.0" y1="893.2" x2="325.0" y2="720.0" marker-end="url(#open)"/>
-<line x1="115.0" y1="893.2" x2="325.0" y2="836.0" marker-end="url(#open)"/>
-<line x1="115.0" y1="893.2" x2="325.0" y2="952.0" marker-end="url(#open)"/>
-<line x1="115.0" y1="893.2" x2="325.0" y2="1068.0" marker-end="url(#open)"/>
-<line x1="115.0" y1="893.2" x2="325.0" y2="1184.0" marker-end="url(#open)"/>
-<line x1="115.0" y1="893.2" x2="325.0" y2="1326.0" marker-end="url(#open)"/>
-<line x1="115.0" y1="893.2" x2="325.0" y2="1442.0" marker-end="url(#open)"/>
-<line x1="1400.0" y1="505.2" x2="1255.0" y2="140.0" marker-end="url(#open)"/>
-<line x1="1400.0" y1="505.2" x2="1255.0" y2="325.6" marker-end="url(#open)"/>
-<line x1="1400.0" y1="505.2" x2="1255.0" y2="511.2" marker-end="url(#open)"/>
-<line x1="1400.0" y1="505.2" x2="1255.0" y2="696.8" marker-end="url(#open)"/>
-<line x1="1400.0" y1="505.2" x2="1255.0" y2="882.4" marker-end="url(#open)"/>
-<line x1="1400.0" y1="1062.0" x2="1255.0" y2="882.4" marker-end="url(#open)"/>
-<line x1="1400.0" y1="1062.0" x2="1255.0" y2="1068.0" marker-end="url(#open)"/>
-<line x1="1400.0" y1="1062.0" x2="1255.0" y2="1253.6" marker-end="url(#open)"/>
-<line x1="575" y1="720" x2="695" y2="720" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<line x1="575" y1="1184" x2="695" y2="1184" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<line x1="1005" y1="140" x2="575" y2="140" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<line x1="450" y1="1280" x2="450" y2="1230" stroke-dasharray="6 4" marker-end="url(#open)"/>
-</g>
-<ellipse id="sign" cx="450" cy="140" rx="125" ry="46" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text id="sign-label" text-anchor="middle"><tspan x="450" y="136.2">Sign Paper</tspan><tspan x="450" y="154.2">Consent Slip</tspan></text>
-<ellipse id="preport" cx="450" cy="256" rx="125" ry="46" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text id="preport-label" text-anchor="middle"><tspan x="450" y="252.2">View Parent Report</tspan><tspan x="450" y="270.2">via Link (FYP-II)</tspan></text>
-<ellipse id="join" cx="450" cy="372" rx="125" ry="46" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text id="join-label" text-anchor="middle"><tspan x="450" y="368.2">Join with a</tspan><tspan x="450" y="386.2">Class Code</tspan></text>
-<ellipse id="claim" cx="450" cy="488" rx="125" ry="46" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text id="claim-label" text-anchor="middle"><tspan x="450" y="484.2">Enter Consent Slip</tspan><tspan x="450" y="502.2">Claim Code</tspan></text>
-<ellipse id="a11y" cx="450" cy="604" rx="125" ry="46" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text id="a11y-label" text-anchor="middle"><tspan x="450" y="600.2">Use Read-Aloud</tspan><tspan x="450" y="618.2">&amp; Accessibility</tspan></text>
-<ellipse id="play" cx="450" cy="720" rx="125" ry="46" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text id="play-label" text-anchor="middle"><tspan x="450" y="707.2">Play Weekly Games</tspan><tspan x="450" y="725.2">(Naya Shehar, Valley</tspan><tspan x="450" y="743.2">Explorer, Apna Mela)</tspan></text>
-<ellipse id="classd" cx="450" cy="836" rx="125" ry="46" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text id="classd-label" text-anchor="middle"><tspan x="450" y="841.2">Check Class Details</tspan></text>
-<ellipse id="explore" cx="450" cy="952" rx="125" ry="46" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text id="explore-label" text-anchor="middle"><tspan x="450" y="948.2">Explore Streams</tspan><tspan x="450" y="966.2">&amp; Careers (FYP-II)</tspan></text>
-<ellipse id="relinkme" cx="450" cy="1068" rx="125" ry="46" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text id="relinkme-label" text-anchor="middle"><tspan x="450" y="1064.2">Move to a New Phone</tspan><tspan x="450" y="1082.2">(Re-link)</tspan></text>
-<ellipse id="results" cx="450" cy="1184" rx="125" ry="46" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text id="results-label" text-anchor="middle"><tspan x="450" y="1180.2">View Results</tspan><tspan x="450" y="1198.2">(FYP-II)</tspan></text>
-<ellipse id="routes" cx="450" cy="1326" rx="125" ry="46" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text id="routes-label" text-anchor="middle"><tspan x="450" y="1322.2">See Routes for Current</tspan><tspan x="450" y="1340.2">Group (FYP-II)</tspan></text>
-<ellipse id="share" cx="450" cy="1442" rx="125" ry="46" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text id="share-label" text-anchor="middle"><tspan x="450" y="1438.2">Share Report with</tspan><tspan x="450" y="1456.2">Parent (FYP-II)</tspan></text>
-<ellipse id="sync" cx="820" cy="720" rx="125" ry="46" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text id="sync-label" text-anchor="middle"><tspan x="820" y="716.2">Record &amp; Sync</tspan><tspan x="820" y="734.2">Game Data</tspan></text>
-<ellipse id="compute" cx="820" cy="1184" rx="125" ry="46" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text id="compute-label" text-anchor="middle"><tspan x="820" y="1171.2">Compute</tspan><tspan x="820" y="1189.2">Recommendation</tspan><tspan x="820" y="1207.2">(FYP-II)</tspan></text>
-<ellipse id="record" cx="1130" cy="140" rx="125" ry="46" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text id="record-label" text-anchor="middle"><tspan x="1130" y="136.2">Record Signed</tspan><tspan x="1130" y="154.2">Consent Slips</tspan></text>
-<ellipse id="review" cx="1130" cy="325.6" rx="125" ry="46" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text id="review-label" text-anchor="middle"><tspan x="1130" y="321.9">Review Class</tspan><tspan x="1130" y="339.9">Progress &amp; Flags</tspan></text>
-<ellipse id="relink" cx="1130" cy="511.2" rx="125" ry="46" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text id="relink-label" text-anchor="middle"><tspan x="1130" y="507.5">Give a</tspan><tspan x="1130" y="525.5">Re-link Code</tspan></text>
-<ellipse id="summary" cx="1130" cy="696.8" rx="125" ry="46" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text id="summary-label" text-anchor="middle"><tspan x="1130" y="693.1">Print Student</tspan><tspan x="1130" y="711.1">Summary</tspan></text>
-<ellipse id="login" cx="1130" cy="882.4" rx="125" ry="46" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text id="login-label" text-anchor="middle"><tspan x="1130" y="878.7">Log In with Email,</tspan><tspan x="1130" y="896.7">Password &amp; MFA</tspan></text>
-<ellipse id="classes" cx="1130" cy="1068" rx="125" ry="46" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text id="classes-label" text-anchor="middle"><tspan x="1130" y="1064.2">Manage Classes,</tspan><tspan x="1130" y="1082.2">Codes &amp; Staff</tspan></text>
-<ellipse id="model" cx="1130" cy="1253.6" rx="125" ry="46" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text id="model-label" text-anchor="middle"><tspan x="1130" y="1249.9">Activate Model</tspan><tspan x="1130" y="1267.9">Version (FYP-II)</tspan></text>
-<text x="635" y="712" text-anchor="middle" font-size="13">«include»</text>
-<text x="635" y="1176" text-anchor="middle" font-size="13">«include»</text>
-<text x="790" y="132" text-anchor="middle" font-size="13">«follows»</text>
-<text x="458" y="1260" text-anchor="start" font-size="13">«extend» {if a better path is closed}</text>
-<g id="actor-parent" stroke="#000" stroke-width="1.5" fill="none"><circle cx="95" cy="170" r="12" fill="#fff"/><line x1="95" y1="182" x2="95" y2="210"/><line x1="73" y1="192" x2="117" y2="192"/><line x1="95" y1="210" x2="77" y2="238"/><line x1="95" y1="210" x2="113" y2="238"/></g>
-<text text-anchor="middle"><tspan x="95" y="258">Parent /</tspan><tspan x="95" y="276">Guardian</tspan></text>
-<g id="actor-student" stroke="#000" stroke-width="1.5" fill="none"><circle cx="95" cy="871.2" r="12" fill="#fff"/><line x1="95" y1="883.2" x2="95" y2="911.2"/><line x1="73" y1="893.2" x2="117" y2="893.2"/><line x1="95" y1="911.2" x2="77" y2="939.2"/><line x1="95" y1="911.2" x2="113" y2="939.2"/></g>
-<text text-anchor="middle"><tspan x="95" y="959.2">Student</tspan><tspan x="95" y="977.2">(Classes 8–12)</tspan></text>
-<g id="actor-teacher" stroke="#000" stroke-width="1.5" fill="none"><circle cx="1420" cy="483.2" r="12" fill="#fff"/><line x1="1420" y1="495.2" x2="1420" y2="523.2"/><line x1="1398" y1="505.2" x2="1442" y2="505.2"/><line x1="1420" y1="523.2" x2="1402" y2="551.2"/><line x1="1420" y1="523.2" x2="1438" y2="551.2"/></g>
-<text text-anchor="middle"><tspan x="1420" y="571.2">Teacher /</tspan><tspan x="1420" y="589.2">Counsellor</tspan></text>
-<g id="actor-admin" stroke="#000" stroke-width="1.5" fill="none"><circle cx="1420" cy="1040" r="12" fill="#fff"/><line x1="1420" y1="1052" x2="1420" y2="1080"/><line x1="1398" y1="1062" x2="1442" y2="1062"/><line x1="1420" y1="1080" x2="1402" y2="1108"/><line x1="1420" y1="1080" x2="1438" y2="1108"/></g>
-<text text-anchor="middle"><tspan x="1420" y="1128">School Admin</tspan></text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1480" viewBox="0 0 1560 1480" font-family="Arial, Helvetica, sans-serif" role="img" aria-label="RahYaab UML use case diagram">
+<rect width="1560" height="1480" fill="#fff"/>
+<rect x="270" y="20" width="1050" height="1440" rx="0" fill="none" stroke="#000000" stroke-width="1.5"/>
+<g stroke="#000000" stroke-width="1.5" fill="none"><circle cx="100" cy="110" r="12" fill="#fff"/><path d="M100,122 V150 M78,124.667 H122 M78,178 L100,150 L122,178"/></g>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="100" y="199.5">Parent /</tspan><tspan x="100" y="217.5">Guardian</tspan></text>
+<g stroke="#000000" stroke-width="1.5" fill="none"><circle cx="66" cy="752" r="12" fill="#fff"/><path d="M66,764 V792 M44,766.667 H88 M44,820 L66,792 L88,820"/></g>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="66" y="841.5">Student</tspan><tspan x="66" y="859.5">(Classes 8–12)</tspan></text>
+<g stroke="#000000" stroke-width="1.5" fill="none"><circle cx="1450" cy="452" r="12" fill="#fff"/><path d="M1450,464 V492 M1428,466.667 H1472 M1428,520 L1450,492 L1472,520"/></g>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="1450" y="541.5">Teacher /</tspan><tspan x="1450" y="559.5">Counsellor</tspan></text>
+<g stroke="#000000" stroke-width="1.5" fill="none"><circle cx="1450" cy="1030" r="12" fill="#fff"/><path d="M1450,1042 V1070 M1428,1044.67 H1472 M1428,1098 L1450,1070 L1472,1098"/></g>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="1450" y="1119.5">School Admin</tspan></text>
+<g stroke="#000000" stroke-width="1.5" fill="none"><circle cx="1450" cy="1352" r="12" fill="#fff"/><path d="M1450,1364 V1392 M1428,1366.67 H1472 M1428,1420 L1450,1392 L1472,1420"/></g>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="1450" y="1441.5">Platform Admin</tspan></text>
+<ellipse cx="455" cy="140" rx="125" ry="46" fill="#FFFFFF" stroke="#000000" stroke-width="1.3"/>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="455" y="136.25">View Parent Report</tspan><tspan x="455" y="154.25">via Link (FYP-II)</tspan></text>
+<path d="M122,124.667 L330,140" fill="none" stroke="#000000" stroke-width="1.2"/>
+<ellipse cx="455" cy="256" rx="125" ry="46" fill="#FFFFFF" stroke="#000000" stroke-width="1.3"/>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="455" y="252.25">Join with a</tspan><tspan x="455" y="270.25">Class Code</tspan></text>
+<path d="M88,766.667 L330,256" fill="none" stroke="#000000" stroke-width="1.2"/>
+<ellipse cx="455" cy="372" rx="125" ry="46" fill="#FFFFFF" stroke="#000000" stroke-width="1.3"/>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="455" y="368.25">Enter Consent Slip</tspan><tspan x="455" y="386.25">Claim Code</tspan></text>
+<path d="M88,766.667 L330,372" fill="none" stroke="#000000" stroke-width="1.2"/>
+<ellipse cx="455" cy="488" rx="125" ry="46" fill="#FFFFFF" stroke="#000000" stroke-width="1.3"/>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="455" y="475.25">Play Weekly Games</tspan><tspan x="455" y="493.25">(Valley Explorer, Apna</tspan><tspan x="455" y="511.25">Mela, Naya Shehar)</tspan></text>
+<path d="M88,766.667 L330,488" fill="none" stroke="#000000" stroke-width="1.2"/>
+<ellipse cx="455" cy="604" rx="125" ry="46" fill="#FFFFFF" stroke="#000000" stroke-width="1.3"/>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="455" y="600.25">Use Read-Aloud</tspan><tspan x="455" y="618.25">&amp; Accessibility</tspan></text>
+<path d="M88,766.667 L330,604" fill="none" stroke="#000000" stroke-width="1.2"/>
+<ellipse cx="455" cy="720" rx="125" ry="46" fill="#FFFFFF" stroke="#000000" stroke-width="1.3"/>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="455" y="725.25">Check Class Details</tspan></text>
+<path d="M88,766.667 L330,720" fill="none" stroke="#000000" stroke-width="1.2"/>
+<ellipse cx="455" cy="836" rx="125" ry="46" fill="#FFFFFF" stroke="#000000" stroke-width="1.3"/>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="455" y="832.25">Move to a New Phone</tspan><tspan x="455" y="850.25">(Re-link)</tspan></text>
+<path d="M88,766.667 L330,836" fill="none" stroke="#000000" stroke-width="1.2"/>
+<ellipse cx="455" cy="952" rx="125" ry="46" fill="#FFFFFF" stroke="#000000" stroke-width="1.3"/>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="455" y="948.25">Explore Streams</tspan><tspan x="455" y="966.25">&amp; Careers (FYP-II)</tspan></text>
+<path d="M88,766.667 L330,952" fill="none" stroke="#000000" stroke-width="1.2"/>
+<ellipse cx="455" cy="1090" rx="125" ry="46" fill="#FFFFFF" stroke="#000000" stroke-width="1.3"/>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="455" y="1086.25">View Results</tspan><tspan x="455" y="1104.25">(FYP-II)</tspan></text>
+<path d="M88,766.667 L330,1090" fill="none" stroke="#000000" stroke-width="1.2"/>
+<ellipse cx="455" cy="1244" rx="125" ry="46" fill="#FFFFFF" stroke="#000000" stroke-width="1.3"/>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="455" y="1240.25">See Routes for Current</tspan><tspan x="455" y="1258.25">Group (FYP-II)</tspan></text>
+<path d="M88,766.667 L330,1244" fill="none" stroke="#000000" stroke-width="1.2"/>
+<ellipse cx="455" cy="1380" rx="125" ry="46" fill="#FFFFFF" stroke="#000000" stroke-width="1.3"/>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="455" y="1376.25">Share Report with</tspan><tspan x="455" y="1394.25">Parent (FYP-II)</tspan></text>
+<path d="M88,766.667 L330,1380" fill="none" stroke="#000000" stroke-width="1.2"/>
+<ellipse cx="1135" cy="140" rx="125" ry="46" fill="#FFFFFF" stroke="#000000" stroke-width="1.3"/>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="1135" y="145.25">Print Consent Forms</tspan></text>
+<path d="M1428,466.667 L1260,140" fill="none" stroke="#000000" stroke-width="1.2"/>
+<ellipse cx="1135" cy="256" rx="125" ry="46" fill="#FFFFFF" stroke="#000000" stroke-width="1.3"/>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="1135" y="252.25">Record Signed</tspan><tspan x="1135" y="270.25">Consent Slips</tspan></text>
+<path d="M1428,466.667 L1260,256" fill="none" stroke="#000000" stroke-width="1.2"/>
+<ellipse cx="1135" cy="372" rx="125" ry="46" fill="#FFFFFF" stroke="#000000" stroke-width="1.3"/>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="1135" y="368.25">Review Class</tspan><tspan x="1135" y="386.25">Progress &amp; Flags</tspan></text>
+<path d="M1428,466.667 L1260,372" fill="none" stroke="#000000" stroke-width="1.2"/>
+<ellipse cx="1135" cy="488" rx="125" ry="46" fill="#FFFFFF" stroke="#000000" stroke-width="1.3"/>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="1135" y="484.25">Give a</tspan><tspan x="1135" y="502.25">Re-link Code</tspan></text>
+<path d="M1428,466.667 L1260,488" fill="none" stroke="#000000" stroke-width="1.2"/>
+<ellipse cx="1135" cy="604" rx="125" ry="46" fill="#FFFFFF" stroke="#000000" stroke-width="1.3"/>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="1135" y="600.25">Print Student</tspan><tspan x="1135" y="618.25">Summary</tspan></text>
+<path d="M1428,466.667 L1260,604" fill="none" stroke="#000000" stroke-width="1.2"/>
+<ellipse cx="1135" cy="720" rx="125" ry="46" fill="#FFFFFF" stroke="#000000" stroke-width="1.3"/>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="1135" y="716.25">Export Class List</tspan><tspan x="1135" y="734.25">(CSV)</tspan></text>
+<path d="M1428,466.667 L1260,720" fill="none" stroke="#000000" stroke-width="1.2"/>
+<ellipse cx="1135" cy="836" rx="125" ry="46" fill="#FFFFFF" stroke="#000000" stroke-width="1.3"/>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="1135" y="832.25">Log In with Email,</tspan><tspan x="1135" y="850.25">Password &amp; MFA</tspan></text>
+<path d="M1428,466.667 L1260,836" fill="none" stroke="#000000" stroke-width="1.2"/>
+<ellipse cx="1135" cy="1000" rx="125" ry="46" fill="#FFFFFF" stroke="#000000" stroke-width="1.3"/>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="1135" y="996.25">Manage Classes</tspan><tspan x="1135" y="1014.25">&amp; Class Codes</tspan></text>
+<path d="M1428,1044.67 L1260,1000" fill="none" stroke="#000000" stroke-width="1.2"/>
+<ellipse cx="1135" cy="1116" rx="125" ry="46" fill="#FFFFFF" stroke="#000000" stroke-width="1.3"/>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="1135" y="1112.25">Invite &amp; Manage</tspan><tspan x="1135" y="1130.25">Staff</tspan></text>
+<path d="M1428,1044.67 L1260,1116" fill="none" stroke="#000000" stroke-width="1.2"/>
+<ellipse cx="1135" cy="1380" rx="125" ry="46" fill="#FFFFFF" stroke="#000000" stroke-width="1.3"/>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="1135" y="1376.25">Activate Model</tspan><tspan x="1135" y="1394.25">Version (FYP-II)</tspan></text>
+<path d="M1428,1366.67 L1260,1380" fill="none" stroke="#000000" stroke-width="1.2"/>
+<ellipse cx="795" cy="488" rx="125" ry="46" fill="#FFFFFF" stroke="#000000" stroke-width="1.3"/>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="795" y="484.25">Record &amp; Sync</tspan><tspan x="795" y="502.25">Game Data</tspan></text>
+<ellipse cx="795" cy="1090" rx="125" ry="46" fill="#FFFFFF" stroke="#000000" stroke-width="1.3"/>
+<text text-anchor="middle" font-size="15" fill="#000000"><tspan x="795" y="1077.25">Compute</tspan><tspan x="795" y="1095.25">Recommendation</tspan><tspan x="795" y="1113.25">(FYP-II)</tspan></text>
+<path d="M580,488 L670,488" fill="none" stroke="#000000" stroke-width="1.2" stroke-dasharray="7 5"/>
+<path d="M659,482.5 L670,488 L659,493.5" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M580,1090 L670,1090" fill="none" stroke="#000000" stroke-width="1.2" stroke-dasharray="7 5"/>
+<path d="M659,1084.5 L670,1090 L659,1095.5" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M455,1198 L455,1136" fill="none" stroke="#000000" stroke-width="1.2" stroke-dasharray="7 5"/>
+<path d="M449.5,1147 L455,1136 L460.5,1147" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M1450,1018 L1450,572" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M1450,572 L1440,590 L1460,590 z" fill="#fff" stroke="#000000" stroke-width="1.2"/>
+<path d="M14,262 H200 L214,276 V354 H14 z M200,262 V276 H214" fill="#FFFFFF" stroke="#000000" stroke-width="1.1"/>
+<text text-anchor="middle" font-size="13" fill="#000000"><tspan x="114" y="289.15">Before use: the parent signs</tspan><tspan x="114" y="304.75">a paper consent slip.</tspan><tspan x="114" y="320.35">This happens outside</tspan><tspan x="114" y="335.95">the system.</tspan></text>
+<path d="M100,224 L100,262" fill="none" stroke="#000000" stroke-width="1.2" stroke-dasharray="7 5"/>
+<path d="M690,218 H908 L922,232 V294 H690 z M908,218 V232 H922" fill="#FFFFFF" stroke="#000000" stroke-width="1.1"/>
+<text text-anchor="middle" font-size="13" fill="#000000"><tspan x="806" y="244.95">Precondition: the signed</tspan><tspan x="806" y="260.55">paper slip has come back</tspan><tspan x="806" y="276.15">to the school.</tspan></text>
+<path d="M922,256 L1010,256" fill="none" stroke="#000000" stroke-width="1.2" stroke-dasharray="7 5"/>
+<path d="M1334,726 H1420 L1434,740 V818 H1334 z M1420,726 V740 H1434" fill="#FFFFFF" stroke="#000000" stroke-width="1.1"/>
+<text text-anchor="middle" font-size="13" fill="#000000"><tspan x="1384" y="753.15">Can also do</tspan><tspan x="1384" y="768.75">every teacher</tspan><tspan x="1384" y="784.35">task for the</tspan><tspan x="1384" y="799.95">school.</tspan></text>
+<path d="M1434,772 L1450,772" fill="none" stroke="#000000" stroke-width="1.2" stroke-dasharray="7 5"/>
+<text text-anchor="middle" font-size="26" font-weight="bold" fill="#000000"><tspan x="795" y="61.1">RAHYAAB</tspan></text>
+<text text-anchor="middle" font-size="13" fill="#000000"><tspan x="625" y="479.55">«include»</tspan></text>
+<text text-anchor="middle" font-size="13" fill="#000000"><tspan x="625" y="1081.55">«include»</tspan></text>
+<text text-anchor="start" font-size="13" fill="#000000"><tspan x="465" y="1171.55">«extend» {if a better path is closed}</tspan></text>
 </svg>
