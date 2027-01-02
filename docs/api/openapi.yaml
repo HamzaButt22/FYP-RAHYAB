@@ -1258,7 +1258,6 @@ paths:
               schema: { type: array, items: { $ref: '#/components/schemas/ClassSummary' } }
 
     post:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [dashboard]
       operationId: createOwnClass
       summary: A teacher makes a class and is assigned to it (FR-120)
@@ -1626,7 +1625,6 @@ paths:
 
   /dash/options:
     get:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [dashboard]
       operationId: options
       summary: Options
@@ -1642,7 +1640,6 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/Unprocessable'}
     patch:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [dashboard]
       operationId: changeMe
       summary: The name students see when they type the class code (never the email)
@@ -1664,7 +1661,6 @@ paths:
 
   /dash/classes/{classId}/settings:
     get:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [dashboard]
       operationId: classSettings
       summary: Class Settings
@@ -1682,7 +1678,6 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/Unprocessable'}
     patch:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [dashboard]
       operationId: changeClassSettings
       summary: Change Class Settings
@@ -1706,7 +1701,6 @@ paths:
 
   /dash/classes/{classId}/code:
     get:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [dashboard]
       operationId: classCode
       summary: Class Code
@@ -1726,7 +1720,6 @@ paths:
 
   /dash/classes/{classId}/code:rotate:
     post:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [dashboard]
       operationId: rotateCodeOfClass
       summary: Rotate Class Code
@@ -1747,7 +1740,6 @@ paths:
 
   /dash/classes/{classId}/students:
     get:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [dashboard]
       operationId: enrolledStudents
       summary: Enrolled Students
@@ -1767,7 +1759,6 @@ paths:
 
   /dash/students/{studentId}/identity:
     patch:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [dashboard]
       operationId: correctIdentity
       summary: Correct Identity
@@ -1789,7 +1780,6 @@ paths:
 
   /dash/students/{studentId}/contact:
     put:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [dashboard]
       operationId: saveContact
       summary: Save Contact
@@ -1811,7 +1801,6 @@ paths:
 
   /dash/classes/{classId}/progress:
     get:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [dashboard]
       operationId: classProgress
       summary: Class Progress
@@ -1831,7 +1820,6 @@ paths:
 
   /dash/consent-template:
     get:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [dashboard]
       operationId: consentTemplate
       summary: Consent Template
@@ -1849,7 +1837,6 @@ paths:
 
   /dash/classes/{classId}/consent-requests:
     post:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [dashboard]
       operationId: askFamilies
       summary: Ask Families
@@ -1874,7 +1861,6 @@ paths:
 
   /dash/consent-requests/{requestId}:resend:
     post:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [dashboard]
       operationId: resendRequest
       summary: Resend Request
@@ -1903,7 +1889,6 @@ paths:
 
   /dash/consent-requests/{requestId}:revoke:
     post:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [dashboard]
       operationId: revokeRequest
       summary: A waiting request stops
@@ -1927,7 +1912,6 @@ paths:
 
   /dash/students/{studentId}/messages:
     get:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [dashboard]
       operationId: messageHistory
       summary: Message History
@@ -1947,7 +1931,6 @@ paths:
 
   /dash/classes/{classId}/results:
     get:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [dashboard]
       operationId: classResults
       summary: Each student's newest result
@@ -1967,7 +1950,6 @@ paths:
 
   /dash/results/{releaseId}:
     get:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [dashboard]
       operationId: reviewResult
       summary: Review Result
@@ -1987,7 +1969,6 @@ paths:
 
   /dash/results/{releaseId}:approve:
     post:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [dashboard]
       operationId: approveResult
       summary: Approves, makes the private link and queues the message, in one step
@@ -2016,7 +1997,6 @@ paths:
 
   /dash/results/{releaseId}:share:
     post:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [dashboard]
       operationId: shareResult
       summary: Sends an approved result again, with a fresh link (after a failed message, or a contact added
@@ -2046,7 +2026,6 @@ paths:
 
   /dash/results/{releaseId}:reject:
     post:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [dashboard]
       operationId: rejectResult
       summary: Keeps the result from the parent
@@ -2074,7 +2053,6 @@ paths:
 
   /dash/results/{releaseId}:stop:
     post:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [dashboard]
       operationId: stopSharing
       summary: The parent's link stops working at once
