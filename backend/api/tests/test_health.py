@@ -106,3 +106,22 @@ def test_docs_are_off_outside_development_and_test() -> None:
     c = TestClient(app)
     assert c.get("/v1/docs").status_code == 404
     assert c.get("/v1/openapi.json").status_code == 404
+
+
+def test_tc_sec_24_the_dashboard_may_use_every_method_its_routes_have() -> None:
+    """A browser asks first (a preflight). A method missing from the CORS list only fails in a browser."""
+    app = create_app(Settings(app_env="test", cors_allowed_origins=["https://dashboard.example.pk"]))
+    used = {
+        method.upper()
+        for path, operations in app.openapi()["paths"].items()
+        if path.startswith(("/v1/dash", "/v1/admin", "/v1/auth/staff"))
+        for method in operations
+    }
+    c = TestClient(app)
+    for method in used:
+        r = c.options(
+            "/v1/dash/options",
+            headers={"Origin": "https://dashboard.example.pk", "Access-Control-Request-Method": method},
+        )
+        assert r.status_code == 200, method
+    assert "PUT" in used
