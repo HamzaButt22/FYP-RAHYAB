@@ -145,7 +145,7 @@ def test_tc_ind_01_the_switch_off_hides_the_whole_path(admin: Engine, world: Wor
         for field in ("class_code", "name", "roll_number"):
             del body[field]
         assert off.post(INDIVIDUAL, json=body).status_code == 404
-        assert off.get("/c/" + "A" * 22).status_code == 404
+        assert off.get("/c/" + "A" * 22).status_code == 410  # the page for any link that is not active
     app.state.engine.dispose()
     assert world.scalar("SELECT count(*) FROM student WHERE nickname = 'Switched_Off'") == 0
 

@@ -1,6 +1,7 @@
 """The class stages through the real API and database: profile, academic history, results, the family report
 and the teacher's review (docs/CLASS_WISE_RECOMMENDATIONS.md). SC-..: the scenarios of the class-wise task."""
 
+import json
 import re
 from typing import Any
 
@@ -13,7 +14,7 @@ from support import World
 from test_results import Student, choices
 
 from rahyaab_api import guidance
-from rahyaab_api.routers import results
+from rahyaab_api.routers import parent, results
 
 COMPUTING, MEDICAL = "CIRESA", "ISRCEA"
 OUT_OF_SCOPE = re.compile(r"universit|degree|admission|merit|mdcat|ecat|entry test|mbbs", re.I)
@@ -190,6 +191,32 @@ def test_every_code_has_words_for_the_family() -> None:
     academic, continuity = every_code()
     assert len(academic) >= 14 and len(continuity) >= 6
     assert academic <= set(guidance.ACADEMIC) and continuity <= set(guidance.CONTINUITY)
+
+
+def test_sc_08_the_family_and_the_teacher_never_read_about_degrees_in_class_12(
+    api: TestClient, world: World, pack: str
+) -> None:
+    s = set_up(
+        api, world, pack, 12, MEDICAL, current_group="pre_medical", previous_group="matric_science_bio"
+    )
+    body = result(s)
+    who = "Ayesha"
+    html = parent.render_report(
+        nickname=who,
+        cards=parent.cards_for(body["ranked"], who),
+        questions=[],
+        confidence="fairly sure",
+        weeks=4,
+        provisional=True,
+        stage=body["guidance"],
+    )
+    text_only = re.sub(r"<[^>]+>", " ", html)
+    assert "Ayesha&#39;s strongest interests" in html and "Courses to try" in html
+    assert "Genetics Basics" in html and "HHMI BioInteractive" in html
+    assert not OUT_OF_SCOPE.search(text_only), OUT_OF_SCOPE.search(text_only)
+    assert not OUT_OF_SCOPE.search(json.dumps([body["ranked"], body["guidance"], body["current_fit"]]))
+    why = api.get(f"/v1/results/{body['id']}/why", headers=s.headers).json()
+    assert all(p["path_types"] and p["contributions"] and p["rules"] == [] for p in why["paths"])
 
 
 def test_the_family_report_names_what_was_suggested_and_what_was_chosen() -> None:
