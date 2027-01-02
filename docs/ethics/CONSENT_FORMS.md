@@ -2,6 +2,8 @@
 
 **Draft v0.2, 16 Nov 2026** (v0.1: 5 Nov). For the Riphah ethics application; the study they serve is described in `PROTOCOL.md`. These expand the outline in SRS §17.4.
 
+> **Changed by the app on 1 January 2027 (ADR-0018). These forms do not match the app yet, and must not be used for real students until they are updated and approved again.** In a class the app now asks for the student's **name and roll number**, and the school may type a parent's **email** to send a consent link and the report. Proposed wording for Form A, "What do we collect?": *"Your child's name and roll number (kept encrypted, so the teacher knows who they are), and a nickname if they want one. Your email, if the school uses it to ask for your OK or to send you the report."* Form A's "We do not collect" list, Form B and the two Urdu versions need the same change. The team must also say that the name is sent when the student joins, before you answer, and is deleted after 30 days without your OK.
+
 - **Urdu (paper forms):** Forms A and B have Urdu first drafts below for the paper forms parents sign, which a **native editor must check** before use. Forms C to G and the withdrawal form are **English only** (ADR-0016). Whether Form G's parent part also needs Urdu is an open item (`README.md`).
 - **Reading level:** keep the English and Urdu versions at Grade 6 or lower.
 - **Paper and screen:** forms are printed for the school path. The English text appears on screen (S-04, P-02) with a Listen button. The Urdu versions of Forms A and B are for the paper forms only.

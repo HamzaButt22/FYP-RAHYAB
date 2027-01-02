@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted |
+| **Status** | Accepted; changed in part by [ADR-0018](ADR-0018-keep-names-roll-numbers-and-parent-contacts-encrypted-and-ask-parents-online.md) (1 Jan 2027): in a class, a student now gives a name and roll number and the nickname is optional |
 | **Date** | 2026-11-04 |
 | **Deciders** | Zahid Bashir, Hamza Butt, Daniyal Sarwar (supervisor Zeeshan Ali consulted) |
 | **Was** | SRS FR-03–08, NFR-44 |

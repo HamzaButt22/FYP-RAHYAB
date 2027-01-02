@@ -1,5 +1,7 @@
 # Usability rounds: session script and prompts
 
+> **Needs an update before use (1 January 2027, ADR-0018).** In a class the app now asks for a name and roll number; the nickname is optional, and parents can be asked by a link. The text below still describes the nickname-only design that was sent for approval.
+
 **Draft v0.1, 16 Nov 2026**, for the Riphah ethics application (item 16 in `README.md`). Owner: Hamza Butt (V8). Not yet reviewed by the supervisor. This is the script the researchers follow in usability round 1 (22–26 Feb 2027) and round 2 (12–16 Apr 2027). Text in `[brackets]` is filled in before use. Nothing here is run before ethics approval.
 
 **Who:** 5–8 students per round, each with Form G signed by a parent and their own assent. Two researchers (one leads and talks, one takes notes) and a teacher in the room. Wording of the opening script matches the student part of Form G in `CONSENT_FORMS.md`; if Form G changes, change this file with it.

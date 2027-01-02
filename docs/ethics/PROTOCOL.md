@@ -1,5 +1,7 @@
 # Research protocol: Rahyaab pilot and validation study
 
+> **Needs an update before use (1 January 2027, ADR-0018).** In a class the app now asks for a name and roll number; the nickname is optional, and parents can be asked by a link. The text below still describes the nickname-only design that was sent for approval.
+
 **Draft v0.1, 16 Nov 2026, for the Riphah ethics application.** Written by the team for the supervisor's review. It describes what the study does with people; the product itself is described in `docs/project/SRS.md`, and the measurement method in `docs/project/SCIENTIFIC_BASIS.md`. Text in `[brackets]` must be filled in or confirmed before submission (see `README.md` in this folder, "Open items").
 
 | | |

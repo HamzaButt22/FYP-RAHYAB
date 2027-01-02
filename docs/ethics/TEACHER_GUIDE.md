@@ -1,5 +1,7 @@
 # Rahyaab: guide for coordinating teachers
 
+> **Needs an update before use (1 January 2027, ADR-0018).** In a class the app now asks for a name and roll number; the nickname is optional, and parents can be asked by a link. The text below still describes the nickname-only design that was sent for approval.
+
 **Draft v0.1, 16 Nov 2026**, for the Riphah ethics application (item 17 in `README.md`). Owner: Hamza Butt. Not yet reviewed by the supervisor. Plain English, about Grade 8 level. Text in `[brackets]` is filled in before printing. The teacher dashboard is still being built, so this guide describes the steps and not the screens.
 
 ## 1. What Rahyaab is, and what it is not
