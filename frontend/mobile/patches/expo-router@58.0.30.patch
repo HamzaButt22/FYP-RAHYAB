@@ -1,0 +1,29 @@
+diff --git a/build/global-state/routingQueueContext.js b/build/global-state/routingQueueContext.js
+index 54629aaf6eb7a8fd169c94405ff167884217106f..0b71833216f7d4a69ee47fcce9a5c6ed93e508d6 100644
+--- a/build/global-state/routingQueueContext.js
++++ b/build/global-state/routingQueueContext.js
+@@ -60,6 +60,8 @@ const _router = require("./router");
+ const _routingQueue = require("./routingQueue");
+ const EMPTY = [];
+ let boundBridges = 0;
++// Rahyaab patch: the routers of every open container, newest last. Closing one leaves `router` on the newest still open.
++const openRouters = [];
+ const throwMissingRoutingQueue = ()=>{
+     throw new Error('Attempted to navigate from a component rendered outside the Expo Router root. Render the component inside `ExpoRoot`. If this happened inside `ExpoRoot`, please report a bug at https://github.com/expo/expo/issues.');
+ };
+@@ -131,10 +133,13 @@ function ImperativeRoutingQueueBridge({ enqueue, setTransitionMode }) {
+         }
+         boundBridges++;
+         // The exported router identity must stay stable, so the bridge mutates it in place.
+-        Object.assign(_router.router, (0, _router.createImperativeRouter)(enqueue, setTransitionMode));
++        const own = (0, _router.createImperativeRouter)(enqueue, setTransitionMode);
++        openRouters.push(own);
++        Object.assign(_router.router, own);
+         return ()=>{
+             boundBridges--;
+-            Object.assign(_router.router, _router.unboundRouter);
++            openRouters.splice(openRouters.indexOf(own), 1);
++            Object.assign(_router.router, openRouters[openRouters.length - 1] ?? _router.unboundRouter);
+         };
+     }, [
+         enqueue,

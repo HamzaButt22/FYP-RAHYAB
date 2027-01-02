@@ -2,7 +2,8 @@
 // colour alone), 2-3 reasons, where each path can lead (doors from the rules engine), a Plan B and
 // "Why this?". Before enough play it says "one more week?" (FR-51) instead of guessing. No numeric scores.
 // A new result first opens as the Blueprint (FR-52, S-10): up to 6 short slides (the 3 best courses for the
-// paths among them, FR-110), then these cards. Each card's path page has the full "Courses to try".
+// paths among them, FR-110), then these cards. Each class has its own stage (docs/CLASS_WISE_RECOMMENDATIONS.md):
+// what the cards are, and the sections below them (StageSections), come from `guidance`. Each card's path page has the full "Courses to try".
 
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -15,11 +16,14 @@ import { LoadingNote } from '@/components/LoadingNote';
 import { Columns } from '@/components/Columns';
 import { useCourseSuggestions } from '@/components/CourseList';
 import { EmptyState } from '@/components/EmptyState';
+import { GamesIncomplete } from '@/components/GamesIncomplete';
+import { MorePlay } from '@/components/MorePlay';
 import { Header } from '@/components/Header';
 import { ListenButton } from '@/components/ListenButton';
+import { MissingDetails, StageSections } from '@/components/StageSections';
 import { joinList } from '@/i18n/joinList';
 import { saveCourseInputs, type CourseInputs } from '@/library/courses';
-import { STREAMS } from '@/library/data';
+import { COURSES, STAGES, STREAMS } from '@/library/data';
 import { cardPreview, decisionFor, findPath, pathName } from '@/library/library';
 import { Screen } from '@/components/Screen';
 import {
@@ -29,6 +33,7 @@ import {
   fitView,
   type CurrentFit,
   reasonPhrase,
+  stagePhrases,
   type Evidence,
   whyFor,
   type PathCard,
@@ -37,6 +42,7 @@ import {
   type ResultState,
 } from '@/results/format';
 import { computeResult, fetchEvidence } from '@/results/resultsApi';
+import { stageName } from '@/results/stages';
 import { getKv } from '@/sync/runtime';
 import { useAppState } from '@/state/AppState';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -54,7 +60,7 @@ function useTx(): Translate {
 /** A path's one name from streams.json, the same the stream page and the parent page show (TC-SHARE-13). */
 function usePathLabel() {
   const tx = useTx();
-  return useCallback((id: string) => pathName(STREAMS, id) ?? tx(`stream.${id}`, { defaultValue: id }), [tx]);
+  return useCallback((id: string) => pathName(STREAMS, id) ?? stageName(STAGES, id) ?? tx(`stream.${id}`, { defaultValue: id }), [tx]);
 }
 
 function useSay() {
@@ -103,7 +109,7 @@ export default function ResultsScreen() {
   const slides = checked?.id === resultId ? checked.slides : null; // null while checking, so the cards never flash
   const slidesDone = () => {
     if (resultId) setChecked({ id: resultId, slides: false });
-    void getKv().then((kv) => kv.set(seenKey, resultId));
+    getKv().then((kv) => kv.set(seenKey, resultId)).catch(() => undefined);
   };
   const retry = () => {
     setState(null);
@@ -118,12 +124,15 @@ export default function ResultsScreen() {
           <LoadingNote label={t('results.loading')} />
         </View>
       ) : null}
-      {state && state.kind !== 'ready' ? (
+      {state?.kind === 'games_incomplete' ? (
+        <GamesIncomplete studentId={studentId} consented={consented} waiting={state.waiting} onRetry={retry} />
+      ) : null}
+      {state?.kind === 'more_play' ? <MorePlay studentId={studentId} consented={consented} /> : null}
+      {state && state.kind !== 'ready' && state.kind !== 'games_incomplete' && state.kind !== 'more_play' ? (
         // No result to show: one message in the middle of the screen, with Hudhud and at most one button.
         <View style={styles.middle}>
           <EmptyState
             title={t(`results.state.${state.kind}`)}
-            body={state.kind === 'more_play' ? t('results.state.more_play_body') : undefined}
             action={state.kind === 'offline' || state.kind === 'error' ? { label: t('results.retry'), onPress: retry } : undefined}
           />
         </View>
@@ -131,7 +140,7 @@ export default function ResultsScreen() {
       {state?.kind === 'ready' && slides ? <Blueprint result={state.result} onDone={slidesDone} /> : null}
       {state?.kind === 'ready' && slides === false ? (
         <View style={styles.column}>
-          <Decision ranked={state.result.ranked} />
+          <Decision result={state.result} />
           {state.result.weeks_played ? (
             <AppText color="muted">{t('results.blueprint.weeks', { weeks: state.result.weeks_played })}</AppText>
           ) : null}
@@ -148,11 +157,20 @@ export default function ResultsScreen() {
           </AppText>
           {state.result.values?.length ? <AppText>{valuesLine(tx, state.result.values)}</AppText> : null}
           {state.result.situation ? <SituationNote situation={state.result.situation} /> : null}
+          {state.result.guidance ? <MissingDetails missing={state.result.guidance.missing} /> : null}
           <Columns>
             {state.result.ranked.map((card, i) => (
-              <Card key={card.stream_id} card={card} rank={i + 1} resultId={state.result.local ? null : state.result.id} />
+              <Card
+                key={card.stream_id}
+                card={card}
+                rank={i + 1}
+                resultId={state.result.local ? null : state.result.id}
+                // From class 11 the path pages look past class 12, which is not what this stage is about.
+                linked={card.kind !== 'area' && (state.result.guidance?.grade ?? 0) < 11}
+              />
             ))}
           </Columns>
+          {state.result.guidance ? <StageSections guidance={state.result.guidance} /> : null}
           {state.result.current_fit ? <FitCheck fit={state.result.current_fit} /> : null}
         </View>
       ) : null}
@@ -178,6 +196,15 @@ function Blueprint({ result, onDone }: { result: Recommendation; onDone: () => v
     result.ranked.map((c) => c.stream_id),
     { limit: BLUEPRINT_COURSES, inputs }
   ).result;
+  // With a class stage, the courses are the ones its section lists (the first to start now, one per topic).
+  const byId = new Map(COURSES.courses.map((c) => [c.id, c.title]));
+  const courseLines = result.guidance
+    ? result.guidance.courses
+        .flatMap((c) => c.courses.filter((x) => x.when === 'now').slice(0, 1))
+        .map((x) => byId.get(x.id))
+        .filter((title, n, all): title is string => !!title && all.indexOf(title) === n)
+        .slice(0, BLUEPRINT_COURSES.now)
+    : (courses?.now ?? []).map((x) => `${x.course.title} (${x.course.provider})`);
   const [i, setI] = useState(0);
   const slide = slides[i];
   const last = i + 1 === slides.length;
@@ -200,14 +227,14 @@ function Blueprint({ result, onDone }: { result: Recommendation; onDone: () => v
             [tx('results.blueprint.whoBody', { types: typeList(slide.types) }), ...valueLine(slide.values)],
           ]
         : slide.kind === 'paths'
-          ? [null, tx('results.blueprint.pathsTitle'), slide.ranked.map((c) => `${pathLabel(c.stream_id)}: ${tx(`results.band.${c.fit_band}`)}`)]
+          ? [null, stageTitle(tx, result) ?? tx('results.blueprint.pathsTitle'), slide.ranked.map((c) => `${pathLabel(c.stream_id)}: ${tx(`results.band.${c.fit_band}`)}`)]
           : slide.kind === 'plan_b'
             ? [null, tx('results.blueprint.planBTitle'), [tx('results.blueprint.planBBody'), ...slide.ids.map(pathLabel)]]
             : slide.kind === 'courses'
               ? [
                   null,
                   tx('results.blueprint.coursesTitle'),
-                  [tx('results.blueprint.coursesBody'), ...(courses?.now ?? []).map((x) => `${x.course.title} (${x.course.provider})`)],
+                  [tx('results.blueprint.coursesBody'), ...courseLines],
                 ]
               : [null, tx('results.blueprint.nextTitle'), [tx('results.blueprint.nextBody'), tx('results.blueprint.disclaimer')]];
   const spoken = [kicker, title, ...lines].filter(Boolean).join('. ');
@@ -226,7 +253,7 @@ function Blueprint({ result, onDone }: { result: Recommendation; onDone: () => v
               {title}
             </AppText>
           </View>
-          <ListenButton id={`blueprint:${i}`} text={spoken} />
+          <ListenButton auto id={`blueprint:${i}`} text={spoken} />
         </View>
         {lines.map((line) => (
           <AppText key={line}>{line}</AppText>
@@ -253,24 +280,39 @@ function SituationNote({ situation }: { situation: string }) {
   );
 }
 
-function Decision({ ranked }: { ranked: PathCard[] }) {
-  const { t } = useTranslation();
-  const decision = ranked[0] ? decisionFor(STREAMS, ranked[0].stream_id) : null;
-  return decision ? <AppText variant="title">{t(`results.mode.${decision}`)}</AppText> : null;
+/** What this class's result is about; null on results from before the class stages. */
+function stageTitle(tx: Translate, result: Recommendation): string | null {
+  if (!result.guidance) return null;
+  return tx(result.mode === 'alevel' ? 'results.mode.alevel' : `stage.title.${result.guidance.stage}`);
+}
+
+function Decision({ result }: { result: Recommendation }) {
+  const tx = useTx();
+  const first = result.ranked[0];
+  const decision = first ? decisionFor(STREAMS, first.stream_id) : null;
+  const title = stageTitle(tx, result) ?? (decision ? tx(`results.mode.${decision}`) : null);
+  return title ? <AppText variant="title">{title}</AppText> : null;
 }
 
 /** `resultId` is null for the offline result: "Why this?" reads the server's evidence. */
-function Card({ card, rank, resultId }: { card: PathCard; rank: number; resultId: string | null }) {
+function Card({ card, rank, resultId, linked }: { card: PathCard; rank: number; resultId: string | null; linked: boolean }) {
   const { t } = useTranslation();
+  const tx = useTx();
   const say = useSay();
   const pathLabel = usePathLabel();
   const { colors } = useTheme();
   const [why, setWhy] = useState<Evidence | null | 'open'>(null);
   const dots = bandDots(card.fit_band);
   const and = t('results.and');
-  // Class 8: where the Matric group leads; class 11-12: what the field needs and its entry tests (FR-50).
+  // A Matric group: where it leads. Results stored before the class stages can hold a class 11-12 field (FR-50).
   const preview = cardPreview(STREAMS, card.stream_id);
+  const area = STAGES.areas.find((a) => a.id === card.stream_id);
   const extras = [
+    ...(area ? [area.about] : []),
+    ...(area && card.academic?.code === 'explore'
+      ? [tx('stage.subjects', { list: joinList(area.subjects, and) }), tx('stage.toTry', { list: area.activities[0] })]
+      : []),
+    ...stagePhrases(card).map(say),
     preview.leadsTo.length ? t('results.leadsTo', { names: joinList(preview.leadsTo, and) }) : null,
     preview.needs.length ? t('results.needs', { needs: preview.needs.join('; ') }) : null,
     preview.tests.length ? t('results.entryTests', { tests: joinList(preview.tests, and) }) : null,
@@ -279,7 +321,7 @@ function Card({ card, rank, resultId }: { card: PathCard; rank: number; resultId
   const spoken = [
     `${rank}. ${pathLabel(card.stream_id)}.`,
     `${t(`results.band.${card.fit_band}`)}.`,
-    ...card.reasons.map((r) => reasonPhrase(r)).flatMap((p) => (p ? [`${say(p)}.`] : [])),
+    ...card.reasons.map((r) => reasonPhrase(r, card.kind)).flatMap((p) => (p ? [`${say(p)}.`] : [])),
     ...extras.map((x) => `${x}.`),
     ...card.doors.map((d) => `${pathLabel(d.to)}: ${say(doorPhrases(d)[0])}.`),
     ...card.plan_b.map((id) => `${t('results.planB', { name: pathLabel(id) })}.`),
@@ -292,7 +334,7 @@ function Card({ card, rank, resultId }: { card: PathCard; rank: number; resultId
     }
     if (!resultId) return;
     setWhy('open');
-    void fetchEvidence(resultId).then((e) => setWhy((w) => (w ? (e ?? 'open') : w)));
+    fetchEvidence(resultId).then((e) => setWhy((w) => (w ? (e ?? 'open') : w))).catch(() => undefined);
   };
 
   return (
@@ -319,7 +361,7 @@ function Card({ card, rank, resultId }: { card: PathCard; rank: number; resultId
       </View>
 
       {card.reasons.map((r, i) => {
-        const phrase = reasonPhrase(r);
+        const phrase = reasonPhrase(r, card.kind);
         return phrase ? <AppText key={i}>{`• ${say(phrase)}`}</AppText> : null;
       })}
 
@@ -362,15 +404,17 @@ function Card({ card, rank, resultId }: { card: PathCard; rank: number; resultId
             <Button kind="text" label={why ? t('results.hideWhy') : t('results.why')} onPress={toggleWhy} />
           </View>
         ) : null}
-        <View style={styles.action}>
-          <Button
-            kind="text"
-            label={t('results.aboutPath')}
-            onPress={() => router.push({ pathname: '/stream/[id]', params: { id: card.stream_id } })}
-          />
-        </View>
+        {linked ? (
+          <View style={styles.action}>
+            <Button
+              kind="text"
+              label={t('results.aboutPath')}
+              onPress={() => router.push({ pathname: '/stream/[id]', params: { id: card.stream_id } })}
+            />
+          </View>
+        ) : null}
       </View>
-      {why && why !== 'open' ? <WhyPanel evidence={why} streamId={card.stream_id} /> : null}
+      {why && why !== 'open' ? <WhyPanel evidence={why} streamId={card.stream_id} isArea={card.kind === 'area'} /> : null}
     </View>
   );
 }
@@ -425,7 +469,7 @@ function FitCheck({ fit }: { fit: CurrentFit }) {
 
 /** "Why this?" (FR-56): two plain sentences: how often the student picked their top interests, and what the
  * path suits. */
-function WhyPanel({ evidence, streamId }: { evidence: Evidence; streamId: string }) {
+function WhyPanel({ evidence, streamId, isArea }: { evidence: Evidence; streamId: string; isArea: boolean }) {
   const { t } = useTranslation();
   const tx = useTx();
   const { colors } = useTheme();
@@ -447,7 +491,7 @@ function WhyPanel({ evidence, streamId }: { evidence: Evidence; streamId: string
     <View style={[styles.why, { backgroundColor: colors.sunken }]}>
       <AppText>{picked}</AppText>
       {why.pathTypes.length ? (
-        <AppText>{t('results.whyPath', { list: joinList(why.pathTypes.map(typeName), and) })}</AppText>
+        <AppText>{tx(isArea ? 'stage.whyArea' : 'results.whyPath', { list: joinList(why.pathTypes.map(typeName), and) })}</AppText>
       ) : null}
     </View>
   );

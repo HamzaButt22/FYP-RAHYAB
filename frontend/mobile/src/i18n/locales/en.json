@@ -5,23 +5,24 @@
     "logoLabel": "Rahyaab logo",
     "back": "Back",
     "help": "What is this screen for?",
-    "close": "Close"
+    "close": "Close",
+    "ok": "OK"
   },
   "onboarding": {
     "welcome": {
       "mascotLabel": "Hudhud the hoopoe, carrying a letter",
       "title": "A letter from you, five years from now.",
       "body": "Hudhud carries it. Most of it is smudged. Live your year, a week at a time, and the ink will settle.",
-      "promise": "No right answers. No clock. Nothing is saved until your family says OK.",
+      "promise": "No right answers. No clock. Your games open when your family says OK.",
       "start": "Get started",
       "alone": "No class code? Join on your own"
     },
     "join": {
       "header": "Join",
-      "help": "Join your class with the code from your teacher. We never ask for your name, phone number, email or photo.",
+      "help": "Join your class with the code from your teacher. We ask for your name and roll number, so your teacher knows it is you. We never ask for your phone number, email or photo.",
       "title": "Let's set you up",
       "codeLabel": "Class code from your teacher",
-      "codeHint": "6 letters and numbers, like RYB-4K2",
+      "codeHint": "8 letters and numbers, like ASW2REDW",
       "nicknameLabel": "Nickname",
       "nicknameHint": "2 to 20 letters, numbers or _. Not your real name.",
       "gradeLabel": "Your class",
@@ -46,16 +47,16 @@
         "November",
         "December"
       ],
-      "privacy": "We never ask for your name, phone number, email or photo.",
+      "privacy": "Your name and roll number are for your teacher, your school and your family. We never ask for your phone number, email or photo.",
       "looksRight": "Looks right",
       "next": "Next",
       "joining": "Joining…",
       "fixFields": "Some answers need fixing. The first one is selected.",
       "codeHelpTitle": "Need help with the code?",
-      "codeHelpBody": "Your teacher writes it on the board or in the class WhatsApp group. Codes never use the letters O and I or the numbers 0 and 1.",
+      "codeHelpBody": "Your whole class uses one code. Your teacher writes it on the board or shares it with the class. Codes never use the letters O and I or the numbers 0 and 1.",
       "errors": {
-        "codeFormat": "Codes have 6 letters and numbers, like RYB-4K2.",
-        "codeLookalike": "Codes never use O, 0, I or 1. Check that letter with your teacher, like RYB-4K2.",
+        "codeFormat": "Codes have 8 letters and numbers, like ASW2REDW.",
+        "codeLookalike": "Codes never use O, 0, I or 1. Check that letter with your teacher, like ASW2REDW.",
         "codeNotAccepted": "That code didn't work. Check each letter with your teacher.",
         "nicknameRequired": "Choose a nickname, like Kite_10.",
         "nicknameFormat": "Use 2 to 20 letters, numbers or _, like Kite_10.",
@@ -68,7 +69,14 @@
         "offline": "You're offline. Joining needs the internet once. Everything you typed is kept.",
         "failed": "Something went wrong on our side. Please try again in a few minutes.",
         "nicknameTaken": "Someone in your class already uses this nickname. Pick another, like one below.",
-        "deviceBlocked": "This phone can't join Rahyaab. Please talk to your teacher."
+        "deviceBlocked": "This phone can't join Rahyaab. Please talk to your teacher.",
+        "classInactive": "This class isn't taking new students right now. Please tell your teacher.",
+        "nameRequired": "Write your name, like Sana Khan.",
+        "nameFormat": "Use letters only in your name, like Sana Khan.",
+        "namePhone": "Please don't add a phone number or email. Write your name only.",
+        "rollRequired": "Write your roll number, like 12.",
+        "rollFormat": "Use letters and numbers only, like 12 or 10-A3.",
+        "rollTaken": "Someone in this class already uses this roll number. Check it. If it is yours, go back and choose your name, or ask your teacher for a re-link code."
       },
       "ideas": "Need an idea? Tap one:",
       "moreIdeas": "Show others",
@@ -76,7 +84,16 @@
       "useIdea": "Use the nickname {{idea}}",
       "aloneHeader": "Join on your own",
       "aloneHelp": "You can join without a school. Your parent or guardian says OK through a link you send them. We never ask for your name, phone number, email or photo.",
-      "aloneNote": "No class code? That is fine. After this, you send your parent or guardian a link so they can say OK."
+      "aloneNote": "No class code? That is fine. After this, you send your parent or guardian a link so they can say OK.",
+      "classFound": "You are joining {{class}} at {{school}}.",
+      "classTeacher": "Teacher: {{names}}.",
+      "nameLabel": "Your name",
+      "nameHint": "As it is in the class register. Only your teacher, your school and your family see it.",
+      "rollLabel": "Roll number",
+      "rollHint": "Your roll number in this class.",
+      "nicknameOptional": "Nickname (you can skip this)",
+      "nicknameOptionalHint": "The app greets you with it. 2 to 20 letters, numbers or _.",
+      "alonePrivacy": "We never ask for your name, phone number, email or photo."
     },
     "ageStop": {
       "title": "Rahyaab is for students aged 13 and over",
@@ -93,23 +110,21 @@
   "home": {
     "title": "Hello!",
     "consentPendingTitle": "Waiting for your family's OK",
-    "consentPendingBody": "Until then, nothing you play is saved.",
-    "consentPendingAction": "Enter the slip code",
+    "consentPendingBody": "Your games and results open when your parent or guardian approves the form from your school.",
+    "consentPendingAction": "How it works",
     "consentPendingLink": "Send your family link",
     "seePaths": "See my paths",
     "prologue": "Practice week",
     "weekTitle": "Week {{n}}",
     "stepOf": "Step {{n}} of {{total}}",
     "start": "Start",
-    "continue": "Continue",
     "allDone": "You have played every week. Well done!",
-    "pathsLocked": "Your paths open after {{weeks}} weeks of play, so they rest on enough of your choices.",
+    "pathsLocked": "Your paths open when you finish all three games, so they rest on enough of your choices.",
     "weeksDone": "{{n}} of {{total}} weeks done",
     "greeting": "Hello, {{name}}!",
     "playTitle": "This week's game",
     "playMeta": "{{week}} · Step {{n}} of {{total}} · about {{min}} min",
     "startGame": "Start {{name}}",
-    "continueGame": "Continue {{name}}",
     "games": {
       "valley": {
         "name": "Valley Explorer",
@@ -138,12 +153,17 @@
     "stepState": {
       "done": "Done",
       "next": "Next",
-      "later": "Later"
+      "later": "Later",
+      "skipped": "Skipped"
     },
     "stepLabel": "Game {{n}}: {{name}}. {{state}}.",
     "checkInTitle": "Has your class changed?",
     "checkInBody": "A new school year can mean a new class. Check your class and group.",
-    "checkInAction": "Check my class"
+    "checkInAction": "Check my class",
+    "locked": "Locked",
+    "lockedBody": "You can look at paths and careers now.",
+    "lookAround": "Explore paths and careers",
+    "consentPendingLinkBody": "Your games and results open when your parent or guardian says OK on your family link."
   },
   "library": {
     "title": "Explore",
@@ -206,13 +226,58 @@
       "a11y": "Open Skill Labs"
     }
   },
+  "crash": {
+    "notFound": "Hudhud cannot find this page",
+    "title": "Oh no, something broke",
+    "body": "It is not your fault, and your saved progress is safe. Tap Try again. If it keeps happening, close the app and open it again.",
+    "again": "Try again",
+    "home": "Back to home",
+    "notFoundBody": "The link may be old or typed wrong. Go back to Home and carry on from there."
+  },
   "play": {
     "title": "Play",
     "help": "Pick what you like: no answer is right or wrong, and there is no timer. Take a break any time; you will carry on from here.",
     "loading": "Getting your next step ready…",
-    "problem": "This part did not open. Go back home and try again.",
+    "crashed": "It is not your fault, and your progress is saved. Tap Try again, or go back to Home.",
+    "again": "Try again",
+    "problem": "Your progress is saved. Tap Try again, or go back to Home.",
     "backHome": "Back to home",
-    "takeBreak": "Take a break"
+    "home": "Home",
+    "homeHint": "Your progress is saved. You can carry on later.",
+    "problemTitle": "This part did not open"
+  },
+  "games": {
+    "play": "Play",
+    "playName": "Play {{name}}",
+    "resume": "Resume game",
+    "resumeName": "Resume {{name}}",
+    "restart": "Restart game",
+    "restartName": "Restart {{name}}",
+    "again": "Play again",
+    "againName": "Play {{name}} again",
+    "skip": "Skip this game",
+    "skipName": "Skip {{name}}",
+    "skipHint": "Skip takes you back to Home. You can come back to this game any time.",
+    "restartTitle": "Restart {{name}}?",
+    "restartBody": "Your progress in {{name}} will be reset and you will start it from the beginning. Your other games stay as they are.",
+    "keep": "Keep my progress",
+    "status": {
+      "not_started": "Not started",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "skipped": "Skipped, not completed"
+    },
+    "percentDone": "{{pct}}% done",
+    "percentOf": "{{name}}: {{pct}}% done",
+    "overall": "All games: {{pct}}% done",
+    "summary": "{{n}} of {{total}} games completed. {{left}} left.",
+    "incomplete": "Your activities are not completed yet. Complete the remaining games to receive your recommendation.",
+    "allDone": "You completed all three games!",
+    "allDoneBody": "Your paths are ready to open.",
+    "waitingTitle": "Your answers are still being sent",
+    "waitingBody": "You finished every game. Stay online for a moment, then try again.",
+    "skippedTitle": "{{name}} is skipped",
+    "skippedBody": "Choose what to play next. You can come back to this game any time."
   },
   "family": {
     "title": "Share with family",
@@ -247,6 +312,7 @@
     "retry": "Try again",
     "consentAction": "Add your family's OK",
     "playAction": "Go to Home",
+    "openFirst": "Open your paths once. Then you can share them here.",
     "link": {
       "label": "Family link {{n}}",
       "active": "Days left: {{days}}",
@@ -294,17 +360,22 @@
     "cancel": "Cancel",
     "phoneTitle": "Students on this phone",
     "switch": "Switch student",
-    "signOut": "Sign out of this phone",
-    "signOutBody": "This removes you and your saved games from this phone. To come back here later, ask your teacher for a re-link code.",
-    "signOutConfirm": "Sign out",
-    "signOutOffline": "Connect to the internet first, so your answers are sent before you sign out."
+    "signOut": "Sign out",
+    "roll": "Roll number {{roll}}",
+    "signOutHint": "You stay on the list of this phone. Come back with your name and PIN.",
+    "remove": "Remove me from this phone",
+    "removeTitle": "Remove you from this phone?",
+    "removeBody": "Your name and saved games are deleted from this phone. To come back, you will need a re-link code from your teacher.",
+    "removeConfirm": "Remove me",
+    "removeOffline": "Connect to the internet first, so your answers are sent before you are removed.",
+    "needPinToReturn": "Make a PIN first. You need it to come back with your name."
   },
   "relink": {
-    "start": "I already have a profile",
+    "start": "New phone? Use a re-link code",
     "useCode": "I have a re-link code",
     "header": "Move to a new phone",
     "title": "Bring your profile here",
-    "body": "New phone, or forgot your PIN? Ask your teacher for a re-link code.",
+    "body": "New phone, forgot your PIN, or removed from this phone? Ask your teacher for a re-link code.",
     "codeLabel": "Re-link code",
     "codeHint": "8 letters and numbers, like 7KQ2-M4XD",
     "submit": "Bring my profile here",
@@ -325,9 +396,9 @@
   "settings": {
     "title": "Accessibility",
     "readAloud": "Read aloud",
-    "readAloudHint": "Show a speaker button next to lines, choices and explanations.",
+    "readAloudHint": "Show a speaker button next to text, in the app and in the games.",
     "autoRead": "Auto-read",
-    "autoReadHint": "Read each new story line out loud by itself.",
+    "autoReadHint": "Read each new screen and each new line in the games out loud by itself.",
     "autoReadTalkBack": "Paused while TalkBack is on, so two voices don't talk at once. The speaker buttons still work.",
     "readingSpeed": "Reading speed",
     "speeds": {
@@ -354,7 +425,8 @@
     "haptics": "Vibration",
     "hapticsHint": "A light buzz when you choose something in the games.",
     "sound": "Sound and music",
-    "soundHint": "Sounds and music in the games."
+    "soundHint": "Sounds and music in the games.",
+    "readSample": "This is how reading aloud sounds."
   },
   "profile": {
     "title": "Your details",
@@ -442,18 +514,41 @@
       "o_a_level": "To study in Pakistan after A Level, IBCC must first count your O and A Levels as Matric and Intermediate.",
       "dae": "Choose DAE as your stream in Your details, so your paths show where your diploma leads.",
       "madrassa_or_foreign": "First ask IBCC if your certificate counts as Matric or Intermediate. Then these paths apply to you."
-    }
+    },
+    "identity": {
+      "title": "You in your class",
+      "name": "Name: {{name}}",
+      "roll": "Roll number: {{roll}}",
+      "class": "Class {{class}}, {{school}}",
+      "teacher": "Teacher: {{names}}",
+      "change": "Is something wrong here? Ask your teacher to fix it.",
+      "missing": "Your teacher needs these to know it is you. You can only add them once.",
+      "save": "Save name and roll number",
+      "saving": "Saving…",
+      "askTeacher": "This is already saved. Ask your teacher to change it.",
+      "promptTitle": "Add your name and roll number",
+      "promptBody": "Your teacher needs them to find you in the class list.",
+      "promptAction": "Add them"
+    },
+    "previousGroupLabel": "Your Matric group before this",
+    "previousGroupHint": "What you studied in class 9 and 10. It shows which streams your subjects fit."
   },
   "consent": {
     "header": "Family OK",
-    "help": "Your family says OK on a paper form from school. Enter the code from that slip here, now or later.",
-    "title": "Your family's OK slip",
-    "body": "Your teacher gives your family a paper form. When they sign it and your teacher records it, you get a slip with a code.",
+    "help": "Your school emails a form to your parent or guardian. You don't type anything here.",
+    "title": "Your family says OK first",
+    "body": "Your school sends your parent or guardian an email. They read the form and choose Approve. Then your games open.",
+    "step1": "Ask your teacher to send the form to your parent or guardian.",
+    "step2": "Your parent or guardian opens the email and answers the form.",
+    "step3": "Until they approve, your games and results are locked. You can still look around.",
+    "check": "Check again",
     "codeLabel": "Code on the slip",
     "codeHint": "8 letters and numbers, like AB23-CD45",
     "submit": "Use this code",
     "checking": "Checking…",
-    "later": "I'll do it later",
+    "notYet": "Not yet. Ask your parent or guardian to open the email from your school.",
+    "offline": "You're offline. Please try again when you have internet.",
+    "later": "Look around for now",
     "waiting": "Until your family says OK, you can look around, but nothing you play is saved.",
     "helpTitle": "Need help with the slip?",
     "helpBody": "The code is printed on the slip your teacher gives back. Codes never use O, 0, I or 1. If it still doesn't work, ask your teacher.",
@@ -475,6 +570,13 @@
       "message": "Hello! I joined Rahyaab, a careers app for students. Please open this link to read about it and say if it is OK: {{url}}",
       "help": "Your parent or guardian opens the link on their phone. They do not need the app. If the link stops working, send a new one.",
       "tooMany": "You made many links today. Try again tomorrow."
+    },
+    "slip": {
+      "open": "I have a paper slip with a code",
+      "back": "Go back",
+      "title": "Your family's OK slip",
+      "body": "Your teacher gives your family a paper form. When they sign it and your teacher records it, you get a slip with a code.",
+      "help": "If your family signed a paper form from school, enter the code from its slip here."
     }
   },
   "results": {
@@ -488,7 +590,7 @@
     "leadsTo": "Leads to: {{names}}",
     "needs": "You need: {{needs}}",
     "entryTests": "Entry tests: {{tests}}",
-    "provisional": "A first look: the game is not finished yet, so these paths are a starting point, not an answer.",
+    "provisional": "A first look: our way of matching still has to be checked with more students. These paths are a starting point, not an answer.",
     "local": "No internet, so your phone worked these out on its own. They may change when you are online again.",
     "loading": "Working out your paths…",
     "confidenceLabel": "How sure we are: {{level}}",
@@ -544,8 +646,8 @@
     "sources": "Rules come from official sources, checked on the dates in our records.",
     "retry": "Try again",
     "state": {
-      "more_play": "Not sure about you yet. One more week?",
-      "more_play_body": "Play a little more, and your paths will show here.",
+      "more_play": "Not sure about you yet",
+      "more_play_body": "Your answers do not show a clear pattern yet. Play a game again and pick what you really like. Its new answers replace the old ones.",
       "consent": "Your paths open once your family says OK.",
       "not_supported": "Paths for your class come later.",
       "offline": "No internet. Your paths need a connection.",
@@ -648,8 +750,9 @@
   "listen": {
     "start": "Read aloud",
     "stop": "Stop reading",
-    "noVoice": "To hear this, add an English voice: phone Settings → Text-to-speech → Google Text-to-speech → Install voice data.",
-    "noAudio": "This line has no audio yet."
+    "noVoiceTitle": "This phone cannot read aloud yet",
+    "noVoice": "It needs an English voice. Open the speech settings, choose Speech Recognition and Synthesis from Google, then install an English voice. Check that the sound is turned up too.",
+    "openSettings": "Open speech settings"
   },
   "letter": {
     "title": "The letter",
@@ -1356,5 +1459,112 @@
       "both": "Online and in person"
     },
     "gone": "Your school no longer offers this course."
+  },
+  "stage": {
+    "title": {
+      "explore": "Interests worth exploring",
+      "subjects": "Subject groups that could suit you",
+      "stream": "Which Intermediate stream could suit you",
+      "continue": "Your stream, and interests to grow",
+      "summary": "Your strongest interests"
+    },
+    "related": {
+      "explore": "Subject groups to ask about",
+      "subjects": "Related interests",
+      "stream": "Related interests",
+      "continue": "Related fields to explore",
+      "summary": "Related fields to explore"
+    },
+    "courses": "Courses to try",
+    "alternatives": "Other directions, to check first",
+    "subjects": "School subjects: {{list}}.",
+    "toTry": "To try: {{list}}.",
+    "joins": "It joins {{areas}}.",
+    "reason": {
+      "interest_match": "Your choices lean towards {{types}}, and so does this area.",
+      "path_strength": "It suits people who enjoy {{types}}."
+    },
+    "whyArea": "This area suits people who like {{list}}.",
+    "academic": {
+      "explore": "Nothing has to be decided yet.",
+      "ask_school": "Ask if your school offers this group on your board.",
+      "current_group": "You are in this group now.",
+      "group_change": "You would have to change group.",
+      "entry_met": "Your Matric group fits this stream.",
+      "entry_check": "Ask the college if it takes your Matric group.",
+      "science_expected": "It seems to need a Science group at Matric, but we have no official rule. Ask the college first.",
+      "needs_biology": "It needs Biology at Matric, which your group does not have.",
+      "group_unknown": "We do not know your Matric group, so ask the college if it fits.",
+      "o_level": "Check the subjects and the IBCC rules with your school.",
+      "current_stream": "You are in this stream now.",
+      "in_stream": "Your stream already covers this.",
+      "alongside": "You can learn this next to your stream, with no need to change.",
+      "stream_unknown": "We do not know your stream yet, so this is about interests only.",
+      "interest_only": "Something to read about and try. Nothing has to change."
+    },
+    "continuity": {
+      "same_path": "No change and no lost time.",
+      "next_step": "A normal next step after Matric.",
+      "group_change": "A change is only possible early in class 9. Later it can mean repeating the year. Ask your school for the last date.",
+      "repeat_year": "Getting there could mean taking class 9 again.",
+      "stream_change": "A change is only possible early in class 11, if the college agrees, and it can cost a year. Check with the college and the board first."
+    },
+    "level": {
+      "beginner": "{{topic}}, for beginners",
+      "intermediate": "{{topic}}, a step further"
+    },
+    "later": "for later",
+    "noCourse": "We know no checked course for this yet. Ask your school.",
+    "progress": {
+      "title": "Since earlier classes",
+      "studied": "At Matric you studied {{group}}.",
+      "suggested": "We suggested before: {{paths}}.",
+      "chosen": "You are now in {{path}}.",
+      "unknown": "We do not know what you chose.",
+      "new": "New since then: more interest in {{types}}."
+    },
+    "missing": {
+      "body": "This would be more useful if we knew {{list}}.",
+      "board": "your board",
+      "current_group": "what you study now",
+      "previous_group": "your Matric group",
+      "action": "Add it to your details"
+    }
+  },
+  "howTo": {
+    "title": "How to play",
+    "titleName": "How to play {{name}}",
+    "start": "Start playing",
+    "close": "Got it",
+    "valley": {
+      "goal": "Walk around the valley and help at 8 stops.",
+      "steps": [
+        "The white bar at the top tells you what to do now. Tap “Take me there” and you walk there.",
+        "Tap “What is left” to see what you have done and what is next.",
+        "At some stops, you choose a job you like. No choice is wrong. In a job, touch where the hand points.",
+        "At other stops, you solve puzzles. Tap “Show a hint” if you are stuck, or tap Skip.",
+        "Want to stop? Tap the house. Your place is saved."
+      ]
+    },
+    "mela": {
+      "goal": "Help your school get ready for its mela. It takes 5 days.",
+      "steps": [
+        "Tap the screen to read the next line.",
+        "Each day, pick 3 stalls to help at.",
+        "At each stall, tap the job you would enjoy most. Then tap “This one!”",
+        "Then tap the hearts. One heart means it was not for you. Five hearts mean you loved it.",
+        "Want to stop? Tap the yellow pause button, then Home. Your place is saved."
+      ]
+    },
+    "shehar": {
+      "goal": "Help a small town build itself again after a flood.",
+      "steps": [
+        "Read what people say, then tap Next.",
+        "Pick the 3 jobs you want most. Put your favourite first.",
+        "When you see two cards, tap the one you would enjoy more.",
+        "In puzzles, take your time. There is no clock, and you get 3 tries.",
+        "Want to stop? Tap the house. Tap pause to skip this game or start it again."
+      ]
+    }
   }
 }

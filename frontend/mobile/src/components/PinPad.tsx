@@ -1,7 +1,10 @@
 // The 4-digit PIN pad of S-19: four dots that fill as numbers are typed, and a 3-column keypad with a delete key.
+// The pad keeps the typed numbers itself and hands over a whole PIN: with the numbers in the page's state, quick
+// taps on a slow phone arrived before the page was drawn again and some were lost.
 // Each key has its own label for TalkBack; the dots announce how many numbers are typed, never which ones.
 
 import { Delete } from 'lucide-react-native';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -12,25 +15,30 @@ import { radius, space, touchMin } from '@/theme/tokens';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'] as const;
 
-export function PinPad({ value, onChange, disabled = false }: { value: string; onChange: (next: string) => void; disabled?: boolean }) {
+export function PinPad({ onDone, disabled = false }: { onDone: (pin: string) => void; disabled?: boolean }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const digits = useRef('');
+  const [count, setCount] = useState(0);
   const press = (key: string) => {
-    if (key === 'del') onChange(value.slice(0, -1));
-    else if (value.length < PIN_LENGTH) onChange(value + key);
+    const typed = key === 'del' ? digits.current.slice(0, -1) : digits.current + key;
+    const whole = typed.length === PIN_LENGTH;
+    digits.current = whole ? '' : typed;
+    setCount(digits.current.length);
+    if (whole) onDone(typed);
   };
   return (
     <View style={styles.wrap}>
       <View
         style={styles.dots}
         accessible
-        accessibilityLabel={t('profiles.typed', { count: value.length, total: PIN_LENGTH })}
+        accessibilityLabel={t('profiles.typed', { count, total: PIN_LENGTH })}
         accessibilityLiveRegion="polite"
       >
         {Array.from({ length: PIN_LENGTH }, (_, i) => (
           <View
             key={i}
-            style={[styles.dot, { borderColor: colors.text, backgroundColor: i < value.length ? colors.text : 'transparent' }]}
+            style={[styles.dot, { borderColor: colors.text, backgroundColor: i < count ? colors.text : 'transparent' }]}
           />
         ))}
       </View>

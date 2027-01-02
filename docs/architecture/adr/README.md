@@ -21,6 +21,8 @@ Each file records one decision: the context, what we chose, the consequences and
 | [ADR-0015](ADR-0015-sell-institutional-licences-and-individual-subscriptions.md) | Sell institutional licences and individual subscriptions | Accepted | SRS FR-107, FR-108 |
 | [ADR-0016](ADR-0016-english-only-interface.md) | English-only interface | Accepted | — |
 | [ADR-0017](ADR-0017-enforce-staff-data-scope-in-the-api-defer-row-level-security.md) | Enforce staff data scope in the API; defer Row-Level Security | Accepted | — |
+| [ADR-0018](ADR-0018-keep-names-roll-numbers-and-parent-contacts-encrypted-and-ask-parents-online.md) | Keep names, roll numbers and parent contacts (encrypted) and ask parents online | Accepted for development; approvals needed before real use | ADR-0011 in part |
+| [ADR-0019](ADR-0019-show-class-stages-around-the-original-recommender-and-ask-parents-by-email.md) | Show class stages around the original recommender, and ask parents by email | Accepted for development |
 
 ## Template
 

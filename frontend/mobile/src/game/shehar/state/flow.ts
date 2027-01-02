@@ -16,7 +16,7 @@ export const weekTitle = (w: Week) => (w === 0 ? 'Prologue · Welcome to Naya Sh
 export function nextAction(e: GameEngine): NextAction {
   const s = e.state;
   if (!s.introSeen) return { route: '/welcome', label: 'Start', detail: 'Begin your adventure', week: null, kind: 'onboard' };
-  if (!s.avatar) return { route: '/avatar', label: 'Create your volunteer', detail: 'Choose how you look', week: null, kind: 'onboard' };
+  if (!s.avatar) return { route: '/avatar', label: 'Make your character', detail: 'Choose how you look', week: null, kind: 'onboard' };
   if (!s.joinAsked) return { route: '/join', label: 'Join your class', detail: 'Add your class code (optional)', week: null, kind: 'onboard' };
   if (s.session) return { route: '/play', label: `Continue week ${s.session.week === 0 ? 'prologue' : s.session.week}`, detail: weekTitle(s.session.week), week: s.session.week, kind: 'continue' };
   const w = e.currentWeek();

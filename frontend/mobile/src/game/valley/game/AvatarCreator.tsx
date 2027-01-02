@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button, Card, Guide, Screen, Tap } from '../ui/components';
 import { colors, radius, space, type } from '../ui/theme';
+import { HostButtons } from './Hud';
 import { Avatar, outfitsUnlocked, OUTFITS, SKINS, type AvatarLook, type AvatarStyle } from './engine/Avatar';
 
 const STYLES: { id: AvatarStyle; label: string }[] = [
@@ -14,8 +15,9 @@ export function AvatarCreator({ initial, stopsDone, onDone, first }: { initial: 
   const unlocked = outfitsUnlocked(stopsDone);
   return (
     <Screen footer={<Button label={first ? 'Start my journey' : 'Done'} onPress={() => onDone(look)} testID="avatar-done" />}>
+      <HostButtons />
       <Text style={[type.display, { marginTop: space.md }]} accessibilityRole="header">{first ? 'Choose your traveller' : 'Wardrobe'}</Text>
-      {first ? <Guide>Welcome to the valley! Make a traveller who looks like you — or however you like.</Guide> : null}
+      {first ? <Guide>Welcome to the valley! Choose how you look.</Guide> : null}
       <Card style={{ alignItems: 'center', backgroundColor: '#DDEFD6' }}>
         <Avatar look={look} size={150} />
       </Card>

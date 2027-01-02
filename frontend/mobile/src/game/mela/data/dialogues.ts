@@ -1,4 +1,4 @@
-// Apna Mela content (dialogues.json), converted to TypeScript so it loads in the app and in plain Node tests. Values unchanged.
+// Apna Mela content (dialogues.json), converted to TypeScript so it loads in the app and in plain Node tests. Some story lines were made simpler (2 Jan 2027); the jobs and questions are unchanged.
 const data = {
   "_meta": {
     "note": "All in-game story text. {name} is replaced with the player's nickname (or 'Volunteer'). Speakers: karim, zain, hira, bilal, sara, hudhud. Characters never recommend a stall or praise one kind of choice over another."
@@ -6,15 +6,15 @@ const data = {
   "story": [
     {
       "panel": "story/panel_gate.png",
-      "caption": "Gulshan Model School has a big day coming. The annual Apna Mela opens in just five days!"
+      "caption": "Gulshan Model School is having a fair. It is called Apna Mela, and it opens in five days!"
     },
     {
       "panel": "story/panel_karim.png",
-      "caption": "But the banner is torn, the stalls are empty and Ustad Karim needs volunteers. Fast."
+      "caption": "But nothing is ready. Ustad Karim, the teacher in charge, needs helpers fast."
     },
     {
       "panel": "story/panel_neem.png",
-      "caption": "Then a hoopoe with tiny golden spectacles flutters down from the old neem tree…"
+      "caption": "Then a bird with tiny gold glasses flies down from the neem tree. His name is Hudhud."
     },
     {
       "panel": "story/panel_closeup.png",
@@ -49,7 +49,7 @@ const data = {
           "speaker": "zain",
           "expr": "talk",
           "pose": "point",
-          "text": "Every stall has a Job Board full of jobs from the mela committee. Pick any three stalls a day and lend a hand!"
+          "text": "Every stall has a Job Board with jobs on it. Pick any three stalls each day and help out!"
         },
         {
           "speaker": "zain",
@@ -332,7 +332,7 @@ const data = {
     },
     {
       "title": "Twists",
-      "text": "Little surprises happen at the mela. Choose the answer that sounds most like you.",
+      "text": "Sometimes a small surprise happens. Choose the answer that sounds most like you.",
       "image": "characters/portrait_hira_worried.png"
     },
     {
@@ -342,7 +342,7 @@ const data = {
     },
     {
       "title": "Mela lights",
-      "text": "Every answer lights a bulb on the Mela Board. Finish all five days to light all 100!",
+      "text": "Every answer turns on a light. Finish all five days to turn on all 100!",
       "image": "ui/diya.png"
     }
   ]

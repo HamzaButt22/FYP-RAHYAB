@@ -35,7 +35,7 @@ export function VaultLocksLevel({ session, onComplete, onBack, coins }: LevelPro
 
   return (
     <AbilityFrame coins={coins} scene="#D9D4E3" submitLabel="Pull the lever" title="The Vault Locks" state={state} scoredCount={LOCK_ITEMS.length - 1} practice={item.practice} hint={item.hint}
-      intro="Each lock has a 3-number code using the numbers 1 to 6. No number is used twice. Read the clues, set the dials and check your answer. There is no timer."
+      intro="Find the secret code. It has 3 different numbers, from 1 to 6. Read the clues, set the 3 dials, then pull the lever. There is no clock."
       canSubmit={!repeats} onSubmit={() => dispatch({ type: 'SUBMIT', response: code })} onHint={() => dispatch({ type: 'HINT' })}
       onSkip={() => dispatch({ type: 'SKIP' })} onNext={() => dispatch({ type: 'NEXT' })} onRetry={() => dispatch({ type: 'RETRY' })} onBack={onBack}
       explanation={`The code is ${item.answer.join(' ')}. Every clue fits this code and no other.`} solvedArt={<OpenVault />}>

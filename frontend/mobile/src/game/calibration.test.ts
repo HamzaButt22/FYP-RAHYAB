@@ -32,4 +32,5 @@ test('FR-21 the block runs once per sitting, before the first module with tasks'
   assert.equal(needsCalibration(puzzles, false), true);
   assert.equal(needsCalibration(puzzles, true), false); // already done this sitting
   assert.equal(needsCalibration(story, false), false);
+  assert.equal(needsCalibration(puzzles, false, true), false); // TC-PROG-23: Resume opens the saved place at once
 });

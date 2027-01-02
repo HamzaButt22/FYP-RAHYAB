@@ -1,6 +1,8 @@
 // S-03 Join, with the field help of S-03e (FR-03, FR-04, FR-100, FR-102, FR-103).
 //
-// Four fields: class code, nickname, class and birth month and year. Each is checked when the student
+// The class code comes first and shows the school, class and teacher it belongs to (FR-116). Then the name and
+// roll number (the teacher knows the student by them), an optional nickname, and the birth month and year. The
+// class comes from the code; a student joining on their own picks it and needs a nickname. Each field is checked when the student
 // leaves it and again on Next (never on every keystroke), and an error clears as soon as the value is
 // right. The server checks everything again (backend/api/src/rahyaab_api/routers/student_auth.py).
 // An under-13 birth date goes to a neutral stop screen and nothing is sent (FR-04).
@@ -23,22 +25,30 @@ import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { SelectBox } from '@/components/SelectBox';
 import { TextInputBox, type TextInputHandle } from '@/components/TextInputBox';
-import { joinClass, type JoinField } from '@/join/joinApi';
+import { joinClass, lookUpClass, type ClassFound, type JoinField, type LookUpOutcome } from '@/join/joinApi';
 import { nicknameIdeas, takenVariants } from '@/join/nicknameIdeas';
 import {
   birthYears,
   classCodeProblem,
+  CLASS_CODE_LENGTH,
+  cleanName,
   cleanNickname,
+  cleanRoll,
   formatClassCode,
+  fullClassCode,
   isUnderMinimumAge,
+  NAME_MAX,
+  nameProblem,
   NICKNAME_MAX,
   nicknameProblem,
+  ROLL_MAX,
+  rollProblem,
 } from '@/join/rules';
 import { useAppState } from '@/state/AppState';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 
-type FieldName = 'code' | 'nickname' | 'grade' | 'birth';
+type FieldName = 'code' | 'name' | 'roll' | 'nickname' | 'grade' | 'birth';
 const GRADES = [8, 9, 10, 11, 12] as const;
 const HELP_AFTER_FAILURES = 2;
 
@@ -47,6 +57,17 @@ const CODE_MESSAGES = {
   format: 'onboarding.join.errors.codeFormat',
   lookalike: 'onboarding.join.errors.codeLookalike',
   not_accepted: 'onboarding.join.errors.codeNotAccepted',
+  class_inactive: 'onboarding.join.errors.classInactive',
+} as const;
+const NAME_MESSAGES = {
+  required: 'onboarding.join.errors.nameRequired',
+  contains_phone: 'onboarding.join.errors.namePhone',
+  format: 'onboarding.join.errors.nameFormat',
+} as const;
+const ROLL_MESSAGES = {
+  required: 'onboarding.join.errors.rollRequired',
+  format: 'onboarding.join.errors.rollFormat',
+  taken: 'onboarding.join.errors.rollTaken',
 } as const;
 const NICKNAME_MESSAGES = {
   required: 'onboarding.join.errors.nicknameRequired',
@@ -63,7 +84,7 @@ const OTHER_MESSAGES = {
 } as const;
 
 type Shown = Record<FieldName, string | null>;
-const NONE: Shown = { code: null, nickname: null, grade: null, birth: null };
+const NONE: Shown = { code: null, name: null, roll: null, nickname: null, grade: null, birth: null };
 
 export default function JoinScreen() {
   const { t } = useTranslation();
@@ -72,6 +93,9 @@ export default function JoinScreen() {
   const alone = useLocalSearchParams<{ alone?: string }>().alone === '1';
 
   const [code, setCode] = useState('');
+  const [found, setFound] = useState<{ code: string; cls: ClassFound } | null>(null);
+  const [name, setName] = useState('');
+  const [roll, setRoll] = useState('');
   const [nickname, setNickname] = useState('');
   const [grade, setGrade] = useState<number | null>(null);
   const [birthYear, setBirthYear] = useState<number | null>(null);
@@ -79,7 +103,7 @@ export default function JoinScreen() {
 
   // The problem code shown under each field (set on leaving the field, on Next, or by the server).
   const [shown, setShown] = useState<Shown>(NONE);
-  const [visited, setVisited] = useState({ code: false, nickname: false });
+  const [visited, setVisited] = useState({ code: false, name: false, roll: false, nickname: false });
   const [codeFailures, setCodeFailures] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [ideas, setIdeas] = useState(() => nicknameIdeas());
@@ -87,19 +111,25 @@ export default function JoinScreen() {
   const [busy, setBusy] = useState(false);
 
   const codeRef = useRef<TextInputHandle>(null);
+  const nameRef = useRef<TextInputHandle>(null);
+  const rollRef = useRef<TextInputHandle>(null);
   const nicknameRef = useRef<TextInputHandle>(null);
 
   // ------------------------------------------------------------------------------ the rules, live
   const problems: Shown = {
     code: alone ? null : code ? classCodeProblem(code) : 'required',
-    nickname: nickname.trim() ? nicknameProblem(cleanNickname(nickname)) : 'required',
-    grade: grade === null ? 'required' : null,
+    name: alone ? null : nameProblem(cleanName(name)),
+    roll: alone ? null : rollProblem(cleanRoll(roll)),
+    nickname: nickname.trim() ? nicknameProblem(cleanNickname(nickname)) : alone ? 'required' : null,
+    grade: alone && grade === null ? 'required' : null, // in a class, the class has its own grade
     birth: birthYear === null || birthMonth === null ? 'required' : null,
   };
 
   function message(field: FieldName): string {
     const problem = shown[field] ?? 'required';
     if (field === 'code') return t(CODE_MESSAGES[problem as keyof typeof CODE_MESSAGES] ?? CODE_MESSAGES.format);
+    if (field === 'name') return t(NAME_MESSAGES[problem as keyof typeof NAME_MESSAGES] ?? NAME_MESSAGES.format);
+    if (field === 'roll') return t(ROLL_MESSAGES[problem as keyof typeof ROLL_MESSAGES] ?? ROLL_MESSAGES.format);
     if (field === 'nickname') {
       return t(NICKNAME_MESSAGES[problem as keyof typeof NICKNAME_MESSAGES] ?? NICKNAME_MESSAGES.format);
     }
@@ -118,7 +148,34 @@ export default function JoinScreen() {
     if (problem === null) setShown((s) => ({ ...s, [field]: null }));
   }
 
-  function left(field: 'code' | 'nickname') {
+  /** Which class is this? Asked once per code. Null when it was found; else the answer to explain. */
+  async function findClass(): Promise<Exclude<LookUpOutcome, { kind: 'found' }> | null> {
+    const full = fullClassCode(code);
+    if (found?.code === full) return null;
+    const answer = await lookUpClass(full);
+    if (answer.kind !== 'found') return answer;
+    setFound({ code: full, cls: answer.found });
+    AccessibilityInfo.announceForAccessibility(classLine(answer.found));
+    return null;
+  }
+
+  function classLine(cls: ClassFound): string {
+    const where = t('onboarding.join.classFound', { class: cls.class_name, school: cls.school });
+    return cls.teachers.length ? `${where} ${t('onboarding.join.classTeacher', { names: cls.teachers.join(', ') })}` : where;
+  }
+
+  /** Leaving the code box: show the class when we can. Anything but a wrong code waits for Next. */
+  function leftCode() {
+    left('code');
+    if (!alone && code && !classCodeProblem(code)) {
+      void findClass().then((problem) => {
+        if (problem?.kind === 'code_not_accepted') setShown((s) => ({ ...s, code: 'not_accepted' }));
+        if (problem?.kind === 'class_inactive') setShown((s) => ({ ...s, code: 'class_inactive' }));
+      }, () => undefined);
+    }
+  }
+
+  function left(field: 'code' | 'name' | 'roll' | 'nickname') {
     setVisited((v) => ({ ...v, [field]: true }));
     const problem = problems[field];
     if (problem === 'required') {
@@ -142,13 +199,25 @@ export default function JoinScreen() {
     if (next.code) {
       setCodeFailures((n) => n + 1);
       codeRef.current?.focus();
-    } else if (next.nickname) nicknameRef.current?.focus();
-    const first = (['code', 'nickname', 'grade', 'birth'] as const).find((f) => next[f]);
+    } else if (next.name) nameRef.current?.focus();
+    else if (next.roll) rollRef.current?.focus();
+    else if (next.nickname) nicknameRef.current?.focus();
+    const first = (['code', 'name', 'roll', 'nickname', 'grade', 'birth'] as const).find((f) => next[f]);
     if (first) AccessibilityInfo.announceForAccessibility(t('onboarding.join.fixFields'));
   }
 
   // ------------------------------------------------------------------------------------ submit
   async function next() {
+    try {
+      await nextNow();
+    } catch {
+      // the phone's own storage failed: say so, and let the student press again
+      setBusy(false);
+      setNotice(t('onboarding.join.errors.failed'));
+    }
+  }
+
+  async function nextNow() {
     if (busy) return;
     setNotice(null);
     if (Object.values(problems).some(Boolean)) {
@@ -160,10 +229,13 @@ export default function JoinScreen() {
       return;
     }
     setBusy(true);
-    const outcome = await joinClass({
-      classCode: alone ? null : code,
+    const wrongClass = alone ? null : await findClass();
+    const outcome = wrongClass ?? await joinClass({
+      classCode: alone ? null : fullClassCode(code),
+      name: cleanName(name),
+      rollNumber: cleanRoll(roll),
       nickname: cleanNickname(nickname),
-      grade: grade!,
+      grade: grade ?? 8, // in a class the server uses the class's own grade
       birthYear: birthYear!,
       birthMonth: birthMonth!,
       lang: 'en',
@@ -187,6 +259,9 @@ export default function JoinScreen() {
         return;
       case 'code_not_accepted':
         showFirst({ ...NONE, code: 'not_accepted' });
+        return;
+      case 'class_inactive':
+        showFirst({ ...NONE, code: 'class_inactive' });
         return;
       case 'school_inactive':
         setNotice(t('onboarding.join.errors.schoolInactive'));
@@ -242,19 +317,20 @@ export default function JoinScreen() {
             const next = formatClassCode(raw);
             setCode(next);
             changed('code', classCodeProblem(next));
-            if (shown.code === 'not_accepted') setShown((s) => ({ ...s, code: null }));
+            setFound(null);
+            if (shown.code === 'not_accepted' || shown.code === 'class_inactive') setShown((s) => ({ ...s, code: null }));
           }}
-          onBlur={() => left('code')}
+          onBlur={leftCode}
           autoCapitalize="characters"
           autoCorrect={false}
           autoComplete="off"
           spellCheck={false}
-          maxLength={7}
+          maxLength={CLASS_CODE_LENGTH + 1}
           invalid={!!shown.code}
           accessibilityLabel={t('onboarding.join.codeLabel')}
           accessibilityHint={t('onboarding.join.codeHint')}
           returnKeyType="next"
-          onSubmitEditing={() => nicknameRef.current?.focus()}
+          onSubmitEditing={() => nameRef.current?.focus()}
         />
       </Field>
       )}
@@ -263,17 +339,75 @@ export default function JoinScreen() {
         <HelpCard title={t('onboarding.join.codeHelpTitle')} body={t('onboarding.join.codeHelpBody')} />
       ) : null}
 
+      {alone ? null : (
+        <>
+          {found ? (
+            <View style={[styles.privacy, { backgroundColor: colors.sunken }]} accessibilityLiveRegion="polite">
+              <AppText>{classLine(found.cls)}</AppText>
+            </View>
+          ) : null}
+          <Field
+            label={t('onboarding.join.nameLabel')}
+            hint={t('onboarding.join.nameHint')}
+            message={fieldMessage('name', visited.name && !problems.name)}
+          >
+            <TextInputBox
+              ref={nameRef}
+              value={name}
+              onChangeText={(raw) => {
+                setName(raw);
+                changed('name', nameProblem(cleanName(raw)));
+              }}
+              onBlur={() => left('name')}
+              autoCorrect={false}
+              autoComplete="off"
+              autoCapitalize="words"
+              maxLength={NAME_MAX + 10}
+              invalid={!!shown.name}
+              accessibilityLabel={t('onboarding.join.nameLabel')}
+              accessibilityHint={t('onboarding.join.nameHint')}
+              returnKeyType="next"
+              onSubmitEditing={() => rollRef.current?.focus()}
+            />
+          </Field>
+          <Field
+            label={t('onboarding.join.rollLabel')}
+            hint={t('onboarding.join.rollHint')}
+            message={fieldMessage('roll', visited.roll && !problems.roll)}
+          >
+            <TextInputBox
+              ref={rollRef}
+              value={roll}
+              onChangeText={(raw) => {
+                setRoll(raw);
+                changed('roll', rollProblem(cleanRoll(raw)));
+              }}
+              onBlur={() => left('roll')}
+              autoCorrect={false}
+              autoComplete="off"
+              autoCapitalize="characters"
+              maxLength={ROLL_MAX + 6}
+              invalid={!!shown.roll}
+              accessibilityLabel={t('onboarding.join.rollLabel')}
+              accessibilityHint={t('onboarding.join.rollHint')}
+              returnKeyType="next"
+              onSubmitEditing={() => nicknameRef.current?.focus()}
+            />
+          </Field>
+        </>
+      )}
+
       <Field
-        label={t('onboarding.join.nicknameLabel')}
-        hint={t('onboarding.join.nicknameHint')}
-        message={fieldMessage('nickname', visited.nickname && !problems.nickname)}
+        label={t(alone ? 'onboarding.join.nicknameLabel' : 'onboarding.join.nicknameOptional')}
+        hint={t(alone ? 'onboarding.join.nicknameHint' : 'onboarding.join.nicknameOptionalHint')}
+        message={fieldMessage('nickname', visited.nickname && !!nickname.trim() && !problems.nickname)}
       >
         <TextInputBox
           ref={nicknameRef}
           value={nickname}
           onChangeText={(raw) => {
             setNickname(raw);
-            changed('nickname', raw.trim() ? nicknameProblem(cleanNickname(raw)) : 'required');
+            changed('nickname', raw.trim() ? nicknameProblem(cleanNickname(raw)) : alone ? 'required' : null);
           }}
           onBlur={() => left('nickname')}
           autoCorrect={false}
@@ -281,8 +415,8 @@ export default function JoinScreen() {
           autoCapitalize="none"
           maxLength={NICKNAME_MAX + 10}
           invalid={!!shown.nickname}
-          accessibilityLabel={t('onboarding.join.nicknameLabel')}
-          accessibilityHint={t('onboarding.join.nicknameHint')}
+          accessibilityLabel={t(alone ? 'onboarding.join.nicknameLabel' : 'onboarding.join.nicknameOptional')}
+          accessibilityHint={t(alone ? 'onboarding.join.nicknameHint' : 'onboarding.join.nicknameOptionalHint')}
         />
       </Field>
 
@@ -293,7 +427,7 @@ export default function JoinScreen() {
           onPick={pickNickname}
           pickLabel={(idea) => t('onboarding.join.useIdea', { idea })}
         />
-      ) : !nickname.trim() || shown.nickname ? (
+      ) : (alone && !nickname.trim()) || shown.nickname ? (
         <IdeaChips
           title={t('onboarding.join.ideas')}
           ideas={ideas}
@@ -304,6 +438,7 @@ export default function JoinScreen() {
         />
       ) : null}
 
+      {alone ? (
       <Field label={t('onboarding.join.gradeLabel')} message={fieldMessage('grade')} groupRole="radiogroup">
         <ChoiceRow
           options={GRADES}
@@ -316,6 +451,7 @@ export default function JoinScreen() {
           invalid={!!shown.grade}
         />
       </Field>
+      ) : null}
 
       <Field label={t('onboarding.join.birthLabel')} hint={t('onboarding.join.birthHint')} message={fieldMessage('birth')}>
         <View style={styles.pair}>
@@ -353,18 +489,20 @@ export default function JoinScreen() {
       </Field>
 
       <View style={[styles.privacy, { backgroundColor: colors.sunken }]}>
-        <AppText color="muted">{t('onboarding.join.privacy')}</AppText>
+        <AppText color="muted">{t(alone ? 'onboarding.join.alonePrivacy' : 'onboarding.join.privacy')}</AppText>
       </View>
 
     </Screen>
   );
 }
 
-/** Field errors from the server (422) mapped onto the four fields on screen. */
+/** Field errors from the server (422) mapped onto the fields on screen. */
 function fromServer(errors: { field: JoinField; code: string }[]): Shown {
   const shown: Shown = { ...NONE };
   for (const { field, code } of errors) {
     if (field === 'class_code') shown.code ??= code;
+    else if (field === 'name') shown.name ??= code;
+    else if (field === 'roll_number') shown.roll ??= code;
     else if (field === 'nickname') shown.nickname ??= code;
     else if (field === 'grade') shown.grade ??= code;
     else shown.birth ??= code;

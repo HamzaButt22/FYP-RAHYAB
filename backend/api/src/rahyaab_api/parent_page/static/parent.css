@@ -59,6 +59,9 @@ p {
   border-radius: 14px;
   padding: 1rem;
 }
+.card + .card {
+  margin-block-start: 0.75rem;
+}
 .band {
   display: inline-block;
   margin-inline-start: 0.3rem;
@@ -132,4 +135,59 @@ button.primary {
 .error {
   color: var(--danger);
   font-weight: 700;
+}
+/* The code step and a school's request (FR-121, FR-122) */
+.facts {
+  margin: 0 0 1rem;
+}
+.facts div {
+  display: flex;
+  gap: 0.75rem;
+  padding-block: 0.25rem;
+}
+.facts dt {
+  flex: 0 0 7rem;
+  font-weight: 700;
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+label[for="code"] {
+  display: block;
+  font-weight: 700;
+  margin-block-end: 0.5rem;
+}
+#code {
+  inline-size: 10rem;
+  min-block-size: 48px;
+  padding: 0.5rem 0.75rem;
+  border: 1.5px solid var(--secondary);
+  border-radius: 12px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-size: 1.4rem;
+  letter-spacing: 0.2em;
+}
+#code:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+/* Short notices: a link that ended, too many tries */
+.notice {
+  margin-block-start: 2rem;
+  padding: 2rem 1.25rem;
+  text-align: center;
+}
+.notice .sign {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  border-radius: 50%;
+  background: var(--sunken);
+  color: var(--primary-text);
+  font-size: 1.6rem;
+  font-weight: 800;
 }

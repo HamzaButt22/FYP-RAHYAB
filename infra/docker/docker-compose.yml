@@ -38,8 +38,6 @@ services:
       JWT_SIGNING_KEY: ${JWT_SIGNING_KEY}
       CODE_PEPPER: ${CODE_PEPPER}
       ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-15}
-      SMS_PROVIDER_API_KEY: ${SMS_PROVIDER_API_KEY:-}
-      SMTP_URL: ${SMTP_URL:-}
     depends_on:
       db:
         condition: service_healthy
@@ -81,16 +79,35 @@ services:
       DATABASE_URL: postgresql+psycopg://${JOBS_DB_USER}:${JOBS_DB_PASSWORD}@db:5432/${POSTGRES_DB}
       ONET_USERNAME: ${ONET_USERNAME:-}
       ONET_PASSWORD: ${ONET_PASSWORD:-}
-      # Staff emails (mail.py). MAIL_TRANSPORT=log prints them to this log instead (development only).
+      # Emails to staff and parents (mail.py, notify.py; docs/devops/NOTIFICATIONS.md). Without SMTP_URL nothing
+      # is sent and the dashboard says so. MAIL_TRANSPORT=log prints them to this log instead (development only).
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-Rahyaab <no-reply@rahyaab.pk>}
       MAIL_TRANSPORT: ${MAIL_TRANSPORT:-smtp}
+      MAIL_PREVIEW: ${MAIL_PREVIEW:-mailpit:1025}   # a copy for Mailpit below; used only with MAIL_TRANSPORT=log
     depends_on:
       db:
         condition: service_healthy
     read_only: true
     tmpfs: [/tmp]
     user: "10001:10001"
+    secrets:
+      - data_key_wrapper                        # opens the parent's contact and the link when a message is sent
+
+  # Mailpit: a local inbox with a copy of every test message, at http://localhost:8025. It sends nothing on.
+  # Own computer only: the profile keeps it out of production. Messages are gone when it stops.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    restart: unless-stopped
+    environment:
+      MP_MAX_MESSAGES: 500
+      MP_DISABLE_VERSION_CHECK: "true"
+    ports:
+      - "127.0.0.1:8025:8025"
+    read_only: true
+    tmpfs: [/tmp]
+    user: "10001:10001"
+    profiles: ["mailpit"]
 
   # Nightly at 02:00 PKT: pg_dump -> age (public key only) -> rclone to off-site storage (infra/backup).
   backup:

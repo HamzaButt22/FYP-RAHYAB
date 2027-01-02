@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { joinRequest } from './request.ts';
 
 const device = { device_tier: 'low', os_major: 14, app_version: '0.1.0', public_key: 'k' };
-const form = { nickname: 'Golden_Maple', grade: 10, birthYear: 2011, birthMonth: 5, lang: 'en' as const };
+const form = { name: 'Test Student', rollNumber: '7', nickname: 'Golden_Maple', grade: 10, birthYear: 2011, birthMonth: 5, lang: 'en' as const };
 
 test('TC-IND-01 joining on your own goes to /individual and sends no class code', () => {
   const { path, body } = joinRequest({ ...form, classCode: null }, device);
@@ -17,10 +17,16 @@ test('TC-IND-01 joining on your own goes to /individual and sends no class code'
 });
 
 test('joining a class still sends the class code to /join', () => {
-  const { path, body } = joinRequest({ ...form, classCode: 'RYB-4K2' }, device);
+  const { path, body } = joinRequest({ ...form, classCode: 'ASW2REDW' }, device);
   assert.equal(path, '/auth/student/join');
-  assert.equal(body.class_code, 'RYB-4K2');
+  assert.equal(body.class_code, 'ASW2REDW');
+  assert.deepEqual([body.name, body.roll_number], ['Test Student', '7']);
   assert.equal(body.nickname, 'Golden_Maple');
+});
+
+test('TC-ENR-10 the nickname is optional in a class: an empty one is not sent', () => {
+  const { body } = joinRequest({ ...form, nickname: '', classCode: 'ASW2REDW' }, device);
+  assert.ok(!('nickname' in body));
 });
 
 // Every text key the join and family-OK screens use exists in en.json (a missing one shows the raw key).

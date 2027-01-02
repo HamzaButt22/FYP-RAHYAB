@@ -5,16 +5,16 @@ import re
 
 import pytest
 
-from rahyaab_api.codes import CHARACTERS, LETTERS, code_hash, new_claim_code, new_class_code
+from rahyaab_api.codes import CHARACTERS, code_hash, new_claim_code, new_class_code
 
 LOOK_ALIKES = set("IO01")
 
 
 def test_class_codes_match_the_api_format_and_avoid_look_alikes() -> None:
     codes = {new_class_code() for _ in range(2000)}
-    assert all(re.fullmatch(r"[A-Z]{3}-[A-Z0-9]{3}", c) for c in codes)  # JoinRequest.class_code
+    assert all(re.fullmatch(r"[A-HJ-NP-Z2-9]{8}", c) for c in codes)  # JoinRequest.class_code
     assert not set("".join(codes)) & LOOK_ALIKES
-    assert len(codes) > 1990  # about 453 million possible codes: repeats in 2,000 draws are very rare
+    assert len(codes) == 2000
 
 
 def test_claim_codes_match_the_api_format() -> None:
@@ -25,8 +25,7 @@ def test_claim_codes_match_the_api_format() -> None:
 
 
 def test_alphabets_and_the_size_of_the_code_space() -> None:
-    assert len(LETTERS) == 24 and len(CHARACTERS) == 32
-    assert len(LETTERS) ** 3 * len(CHARACTERS) ** 3 > 450_000_000
+    assert len(CHARACTERS) == 32
     assert len(CHARACTERS) ** 8 > 10**12
 
 

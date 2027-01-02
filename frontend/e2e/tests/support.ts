@@ -1,5 +1,6 @@
 // Shared helpers: the seed written by tools/e2e_seed.py, path names from streams.json, a TOTP code
 // generator (RFC 6238, as an authenticator app does) and an axe-core check.
+import { spawnSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -7,22 +8,36 @@ import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 
-export type Student = { nickname: string; form: string; report_url: string; ranked: string[]; plan_b: string[][] };
+export type Student = { nickname: string; name: string; roll: string; form: string; report_url: string; ranked: string[]; plan_b: string[][] };
 export type Seed = {
   api: string;
+  pack: string;
   class: { id: string; name: string };
   teacher: { email: string; password: string };
   head: { email: string; password: string };
+  journey: { teacher: { email: string; password: string }; head: { email: string; password: string } };
+  pages: Record<'teacher' | 'head' | 'researcher', { email: string; password: string }>;
   students: Student[];
   revoked_url: string;
   alone: { nickname: string; family_url: string };
   forms: { claimed: string[]; printed: string[] };
+  /** Joined, and the parent was asked but has not answered yet. */
+  waiting: { name: string; consent_url: string };
 };
 
 export const DASHBOARD = process.env.E2E_DASHBOARD_URL ?? 'http://localhost:5173';
 
 export function seed(): Seed {
   return JSON.parse(readFileSync(fileURLToPath(new URL('../.state/seed.json', import.meta.url)), 'utf-8')) as Seed;
+}
+
+/** Clears this computer's request counters (local database only). All tests share one address, so together they can
+ * open more parent pages in a minute than the 30 one family is allowed; each then failed or passed by the clock. */
+export function freshLimits(): void {
+  const cwd = fileURLToPath(new URL('../../..', import.meta.url));
+  const env = { ...process.env, E2E_ONLY_LIMITS: '1' };
+  const run = spawnSync(process.env.PYTHON ?? 'python', ['tools/dev.py', 'e2e_seed'], { cwd, env, encoding: 'utf-8' });
+  if (run.status !== 0) throw new Error(`The request counters could not be cleared: ${run.stderr}`);
 }
 
 type Streams = { by_class: Record<string, { paths: { id: string; name: string }[] }> };
@@ -70,4 +85,16 @@ export async function seriousA11yProblems(page: Page): Promise<string[]> {
 /** True when the page scrolls sideways (text or a table wider than the screen). */
 export async function scrollsSideways(page: Page): Promise<boolean> {
   return page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+}
+
+/** First sign-in on the dashboard: password, then the two-step code set up the way a person would. */
+export async function signInFirstTime(page: Page, who: { email: string; password: string }): Promise<void> {
+  await page.goto(DASHBOARD);
+  await page.getByLabel('Work email').fill(who.email);
+  await page.getByLabel('Password').fill(who.password);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Show my QR code' }).click();
+  const key = (await page.locator('code').first().innerText()).replace(/\s/g, '');
+  await page.getByLabel('6-digit code').fill(totp(key));
+  await page.getByRole('button', { name: 'Verify' }).click();
 }

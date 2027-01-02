@@ -5,9 +5,11 @@ Jobs so far (hourly): purge old rate-limit windows; delete profiles that never r
 UNCONSENTED_DAYS (DATA_GOVERNANCE.md: nothing was ever uploaded for them, and the phone purges its local
 data after the same 30 days, FR-05); delete school-file password backups after SCHOOL_FILE_DAYS; delete
 ended staff sessions, used or expired staff links and old staff emails; raise and close the automatic teacher
-flags (`refresh_flags`, FR-73). Every 30 seconds: send queued staff emails
-(mail.py; MAIL_TRANSPORT, SMTP_URL, MAIL_FROM). Still to add: retention and deletion, monthly partitions
-(owner role), rescoring, O*NET cache refresh, nightly backup.
+flags (`refresh_flags`, FR-73); delete old messages to parents. Every 30 seconds: send queued staff emails
+(mail.py; MAIL_TRANSPORT, SMTP_URL, MAIL_FROM). Every 2 seconds: mark consent requests past their date
+as expired and send messages to parents (notify.py; needs DATA_KEY_WRAPPER_FILE to open the contact and
+the link). Still to add: retention and deletion, monthly partitions (owner role), rescoring, O*NET
+cache refresh, nightly backup.
 """
 
 import logging
@@ -21,7 +23,7 @@ from functools import partial
 from rahyaab_scoring import interests
 from sqlalchemy import Engine, create_engine, text
 
-from rahyaab_api import mail
+from rahyaab_api import mail, notify, restricted
 
 log = logging.getLogger("rahyaab.jobs")
 _running = True
@@ -34,6 +36,9 @@ MAIL_INTERVAL_S = 30
 STAFF_SESSION_KEEP_DAYS = 1  # ended sessions, kept a day for abuse reviews
 STAFF_LINK_KEEP_DAYS = 7  # used or expired reset and invite links (DATA_GOVERNANCE.md §3)
 MAIL_KEEP_DAYS = 3
+NOTIFY_INTERVAL_S = 2  # a parent waits for a one-time code
+OTP_KEEP_DAYS = 1
+NOTIFICATION_KEEP_DAYS = 400  # the send history of a school year; never holds a link, a code or a contact
 # Automatic teacher flags (FR-73). The rules are here so they can be changed in one place.
 NOT_STARTED_DAYS = 7  # joined this long ago and no week started
 STALLED_DAYS = 14  # started, not finished, and nothing played for this long
@@ -155,6 +160,30 @@ def purge_staff_auth(engine: Engine) -> tuple[int, int, int]:
     return int(sessions or 0), int(links or 0), int(emails or 0)
 
 
+def expire_consent_requests(engine: Engine) -> int:
+    """Marks consent requests nobody answered in time (the pages and lists already treat them as expired)."""
+    with engine.begin() as conn:
+        result = conn.execute(
+            text(
+                "UPDATE consent_request SET status = 'expired', closed_at = now() "
+                "WHERE status = 'pending' AND expires_at <= now()"
+            )
+        )
+    return int(result.rowcount or 0)
+
+
+def purge_notifications(engine: Engine) -> int:
+    with engine.begin() as conn:
+        result = conn.execute(
+            text(
+                "DELETE FROM notification WHERE created_at < now() - make_interval(days => :d) "
+                "OR (kind = 'otp' AND created_at < now() - make_interval(days => :otp))"
+            ),
+            {"d": NOTIFICATION_KEEP_DAYS, "otp": OTP_KEEP_DAYS},
+        )
+    return int(result.rowcount or 0)
+
+
 def refresh_flags(engine: Engine) -> tuple[int, int]:
     """Raises the automatic teacher flags whose reason holds now, and closes those whose reason is gone
     (a student who started after all). A flag a teacher marked handled is not raised again for
@@ -234,18 +263,21 @@ def mail_transport(env: Mapping[str, str]) -> str:
     return transport
 
 
-def _log_email(msg: EmailMessage) -> None:
+def _log_email(msg: EmailMessage, preview: str = "") -> None:
+    words = msg.get_body(("plain",))
     log.info(
         "DEVELOPMENT ONLY, email not sent:\nTo: %s\nSubject: %s\n\n%s",
         msg["To"],
         msg["Subject"],
-        msg.get_content(),
+        words.get_content() if words else "",
     )
+    if preview:
+        mail.preview(preview, msg)
 
 
 def _deliverer(env: Mapping[str, str]) -> Callable[[EmailMessage], None] | None:
     if mail_transport(env) == "log":
-        return _log_email
+        return partial(_log_email, preview=env.get("MAIL_PREVIEW", ""))
     smtp_url = env.get("SMTP_URL", "")
     return partial(mail.smtp_send, smtp_url) if smtp_url else None
 
@@ -262,8 +294,21 @@ def main(interval_s: int = 3600) -> None:
     sender = os.environ.get("MAIL_FROM", "Rahyaab <no-reply@rahyaab.pk>")
     if deliver is None:
         log.warning("SMTP_URL is not set; staff emails stay queued")
+    parents = notify.senders(os.environ, dev_log=mail_transport(os.environ) == "log")
+    master_key: bytes | None = None
+    try:
+        master_key = restricted.load_master_key(
+            os.environ.get("DATA_KEY_WRAPPER_FILE", "/run/secrets/data_key_wrapper")
+        )
+    except restricted.MasterKeyError as exc:
+        log.warning("messages to parents are off: %s", exc)
+        parents = {}
+    log.info(
+        "messages to parents can go by: %s", ", ".join(sorted(parents)) or "nothing (no provider is set up)"
+    )
     log.info("jobs worker started")
-    next_run = next_mail = 0.0
+    next_run = next_mail = next_notify = 0.0
+    announced = engine is None
     while _running:
         if engine is not None and time.monotonic() >= next_run:
             try:
@@ -273,6 +318,7 @@ def main(interval_s: int = 3600) -> None:
                 log.info(
                     "removed %d staff sessions, %d staff links, %d staff emails", *purge_staff_auth(engine)
                 )
+                log.info("removed %d old messages to parents", purge_notifications(engine))
                 log.info("teacher flags: %d raised, %d closed", *refresh_flags(engine))
             except Exception:  # keep the worker alive; the next run retries
                 log.exception("a purge failed")
@@ -285,6 +331,19 @@ def main(interval_s: int = 3600) -> None:
             except Exception:
                 log.exception("sending staff emails failed")
             next_mail = time.monotonic() + MAIL_INTERVAL_S
+        if engine is not None and time.monotonic() >= next_notify:
+            try:
+                if not announced:
+                    notify.announce(engine, parents)
+                    announced = True
+                expire_consent_requests(engine)
+                if master_key is not None:
+                    done, missed = notify.send_due(engine, master_key, parents)
+                    if done or missed:
+                        log.info("messages to parents: %d sent, %d not sent", done, missed)
+            except Exception:
+                log.exception("sending messages to parents failed")
+            next_notify = time.monotonic() + NOTIFY_INTERVAL_S
         time.sleep(1)
     log.info("jobs worker stopped")
 

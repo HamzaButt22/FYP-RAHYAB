@@ -1,8 +1,9 @@
 """Student sign-in: join with a class code (POST /v1/auth/student/join), move a profile to a phone with a
 teacher's re-link code (POST /v1/auth/student/relink, FR-12) and refresh (POST /v1/auth/refresh).
 
-Contract: docs/api/openapi.yaml `joinWithClassCode`, `relinkDevice` and `refreshTokens`.
-Rules: FR-03, FR-04, FR-05a, FR-12, FR-100, FR-102, FR-107, NFR-39, NFR-44, NFR-67, NFR-74, ADR-0011,
+Contract: docs/api/openapi.yaml `lookUpClassCode`, `joinWithClassCode`, `relinkDevice` and `refreshTokens`.
+Rules: FR-03, FR-116, FR-120, FR-04, FR-05a, FR-12, FR-100, FR-102, FR-107, NFR-39, NFR-44, NFR-67,
+NFR-74, ADR-0011,
 ADR-0015.
 Tests: tests/test_join_rules.py, test_join_validation.py, test_join_api.py, test_device_keys.py,
 test_refresh_api.py, test_relink_api.py.
@@ -21,6 +22,13 @@ Join: order of checks, chosen so that failures reveal and store as little as pos
    raise an audit alert for the teacher instead (claim_codes.many_failures).
 7. One transaction creates the student, device, refresh token and consent records. A nickname already used
    in the class (ignoring case) is refused with the field error `nickname: taken`; the app offers variants.
+   A roll number already in the class is refused with `roll_number: taken`, so nobody can enrol twice
+   or take a classmate's place; a student with a new phone asks the teacher for a re-link code instead.
+   The nickname is optional: without one the class list says "Student <roll number>".
+
+Look-up: the app first asks which class a code belongs to, so the student sees the school, class and teacher
+before giving a name. It answers under the same address limit and the same generic 404 as joining. A class the
+school has switched off answers 403 class_inactive.
 
 Age assurance (FR-100, docs/security/AGE_ASSURANCE.md): the student's own birth-year answer only stops
 under-13s and sets a provisional band. Consent is granted only by a recorded paper slip, and the teacher
@@ -41,9 +49,10 @@ Every refusal is the same 401.
 """
 
 import json
+import secrets
 from datetime import datetime
 from typing import Annotated, Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -52,6 +61,8 @@ from sqlalchemy import Connection, Engine, text
 from sqlalchemy.engine import Row
 from sqlalchemy.exc import IntegrityError
 
+from rahyaab_api import people
+from rahyaab_api import staff_auth as sa
 from rahyaab_api.codes import code_hash
 from rahyaab_api.db import get_engine
 from rahyaab_api.device_keys import load_public_key, verify_refresh_signature
@@ -77,6 +88,8 @@ CLASS_ALERT = Limit("claim:classwrong", 30, 60 * 60)  # per class: an audit aler
 RELINK_WRONG = Limit("relink:wrong", 5, 60 * 60)  # per phone (device key)
 REFRESH_IP_LIMIT = Limit("refresh:ip", 300, 60)  # the general ceiling (docs/api/README.md §3)
 
+CLASS_CODE = r"^([A-Z0-9]{8}|[A-Z]{3}-[A-Z0-9]{3})$"  # the second shape: codes made before January 2027
+
 ConsentState = Literal["pending", "granted", "withdrawn"]
 
 
@@ -101,23 +114,52 @@ class DeviceInfo(BaseModel):
 class JoinRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
-    class_code: str = Field(pattern=r"^[A-Z]{3}-[A-Z0-9]{3}$")
+    class_code: str = Field(pattern=CLASS_CODE)
+    name: str = Field(max_length=200)
+    roll_number: str = Field(max_length=40)
     grade: int = Field(ge=8, le=12)  # the app's picker; the server stores the class's own grade
     birth_year: int = Field(ge=1950, le=9999)
     birth_month: int = Field(ge=1, le=12)
     claim_code: str | None = Field(default=None, pattern=r"^[A-Z0-9]{4}-[A-Z0-9]{4}$")
-    nickname: str = Field(max_length=100)
+    nickname: str | None = Field(default=None, max_length=100)
     lang: Literal["en"]  # English only (ADR-0016)
     device: DeviceInfo
 
+    @field_validator("name")
+    @classmethod
+    def _name(cls, value: str) -> str:
+        return people.checked_name(value)
+
+    @field_validator("roll_number")
+    @classmethod
+    def _roll(cls, value: str) -> str:
+        return people.checked_roll(value)
+
     @field_validator("nickname")
     @classmethod
-    def _nickname(cls, value: str) -> str:
-        cleaned = clean_nickname(value)
-        problem = nickname_problem(cleaned)
-        if problem:
-            raise PydanticCustomError(problem, "nickname is not allowed")
-        return cleaned
+    def _optional_nickname(cls, value: str | None) -> str | None:
+        return _checked_nickname(value) if value is not None and value.strip() else None
+
+
+def _checked_nickname(value: str) -> str:
+    cleaned = clean_nickname(value)
+    problem = nickname_problem(cleaned)
+    if problem:
+        raise PydanticCustomError(problem, "nickname is not allowed")
+    return cleaned
+
+
+class CodeLookup(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    class_code: str = Field(pattern=CLASS_CODE)
+
+
+class ClassFound(BaseModel):
+    school: str
+    class_name: str
+    grade: int
+    teachers: list[str]  # display names only; empty when no teacher has set one
 
 
 class IndividualJoinRequest(BaseModel):
@@ -135,7 +177,7 @@ class IndividualJoinRequest(BaseModel):
     @field_validator("nickname")
     @classmethod
     def _nickname(cls, value: str) -> str:
-        return JoinRequest._nickname(value)
+        return _checked_nickname(value)
 
 
 class RelinkRequest(BaseModel):
@@ -168,6 +210,10 @@ class _CodeRejected(Exception):
     """Internal: unknown or expired class code (rolled back)."""
 
 
+class _ClassInactive(Exception):
+    """Internal: a right code of a class the school has switched off."""
+
+
 class _ClaimRejected(Exception):
     """Internal: a claim code that is unknown, unrecorded, used, expired or from another class."""
 
@@ -198,6 +244,15 @@ def _no_school_access() -> ProblemError:
         "school_access_inactive",
         "Your school's Rahyaab access isn't active right now. Please tell your teacher.",
         errors=[field_error("class_code", "access_inactive")],
+    )
+
+
+def _class_inactive() -> ProblemError:
+    return ProblemError(
+        403,
+        "class_inactive",
+        "This class isn't taking new students right now. Please tell your teacher.",
+        errors=[field_error("class_code", "class_inactive")],
     )
 
 
@@ -243,6 +298,56 @@ def _store_refresh_token(
 
 
 # ------------------------------------------------------------------------------------------------ join
+def _broken_rule(e: IntegrityError) -> str | None:
+    return getattr(getattr(e.orig, "diag", None), "constraint_name", None)
+
+
+def _find_class(conn: Connection, code: str, pepper: str) -> Row[tuple[object, ...]]:
+    found = conn.execute(
+        text(
+            """
+            SELECT c.id, c.school_id, c.grade, c.section, c.active, s.board, s.name AS school,
+                   coalesce((SELECT array_agg(u.display_name ORDER BY u.display_name)
+                             FROM staff_class sc JOIN staff_user u ON u.id = sc.staff_id
+                             WHERE sc.class_id = c.id AND u.role = 'teacher' AND u.disabled_at IS NULL
+                               AND u.display_name IS NOT NULL), '{}') AS teachers
+            FROM school_class c JOIN school s ON s.id = c.school_id
+            WHERE c.code_hash = :h AND c.code_expires_at > now()
+            """
+        ),
+        {"h": code_hash(code, pepper)},
+    ).one_or_none()
+    if found is None:
+        raise _CodeRejected
+    if not found.active:
+        raise _ClassInactive
+    return found
+
+
+@router.post("/student/class-code", response_model=ClassFound)
+def look_up_class_code(
+    body: CodeLookup,
+    request: Request,
+    settings: Annotated[Settings, Depends(app_settings)],
+) -> ClassFound:
+    engine = get_engine(request)
+    enforce(engine, IP_LIMIT, _client_ip(request))
+    try:
+        with engine.begin() as conn:
+            found = _find_class(conn, body.class_code, settings.code_pepper)
+            _active_licence_seats(conn, found.school_id)
+    except _CodeRejected:
+        raise _not_accepted() from None
+    except _ClassInactive:
+        raise _class_inactive() from None
+    return ClassFound(
+        school=found.school,
+        class_name=f"{found.grade}-{found.section}",
+        grade=found.grade,
+        teachers=list(found.teachers),
+    )
+
+
 @router.post("/student/join", status_code=201, response_model=TokenPair)
 def join_with_class_code(
     body: JoinRequest,
@@ -250,19 +355,27 @@ def join_with_class_code(
     settings: Annotated[Settings, Depends(app_settings)],
 ) -> TokenPair:
     engine, declared_band = _admit(body, request)
+    master_key = sa.master_key(request)  # the name is never stored unsealed
     try:
-        return _create_profile(engine, settings, body, declared_band)
+        try:
+            return _create_profile(engine, settings, body, declared_band, master_key)
+        except IntegrityError as e:
+            if body.nickname is not None or _broken_rule(e) != NICKNAME_KEY:
+                raise
+            # A classmate chose "Student 12" as a nickname; this student did not choose, so find a free label.
+            free = body.model_copy(update={"nickname": f"Student {secrets.token_hex(4)}"})
+            return _create_profile(engine, settings, free, declared_band, master_key)
     except IntegrityError as e:
-        if getattr(getattr(e.orig, "diag", None), "constraint_name", None) == NICKNAME_KEY:
-            raise ProblemError(
-                422,
-                "validation_error",
-                "Some fields need fixing",
-                errors=[field_error("nickname", "taken")],
-            ) from None
-        raise
+        field = {NICKNAME_KEY: "nickname", people.ROLL_KEY: "roll_number"}.get(_broken_rule(e) or "")
+        if field is None:
+            raise
+        raise ProblemError(
+            422, "validation_error", "Some fields need fixing", errors=[field_error(field, "taken")]
+        ) from None
     except _CodeRejected:
         raise _not_accepted() from None
+    except _ClassInactive:
+        raise _class_inactive() from None
     except _ClaimRejected as rejected:
         count_claim_failure(engine, rejected.class_id, body.device.public_key)
         raise _not_accepted() from None
@@ -346,34 +459,30 @@ def _add_device(
     return device_id, _store_refresh_token(conn, settings, device_id, family_id=None)
 
 
-def _create_profile(engine: Engine, settings: Settings, body: JoinRequest, declared_band: str) -> TokenPair:
+def _create_profile(
+    engine: Engine, settings: Settings, body: JoinRequest, declared_band: str, master_key: bytes
+) -> TokenPair:
     with engine.begin() as conn:
-        school_class = conn.execute(
-            text(
-                """
-                SELECT c.id, c.school_id, c.grade, s.board
-                FROM school_class c JOIN school s ON s.id = c.school_id
-                WHERE c.code_hash = :h AND c.code_expires_at > now()
-                """
-            ),
-            {"h": code_hash(body.class_code, settings.code_pepper)},
-        ).one_or_none()
-        if school_class is None:
-            raise _CodeRejected
+        school_class = _find_class(conn, body.class_code, settings.code_pepper)
 
         # Joining needs an active licence; a seat is used only when consent is granted (a claimed slip).
         seats = _active_licence_seats(conn, school_class.school_id)
 
+        new_id = uuid4()
         student_id: UUID = conn.execute(
             text(
                 """
-                INSERT INTO student (class_id, nickname, grade, board, age_band, age_verified)
-                VALUES (:class_id, :nickname, :grade, :board, :band, false) RETURNING id
+                INSERT INTO student (id, class_id, nickname, name_sealed, roll_number, grade, board, age_band,
+                                     age_verified)
+                VALUES (:id, :class_id, :nickname, :name, :roll, :grade, :board, :band, false) RETURNING id
                 """
             ),
             {
+                "id": new_id,
                 "class_id": school_class.id,
-                "nickname": body.nickname,
+                "nickname": body.nickname or people.label_for(body.roll_number),
+                "name": people.seal_name(body.name, master_key, new_id),
+                "roll": body.roll_number,
                 "grade": school_class.grade,  # the class's own grade, not the picker (wrong mode otherwise)
                 "board": school_class.board,
                 "band": declared_band,  # provisional until a recorded slip brings the register's band

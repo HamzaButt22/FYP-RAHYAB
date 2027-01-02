@@ -26,7 +26,7 @@ from fastapi import APIRouter, Depends, Path, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
-from rahyaab_api import admin, register
+from rahyaab_api import admin, people, register
 from rahyaab_api import staff_auth as sa
 from rahyaab_api.db import get_engine
 from rahyaab_api.problems import ProblemError, field_error
@@ -56,7 +56,9 @@ class ConsentForm(BaseModel):
     recorded_at: datetime | None
     recorded_by: str | None  # the staff member's email
     claimed_at: datetime | None
-    nickname: str | None  # only when claimed and the teacher box was ticked
+    nickname: str | None  # only when claimed and the teacher box was ticked; the same for the two below
+    name: str | None
+    roll_number: str | None
     expires_at: datetime
 
 
@@ -97,7 +99,7 @@ def _status(row: Any) -> FormStatus:
     return "recorded" if row.recorded_at is not None else "printed"
 
 
-def _form(r: Any) -> ConsentForm:
+def _form(r: Any, master_key: bytes) -> ConsentForm:
     recorded = r.recorded_at is not None
     return ConsentForm(
         serial=r.form_serial,
@@ -110,6 +112,8 @@ def _form(r: Any) -> ConsentForm:
         recorded_by=r.recorded_by,
         claimed_at=r.claimed_at,
         nickname=r.nickname,
+        name=people.open_name(r.name_sealed, master_key, r.student_id) if r.student_id else None,
+        roll_number=r.roll_number,
         expires_at=r.expires_at,
     )
 
@@ -117,11 +121,13 @@ def _form(r: Any) -> ConsentForm:
 _FORMS = f"""
     SELECT sl.form_serial, sl.kind, sl.verified_age_band, sl.research_opt_in, sl.teacher_visibility,
            sl.recorded_at, su.email AS recorded_by, sl.claimed_at, sl.expires_at,
-           (SELECT st.nickname FROM consent co JOIN student st ON st.id = co.student_id
-            WHERE co.slip_id = sl.id AND co.type IN ('parent', 'self') AND {VISIBLE}
-            LIMIT 1) AS nickname
+           who.id AS student_id, who.nickname, who.name_sealed, who.roll_number
     FROM consent_slip sl
     LEFT JOIN staff_user su ON su.id = sl.recorded_by
+    LEFT JOIN LATERAL (SELECT st.id, st.nickname, st.name_sealed, st.roll_number
+                       FROM consent co JOIN student st ON st.id = co.student_id
+                       WHERE co.slip_id = sl.id AND co.type IN ('parent', 'self') AND {VISIBLE}
+                       LIMIT 1) who ON true
 """  # noqa: S608 - fixed SQL fragments only; every value is a bound parameter
 
 
@@ -135,7 +141,7 @@ def list_forms(
             text(_FORMS + " WHERE sl.class_id = :c ORDER BY sl.kind, sl.form_serial"), {"c": class_id}
         ).all()
         audit(conn, request, staff, "dash.consent_slips", f"class:{class_id}")
-    return [_form(r) for r in rows]
+    return [_form(r, sa.master_key(request)) for r in rows]
 
 
 @router.post("/classes/{class_id}/consent-slips", response_model=PrintOut, status_code=201)
@@ -225,4 +231,4 @@ def record_form(
         row = conn.execute(
             text(_FORMS + " WHERE sl.class_id = :c AND sl.form_serial = :s"), {"c": class_id, "s": serial}
         ).one()
-    return _form(row)
+    return _form(row, sa.master_key(request))

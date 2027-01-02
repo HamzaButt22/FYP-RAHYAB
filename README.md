@@ -26,7 +26,7 @@ Final Year Project, BS Computer Science, **Riphah International University** (20
 |---|---|
 | **Game, not a questionnaire** | A weekly play loop: Week 0 practice, then three games (*Naya Shehar*, *Valley Explorer*, *Apna Mela*) with choices, puzzles and a story |
 | **Works offline** | Play is saved to an encrypted outbox on the phone (SQLite + SQLCipher) and synced in batches when a connection is available |
-| **Private by design** | Pseudonymous students (nickname and class code, no real names), paper consent slips from parents, no third-party SDK receives student data (ADR-0007) |
+| **Private by design** | Names and parent contacts are encrypted and shown only to class staff and the verified parent; consent on paper or by a private, one-time link; a shared report needs a one-time code; no third-party SDK receives student data (ADR-0007) |
 | **Explains itself** | Every suggestion comes with "Why this?" and a Plan B, written at a Grade 6 reading level |
 | **For the whole circle** | Students play, families read a report link, teachers and admins use a dashboard with two-step (MFA) sign-in |
 | **Accessible** | Read-aloud, larger text, high contrast, reduced motion, button controls instead of timers |

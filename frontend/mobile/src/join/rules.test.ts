@@ -12,7 +12,11 @@ import {
   cleanNickname,
   familyOkGiven,
   formatClaimCode,
+  cleanRoll,
   formatClassCode,
+  fullClassCode,
+  nameProblem,
+  rollProblem,
   isUnderMinimumAge,
   looksLikeFullName,
   nicknameProblem,
@@ -20,14 +24,17 @@ import {
 } from './rules.ts';
 
 test('class codes are formatted as they are typed', () => {
-  assert.equal(formatClassCode('ryb4k2'), 'RYB-4K2');
-  assert.equal(formatClassCode('r y b - 4 k'), 'RYB-4K');
-  assert.equal(formatClassCode('ryb'), 'RYB');
-  assert.equal(formatClassCode('RYB-4K2X'), 'RYB-4K2'); // extra characters are dropped
+  assert.equal(formatClassCode('asw2 redw'), 'ASW2REDW');
+  assert.equal(formatClassCode('r y b - 4 k'), 'RYB4K');
+  assert.equal(formatClassCode('ASW2REDWX'), 'ASW2REDW'); // extra characters are dropped
+  assert.equal(fullClassCode('ryb4k2'), 'RYB-4K2'); // a code from before January 2027
+  assert.equal(fullClassCode('asw2redw'), 'ASW2REDW');
   assert.equal(formatClaimCode('ab23cd45'), 'AB23-CD45');
 });
 
 test('class code problems', () => {
+  assert.equal(classCodeProblem('ASW2REDW'), null);
+  assert.equal(classCodeProblem('ASW2RED'), 'format');
   assert.equal(classCodeProblem('RYB-4K2'), null);
   assert.equal(classCodeProblem('RYB-4K'), 'format');
   assert.equal(classCodeProblem('RY4-4K2'), 'format'); // the first three are letters
@@ -111,4 +118,13 @@ test('familyOkGiven: a parent or self consent that is not withdrawn counts, noth
   assert.equal(familyOkGiven([{ type: 'parent', withdrawn_at: '2026-12-10T10:00:00Z' }]), false);
   assert.equal(familyOkGiven([{ type: 'parent', withdrawn_at: null }]), true);
   assert.equal(familyOkGiven([{ type: 'self' }]), true);
+});
+
+test('TC-ENR-11 name and roll number follow the server rules', () => {
+  assert.equal(nameProblem('Test Student'), null);
+  assert.equal(nameProblem("D'Souza-Khan"), null);
+  assert.deepEqual(['', 'A', 'a@b', '03001234567', 'Ab1', '. -', 'x'.repeat(61)].map(nameProblem),
+    ['required', 'too_short', 'contains_phone', 'contains_phone', 'format', 'format', 'too_long']);
+  assert.deepEqual([' 007 ', '000', '10-a 3', 'bs/12'].map(cleanRoll), ['7', '0', '10-A3', 'BS/12']);
+  assert.deepEqual(['7', '', '-7', '7_', '1234567890123'].map(rollProblem), [null, 'required', 'format', 'format', 'too_long']);
 });

@@ -21,9 +21,17 @@ export type Situation = (typeof SITUATIONS)[number];
 export interface Profile {
   student_id: string;
   nickname: string;
+  /** The name and roll number the teacher knows the student by (FR-116); null until given, or with no class. */
+  name?: string | null;
+  roll_number?: string | null;
+  class_name?: string | null;
+  school?: string | null;
+  teachers?: string[];
   grade: number;
   board: string | null;
   current_group: string | null;
+  /** Class 11-12: the Matric group from before (kept by the server when the class changed, or given here). */
+  previous_group?: string | null;
   district: string | null;
   age_band: string;
   situation: Situation | null;
@@ -35,13 +43,23 @@ export interface Profile {
   check_in_due?: boolean;
 }
 
+/** What the app calls the student: the nickname they chose, else their first name. A student with no nickname
+ * has an automatic label on the server ("Student 12"), which nobody wants to be greeted with. */
+export function calledName(p: Pick<Profile, 'nickname' | 'name'>): string {
+  const automatic = /^Student [A-Za-z0-9/-]+$/.test(p.nickname);
+  return p.name && (automatic || !p.nickname) ? p.name.split(' ')[0] : p.nickname;
+}
+
+/** In a class, but the name or roll number is still missing (joined before January 2027). */
+export const needsIdentity = (p: Profile | null): boolean => !!p?.class_name && (!p.name || !p.roll_number);
+
 /** The marks a student may enter, in this order on screen (the API and scorer use the same keys). */
 export const MARKS_SUBJECTS = ['overall', 'math', 'physics', 'chemistry', 'biology', 'computer', 'english', 'urdu'] as const;
 export type Subject = (typeof MARKS_SUBJECTS)[number];
 export type Marks = Partial<Record<Subject, number>>;
 
 /** The fields the screen edits. */
-export type Details = Pick<Profile, 'grade' | 'board' | 'current_group' | 'situation' | 'marks'>;
+export type Details = Pick<Profile, 'grade' | 'board' | 'current_group' | 'situation' | 'marks'> & { previous_group?: string | null };
 
 /** A typed mark: empty is no mark (null); otherwise a number 0-100 with at most 2 decimals, or 'invalid'. */
 export function parseMark(text: string): number | null | 'invalid' {
@@ -73,6 +91,8 @@ export function changedFields(before: Details, after: Details): Partial<Details>
   for (const key of ['grade', 'board', 'current_group', 'situation'] as const) {
     if (before[key] !== after[key]) (out as Record<string, unknown>)[key] = after[key];
   }
+  // Only a class 11-12 student has a Matric group behind them; the API refuses it for anyone else.
+  if (after.grade >= 11 && (before.previous_group ?? null) !== (after.previous_group ?? null)) out.previous_group = after.previous_group ?? null;
   if (!sameMarks(before.marks, after.marks)) out.marks = after.marks && Object.keys(after.marks).length ? after.marks : null;
   return out;
 }

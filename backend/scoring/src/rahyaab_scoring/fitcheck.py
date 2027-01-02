@@ -90,6 +90,13 @@ def _route(item: Mapping[str, Any], board: str | None) -> dict[str, Any]:
     }
 
 
+def routes_for(grade: int, board: str | None, streams: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The routes that apply in this class: "stay" first, the rest in data order."""
+    items = [r for r in streams["routes"]["items"] if grade in r.get("applies_in_classes", [])]
+    items.sort(key=lambda r: not r.get("always_first", False))
+    return [_route(r, board) for r in items]
+
+
 def check(
     grade: int,
     current_group: str | None,
@@ -126,9 +133,7 @@ def check(
     closed_path = best_closed.path_id if best_closed and gap is not None and gap > 0 else None
     check_path = check_fits[0].path_id if check_fits and check_fits[0].fit > best_open else None
 
-    items = [r for r in streams["routes"]["items"] if grade in r.get("applies_in_classes", [])]
-    items.sort(key=lambda r: not r.get("always_first", False))  # "stay" first, the rest in data order
-    routes = [_route(r, board) for r in items]
+    routes = routes_for(grade, board, streams)
     auto = (
         closed_path is not None
         and confidence in ("medium", "high")

@@ -97,6 +97,23 @@ export class AudioManager {
     }
   }
 
+  /** The game closed: stop everything and free the native players (each visit used to leave its own behind). */
+  dispose() {
+    if (this.fadeTimer) clearInterval(this.fadeTimer);
+    this.fadeTimer = null;
+    for (const p of [this.music, ...Object.values(this.sfxPlayers)]) {
+      try {
+        p?.pause();
+        p?.remove();
+      } catch {
+        /* ignore */
+      }
+    }
+    this.music = null;
+    this.musicName = null;
+    this.sfxPlayers = {};
+  }
+
   /** App went to the background / came back. */
   suspend(v: boolean) {
     this.suspended = v;

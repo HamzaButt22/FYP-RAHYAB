@@ -42,6 +42,7 @@ Staff accounts (staff_admin.py; nobody ever sees or sets someone else's password
                                                reset link (30 minutes) is emailed
     staff-disable  --staff ID                  cannot sign in; every session ends
     staff-enable   --staff ID
+    staff-remove   --staff ID                  off the school for good: name, email and access are deleted
     staff-mfa-reset --staff ID                 lost phone: the next sign-in sets up a new authenticator
                                                (check who is asking, in person or by phone, first)
     staff-assign   --staff ID --class ID       staff see only their own classes (FR-78)
@@ -88,7 +89,7 @@ from cryptography.exceptions import InvalidTag
 from sqlalchemy import Connection, create_engine, text
 
 from rahyaab_api import register, staff_admin
-from rahyaab_api.codes import MIN_PEPPER, code_hash, new_claim_code, new_class_code
+from rahyaab_api.codes import MIN_PEPPER, code_hash, new_claim_code, new_class_code, seal_class_code
 from rahyaab_api.ratelimit import digest
 
 ACTOR = "admin-cli"
@@ -169,25 +170,43 @@ def add_class(
     section: str,
     days: int = DEFAULT_CODE_DAYS,
     actor: str = ACTOR,
+    master_key: bytes | None = None,
+    created_by: UUID | None = None,
 ) -> tuple[UUID, str]:
-    """Creates a class and returns (class id, class code). The code is never shown again."""
+    """Creates a class and returns (class id, class code). With the master key (the dashboard has it)
+    staff can see the code again later; without it (this command) the code is shown once."""
     if not 1 <= days <= 365:
         raise AdminError("--days must be 1 to 365")
     class_id = uuid4()
     code = _insert_unique(
         conn,
-        "INSERT INTO school_class (id, school_id, grade, section, code_hash, code_expires_at) "
-        "VALUES (:id, :s, :g, :sec, :h, now() + make_interval(days => :days))",
-        {"id": class_id, "s": school_id, "g": grade, "sec": section, "days": days},
+        "INSERT INTO school_class (id, school_id, grade, section, code_hash, code_expires_at, created_by) "
+        "VALUES (:id, :s, :g, :sec, :h, now() + make_interval(days => :days), :by)",
+        {"id": class_id, "s": school_id, "g": grade, "sec": section, "days": days, "by": created_by},
         new_class_code,
         pepper,
     )
+    _keep_code(conn, class_id, code, master_key)
     _audit(conn, "class.add", f"class:{class_id}", actor)
     return class_id, code
 
 
+def _keep_code(conn: Connection, class_id: UUID, code: str, master_key: bytes | None) -> None:
+    """The sealed copy staff can view; emptied when the code changes and there is no key to seal the
+    new one."""
+    conn.execute(
+        text("UPDATE school_class SET code_sealed = :c WHERE id = :id"),
+        {"id": class_id, "c": seal_class_code(code, master_key, class_id) if master_key else None},
+    )
+
+
 def rotate_class_code(
-    conn: Connection, pepper: str, class_id: UUID, days: int = DEFAULT_CODE_DAYS, actor: str = ACTOR
+    conn: Connection,
+    pepper: str,
+    class_id: UUID,
+    days: int = DEFAULT_CODE_DAYS,
+    actor: str = ACTOR,
+    master_key: bytes | None = None,
 ) -> str:
     """A new code for the class. The old code stops working at once; students who joined stay (FR-80)."""
     if not 1 <= days <= 365:
@@ -201,6 +220,7 @@ def rotate_class_code(
         new_class_code,
         pepper,
     )
+    _keep_code(conn, class_id, code, master_key)
     _audit(conn, "class.code_rotated", f"class:{class_id}", actor)
     return code
 
@@ -443,12 +463,14 @@ def _remove(files: list[Path]) -> None:
 
 # ----------------------------------------------------------------------------------------- students
 def list_students(conn: Connection, class_id: UUID) -> list[dict[str, object]]:
-    """The class list: nickname, consent-form number (how the teacher knows who is who), consent state."""
+    """The class list: nickname, roll number, consent-form number, consent state. No names: this
+    command has no master key, and the dashboard shows them."""
     _require_class(conn, class_id)
     rows = conn.execute(
         text(
             """
-            SELECT st.id, st.nickname, st.created_at::date AS joined, st.last_active_at::date AS seen,
+            SELECT st.id, st.nickname, st.roll_number, st.created_at::date AS joined,
+            st.last_active_at::date AS seen,
                    (SELECT cs.form_serial FROM consent co JOIN consent_slip cs ON cs.id = co.slip_id
                     WHERE co.student_id = st.id AND co.type IN ('parent', 'self')
                     ORDER BY co.id LIMIT 1) AS form,
@@ -771,7 +793,14 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument("--role", required=True, choices=staff_admin.ROLES)
     s.add_argument("--school", type=UUID, help="needed for teacher, counsellor and school_admin")
     s.add_argument("--class", dest="class_ids", type=UUID, action="append", default=[])
-    for name in ("staff-invite", "staff-reset", "staff-disable", "staff-enable", "staff-mfa-reset"):
+    for name in (
+        "staff-invite",
+        "staff-reset",
+        "staff-disable",
+        "staff-enable",
+        "staff-mfa-reset",
+        "staff-remove",
+    ):
         s = sub.add_parser(name)
         s.add_argument("--staff", required=True, type=UUID)
     for name in ("staff-assign", "staff-unassign"):
@@ -964,14 +993,16 @@ def _run(conn: Connection, pepper: str, a: argparse.Namespace) -> None:
             f"{year_end(conn, a.school)} class codes stopped. Make new ones with class-add or class-rotate."
         )
     elif a.command.startswith("staff"):
-        _run_staff(conn, a)
+        _run_staff(conn, a, pepper)
 
 
-def _run_staff(conn: Connection, a: argparse.Namespace) -> None:
+def _run_staff(conn: Connection, a: argparse.Namespace, pepper: str) -> None:
     dashboard = staff_admin.check_dashboard_url(os.environ.get("DASHBOARD_URL", "http://localhost:5173"))
     emailed = "The email is sent by the jobs worker within a minute."
     if a.command == "staff-add":
-        staff_id = staff_admin.add_staff(conn, a.email, a.role, a.school, a.class_ids, dashboard)
+        staff_id = staff_admin.add_staff(
+            conn, a.email, a.role, a.school, a.class_ids, dashboard, pepper=pepper
+        )
         print(
             f"staff id: {staff_id}\n"
             f"An invite link (valid 72 hours) goes to {a.email.strip().lower()}. {emailed}"
@@ -982,6 +1013,9 @@ def _run_staff(conn: Connection, a: argparse.Namespace) -> None:
     elif a.command == "staff-reset":
         staff_admin.force_reset(conn, a.staff, dashboard)
         print(f"The old password no longer works and every session ended. A reset link was queued. {emailed}")
+    elif a.command == "staff-remove":
+        staff_admin.remove_staff(conn, a.staff)
+        print("Removed: name, email and access deleted; classes and students are untouched.")
     elif a.command in ("staff-disable", "staff-enable"):
         staff_admin.set_disabled(conn, a.staff, a.command == "staff-disable")
         print("Disabled; every session ended." if a.command == "staff-disable" else "Enabled.")

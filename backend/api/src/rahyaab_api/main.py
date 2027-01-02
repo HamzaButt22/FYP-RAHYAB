@@ -12,11 +12,13 @@ from rahyaab_api import __version__
 from rahyaab_api.db import make_engine
 from rahyaab_api.problems import FIELD_CODES, ProblemError, field_error, problem_response
 from rahyaab_api.routers import (
+    class_hub,
     consent_records,
     consents,
     courses,
     dashboard,
     events,
+    games,
     health,
     parent,
     profile,
@@ -41,6 +43,7 @@ CUSTOM_FIELD_CODES = {
     "format",
     "spaces",
     "disposable",
+    "required",
 }
 
 
@@ -62,7 +65,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_allowed_origins,  # exact allowlist (NFR-77)
         allow_credentials=True,
-        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Content-Type", "X-CSRF-Token", "X-Request-Id"],
         max_age=600,
     )
@@ -97,9 +100,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(staff_auth.router, prefix="/v1")
     app.include_router(consents.router, prefix="/v1")
     app.include_router(events.router, prefix="/v1")
+    app.include_router(games.router, prefix="/v1")
     app.include_router(results.router, prefix="/v1")
     app.include_router(profile.router, prefix="/v1")
     app.include_router(dashboard.router, prefix="/v1")
+    app.include_router(class_hub.router, prefix="/v1")
     app.include_router(consent_records.router, prefix="/v1")
     app.include_router(school_setup.router, prefix="/v1")
     app.include_router(share_links.router, prefix="/v1")

@@ -48,7 +48,7 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test \"src/**/*.test.ts\"",
+    "test": "node --test \"src/**/*.test.ts\" \"scripts/**/*.test.cjs\"",
     "ink": "node scripts/compile-ink.mjs",
     "streams": "node scripts/copy-streams.mjs"
   },

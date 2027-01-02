@@ -37,7 +37,7 @@ export default function MyCoursesScreen() {
   useFocusEffect(
     useCallback(() => {
       let live = true;
-      void getKv().then(async (kv) => {
+      getKv().then(async (kv) => {
         if (live) {
           setList(loadMyCourses(kv, studentId));
           setSchool(cachedSchoolCourses(kv, studentId));
@@ -46,7 +46,7 @@ export default function MyCoursesScreen() {
         if (live && fresh) setSchool(fresh);
         const synced = await syncMyCourses(kv, studentId).catch(() => null);
         if (live && synced) setList(synced);
-      });
+      }).catch(() => undefined);
       return () => {
         live = false;
       };
@@ -54,12 +54,12 @@ export default function MyCoursesScreen() {
   );
 
   const change = (next: (l: MyCourses) => MyCourses) => {
-    void getKv().then(async (kv) => {
+    getKv().then(async (kv) => {
       const updated = next(loadMyCourses(kv, studentId));
       saveMyCourses(kv, studentId, updated);
       setList(updated);
       setList(await syncMyCourses(kv, studentId).catch(() => updated));
-    });
+    }).catch(() => undefined);
   };
 
   const bundled = new Map(COURSES.courses.map((c) => [c.id, c]));

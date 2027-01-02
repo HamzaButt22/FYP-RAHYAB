@@ -44,7 +44,14 @@ export function summarise(tapTimes: number[], frameGaps: number[]): Baseline {
   };
 }
 
-/** Before the first module with tasks in a sitting (one app launch, the envelope's session_id). */
-export function needsCalibration(module: { measures: readonly Construct[] }, doneThisSitting: boolean): boolean {
-  return !doneThisSitting && module.measures.some((m) => m.startsWith('aptitude:'));
+/**
+ * Before the first module with tasks in a sitting (one app launch, the envelope's session_id). A game with a
+ * saved place opens exactly there (FR-117): its warm-up waits for the next fresh start. Nothing is scored from it.
+ */
+export function needsCalibration(
+  module: { measures: readonly Construct[] },
+  doneThisSitting: boolean,
+  resuming = false,
+): boolean {
+  return !doneThisSitting && !resuming && module.measures.some((m) => m.startsWith('aptitude:'));
 }

@@ -14,7 +14,7 @@ from uuid import UUID
 
 from sqlalchemy import Connection, text
 
-from rahyaab_api import mail
+from rahyaab_api import contacts, mail
 from rahyaab_api import staff_auth as sa
 from rahyaab_api.emails import email_problem
 
@@ -25,6 +25,10 @@ SCHOOL_ROLES = ("teacher", "counsellor", "school_admin")
 
 class StaffAdminError(Exception):
     """A request the admin can fix (shown as one line)."""
+
+
+class EmailTakenError(StaffAdminError):
+    """Another person already uses this email."""
 
 
 @dataclass(frozen=True)
@@ -56,7 +60,7 @@ def _audit(conn: Connection, action: str, staff_id: UUID, actor: str = ACTOR) ->
 
 def _email_of(conn: Connection, staff_id: UUID) -> str:
     email = conn.execute(
-        text("SELECT email FROM staff_user WHERE id = :id"), {"id": staff_id}
+        text("SELECT email FROM staff_user WHERE id = :id AND removed_at IS NULL"), {"id": staff_id}
     ).scalar_one_or_none()
     if email is None:
         raise StaffAdminError(f"no staff member with id {staff_id}")
@@ -97,6 +101,8 @@ def add_staff(
     class_ids: list[UUID],
     dashboard_url: str,
     actor: str = ACTOR,
+    *,
+    pepper: str,
 ) -> UUID:
     """A new staff account with no password, its classes, and an invite email. Returns the staff id."""
     email = email.strip().lower()
@@ -111,6 +117,10 @@ def add_staff(
         raise StaffAdminError(f"a {role} needs --school")
     if conn.execute(text("SELECT 1 FROM staff_user WHERE email = :e"), {"e": email}).first():
         raise StaffAdminError("a staff account with that email already exists")
+    try:
+        contacts.claim(conn, pepper, email)
+    except contacts.EmailTaken:
+        raise EmailTakenError("that email already belongs to someone else") from None
     staff_id: UUID = conn.execute(
         text(
             "INSERT INTO staff_user (school_id, email, password_hash, role) "
@@ -151,6 +161,28 @@ def set_disabled(conn: Connection, staff_id: UUID, disabled: bool, actor: str = 
     if disabled:
         _revoke_sessions(conn, staff_id)
     _audit(conn, "staff.disable" if disabled else "staff.enable", staff_id, actor)
+
+
+def remove_staff(conn: Connection, staff_id: UUID, actor: str = ACTOR) -> None:
+    """Takes someone off the school for good: signed out, off every class, name, email, password and
+    authenticator deleted. The empty row stays, because records such as who made a class point at it, and the
+    same email can be invited again. Classes, students and results are untouched."""
+    _email_of(conn, staff_id)
+    conn.execute(
+        text(
+            "UPDATE staff_user SET removed_at = now(), disabled_at = coalesce(disabled_at, now()), "
+            "email = 'removed+' || id::text || '@removed.invalid', display_name = NULL, password_hash = :p, "
+            "mfa_secret_encrypted = NULL, mfa_last_step = NULL WHERE id = :id"
+        ),
+        {"p": sa.NO_PASSWORD, "id": staff_id},
+    )
+    _revoke_sessions(conn, staff_id)
+    conn.execute(
+        text("UPDATE password_reset SET used_at = now() WHERE staff_id = :id AND used_at IS NULL"),
+        {"id": staff_id},
+    )
+    conn.execute(text("DELETE FROM staff_class WHERE staff_id = :id"), {"id": staff_id})
+    _audit(conn, "staff.remove", staff_id, actor)
 
 
 def reset_mfa(conn: Connection, staff_id: UUID, actor: str = ACTOR) -> None:
@@ -206,7 +238,7 @@ def list_staff(conn: Connection, school_id: UUID | None) -> list[StaffRow]:
                    u.mfa_secret_encrypted IS NOT NULL AS mfa,
                    (SELECT count(*) FROM staff_class sc WHERE sc.staff_id = u.id) AS classes
             FROM staff_user u
-            WHERE u.school_id IS NOT DISTINCT FROM :s
+            WHERE u.school_id IS NOT DISTINCT FROM :s AND u.removed_at IS NULL
             ORDER BY u.email
             """
         ),

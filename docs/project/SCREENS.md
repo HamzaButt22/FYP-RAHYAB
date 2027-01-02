@@ -42,7 +42,7 @@ After 4 weeks the letter opens as the **Blueprint**, followed by optional **"Try
 | S-02 | Welcome | Branch logo, "Play your year. Find your raah.", up to 3 cards (Hudhud and the letter · plan your week · "No right answers. No clock."), privacy in one line | Hudhud waving |
 | S-03i | Join on your own (**built 10 Dec 2026** as a mode of S-03, behind the `individual_signup` switch) | No class code; the family says OK by a link sent from S-04 (P-02). Every age needs the family OK; no "I'm 18 or older" self-consent (FR-03, FR-100) | |
 | S-03 | Join | **Class code**, nickname, class 8–12, birth month and year (neutral age gate; soft check for unusual class and age). The consent-slip code is entered on S-04, not here: the server answers a wrong class code and a wrong slip code the same way, so one form could not say which was wrong. A typed age never grants consent: 18+ self-consent needs a Form C recorded by the school (`AGE_ASSURANCE.md`) "Join on your own" (from S-02, only when the server offers it) hides the class code (10 Dec 2026). | No name, phone, email, CNIC or photo from students. **S-03e** shows the field-help states: format hint, error with fix and example, nickname warning, a help card after 2 failures (FR-102) |
-| S-04 | Family OK slip (redesigned 14 Nov 2026 for the school consent path) | How the paper form works; the **claim code** from the recorded slip (`XXXX-XXXX`, `POST /consents:claim`); "I'll do it later". Reached after joining and from the Home banner A student who joined on their own (no class) sees "Ask your family to say OK" instead: send a family link (share sheet) and "Did they say OK? Check now" (10 Dec 2026). | No gameplay data leaves the phone until consent. The student can look around while waiting. The old WhatsApp family link belonged to the individual path (post-MVP) |
+| S-04 | Family OK (2 Jan 2027) | A class student: what happens, and a check for the answer to the school's email. "I have a paper slip with a code" opens the slip: How the paper form works; the **claim code** from the recorded slip (`XXXX-XXXX`, `POST /consents:claim`); "I'll do it later". Reached after joining and from the Home banner A student who joined on their own (no class) sees "Ask your family to say OK" instead: send a family link (share sheet) and "Did they say OK? Check now" (10 Dec 2026). | No gameplay data leaves the phone until consent. The student can look around while waiting. The old WhatsApp family link belonged to the individual path (post-MVP) |
 | S-05 | Profile | Nickname, optional PIN (prompted on a shared phone), board, current group (class 9–12) or O-Level, district, optional marks | Every field skippable except class and board |
 | S-06 | Avatar | Shape-and-colour builder: skin tones, hair, hijab/dupatta/cap/none, glasses, outfit colours; theme Light / Dark / System | No photos; nothing locked |
 
@@ -101,6 +101,7 @@ After 4 weeks the letter opens as the **Blueprint**, followed by optional **"Try
 | S-19 | Profiles and PIN | Several students on one phone; switch with PIN |
 | S-26 | School | Join a class with a code; leave the class |
 | S-39 | My courses | Saved, started and finished courses (FR-111) with "I started" and "I finished"; "Your teacher confirmed this"; the check for a finished course's topics. Kept on the phone and sent after family OK. School courses (FR-115) show here too |
+| S-40 | Your games | Opens when no game is left to play in order: "Your activities are not completed yet…", each game with its progress bar, Resume, Restart or Play (FR-117–119). The same list is on Home |
 | S-29 | Re-link profile | Restore on a new phone with a teacher re-link code or the family link |
 | S-31 | Class check-in | Confirm your class, group and "my situation" (repeating, private, returning, changed board, O/A Level, DAE). Paths update; results are kept as history (FR-101, FR-104) |
 | S-20 | Help | How it works, how results are made (plain words), talk to a teacher, helpline links in a calm "need to talk to someone?" section |
@@ -137,6 +138,10 @@ After 4 weeks the letter opens as the **Blueprint**, followed by optional **"Try
 | D-12 | Data settings | Retention period, export, delete school data |
 | D-13 | School plan | The school's licence: pilot or institution, seats used of seats, end date and days left (FR-107); no payment data |
 | D-14 | Courses for your students | School admins add, change and remove the school's own courses (FR-115): name, who runs it, a short summary, an https link, where, cost, paths, lowest class, which classes, topics. Needs an active plan; at most 50; students see them under "From your school" on S-13 |
+| D-15 | Students and consent form | Roll number, name, parent email hint, consent status, last message; ask one or all families, with a preview; take back, correct a name, history (FR-116, FR-121–124) |
+| D-16 | Game progress | Each student's progress in the three games, overall percent, current game, class overview (FR-117) |
+| D-17 | Results | Results waiting, approved or rejected; review, approve, reject, send again, stop (FR-125, FR-126) |
+| D-18 | Code and settings | The class code, copy, new code, class on or off, automatic approval (FR-120, FR-125) |
 
 ## 4. Platform admin (the team, web)
 

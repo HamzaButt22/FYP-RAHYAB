@@ -142,7 +142,7 @@ def test_tc_share_10_the_page_shows_the_stored_result_in_plain_english(
     assert page.status_code == 200 and page.headers["content-type"].startswith("text/html")
     html = page.text
     assert nickname in html
-    names = parent.path_names()
+    names = parent.display_names()
     for card in result["ranked"]:
         assert names[card["stream_id"]] in html
     assert "Plan B" in html and "Talk about it together" in html
@@ -195,7 +195,7 @@ def test_tc_share_06_an_old_link_keeps_showing_the_result_it_was_made_for(
     second = s.compute().json()
     assert second["id"] != first["id"]
     html = api.get(f"/p/{token_of(link)}").text
-    names = parent.path_names()
+    names = parent.display_names()
     first_names = [names[c["stream_id"]] for c in first["ranked"]]
     positions = [html.index(n) for n in first_names]
     assert positions == sorted(positions)  # the first result's order, unchanged

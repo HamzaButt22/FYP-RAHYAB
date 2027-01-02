@@ -66,7 +66,7 @@ function ValueMoment({ context, host }: GameModuleProps) {
             {TEXT.title}
           </AppText>
         </View>
-        <ListenButton id={`value:${d.id}`} text={`${TEXT.title} ${TEXT.body} ${options[0].text}. ${options[1].text}.`} />
+        <ListenButton auto id={`value:${d.id}`} text={`${TEXT.title} ${TEXT.body} ${options[0].text}. ${options[1].text}.`} />
       </View>
       <AppText color="secondaryText">{TEXT.body}</AppText>
       {options.map((o, i) => (

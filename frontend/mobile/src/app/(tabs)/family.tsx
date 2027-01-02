@@ -8,18 +8,23 @@
 import * as Clipboard from 'expo-clipboard';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Share, StyleSheet, View } from 'react-native';
+import { Share, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { LoadingNote } from '@/components/LoadingNote';
 import { Columns } from '@/components/Columns';
+import { showDialog } from '@/components/dialog';
 import { EmptyState } from '@/components/EmptyState';
 import { Notice } from '@/components/Notice';
+import { PageTitle } from '@/components/PageTitle';
 import { Screen } from '@/components/Screen';
+import { allCompleted } from '@/game/status';
+import { useGames } from '@/game/useGames';
 import { joinList } from '@/i18n/joinList';
-import { STREAMS } from '@/library/data';
+import { STAGES, STREAMS } from '@/library/data';
+import { stageName } from '@/results/stages';
 import { pathName } from '@/library/library';
 import { describeLinks, previewOf, type LinkView, type NewLink, type ShareProblem, type ShareResult } from '@/share/share';
 import { createLink, listLinks, loadLatestResult, removeEndedLinks, turnOffLink } from '@/share/shareApi';
@@ -114,7 +119,7 @@ export default function FamilyScreen() {
   };
 
   const turnOff = (link: LinkView) => {
-    Alert.alert(t('family.confirmTitle'), t('family.confirmBody'), [
+    showDialog(t('family.confirmTitle'), t('family.confirmBody'), [
       { text: t('family.confirmKeep'), style: 'cancel' },
       {
         text: t('family.turnOff'),
@@ -139,7 +144,7 @@ export default function FamilyScreen() {
   };
 
   const removeEnded = () => {
-    Alert.alert(t('family.removeEndedTitle'), t('family.removeEndedBody'), [
+    showDialog(t('family.removeEndedTitle'), t('family.removeEndedBody'), [
       { text: t('family.confirmKeep'), style: 'cancel' },
       {
         text: t('family.removeEnded'),
@@ -161,9 +166,7 @@ export default function FamilyScreen() {
 
   return (
     <Screen edges={['top']} wide>
-      <AppText variant="displayL" accessibilityRole="header">
-        {t('family.title')}
-      </AppText>
+      <PageTitle title={t('family.title')} read={t('family.help')} />
       <AppText color="muted">{t('family.help')}</AppText>
       {load.kind === 'loading' ? <LoadingNote label={t('family.loading')} /> : null}
       {load.kind === 'problem' ? <ProblemView problem={load.problem} onRetry={retry} /> : null}
@@ -190,18 +193,33 @@ export default function FamilyScreen() {
   );
 }
 
-function ProblemView({ problem, onRetry }: { problem: ShareProblem; onRetry: () => void }) {
+/** No stored paths: play first, or, when every game is done, open the paths once (that is when they are made). */
+function NoResult() {
   const { t } = useTranslation();
-  const text = t(`family.problem.${problem}`);
-  if (problem === 'no_result') {
+  const { session } = useAppState();
+  const { games } = useGames(session?.studentId ?? '', session?.consentState === 'granted');
+  if (games && allCompleted(games)) {
     return (
       <EmptyState
-        title={t('family.emptyTitle.no_result')}
-        body={text}
-        action={{ label: t('family.playAction'), onPress: () => router.navigate('/home') }}
+        title={t('games.allDone')}
+        body={t('family.openFirst')}
+        action={{ label: t('home.seePaths'), onPress: () => router.push('/results') }}
       />
     );
   }
+  return (
+    <EmptyState
+      title={t('family.emptyTitle.no_result')}
+      body={t('family.problem.no_result')}
+      action={{ label: t('family.playAction'), onPress: () => router.navigate('/home') }}
+    />
+  );
+}
+
+function ProblemView({ problem, onRetry }: { problem: ShareProblem; onRetry: () => void }) {
+  const { t } = useTranslation();
+  const text = t(`family.problem.${problem}`);
+  if (problem === 'no_result') return <NoResult />;
   if (problem === 'consent') {
     return (
       <EmptyState
@@ -219,7 +237,7 @@ function ProblemView({ problem, onRetry }: { problem: ShareProblem; onRetry: () 
 function useName() {
   const { t } = useTranslation();
   const tx = t as unknown as (key: string, options?: Record<string, unknown>) => string;
-  return (id: string) => pathName(STREAMS, id) ?? tx(`stream.${id}`, { defaultValue: id });
+  return (id: string) => pathName(STREAMS, id) ?? stageName(STAGES, id) ?? tx(`stream.${id}`, { defaultValue: id });
 }
 
 function Preview({ result }: { result: ShareResult }) {

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="1000" viewBox="0 0 1180 1000" font-family="Arial, Helvetica, sans-serif" role="img" aria-label="RahYaab – Class List Cache">
+<defs><marker id="arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 z" fill="#808080" stroke="#808080" stroke-width="1.6"/></marker><marker id="one" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M4,1 V11 M8,1 V11" fill="none" stroke="#808080" stroke-width="1.6"/></marker><marker id="zone" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M9,1 V11 M6,6 a2.6,2.6 0 1 0 -5.2,0 a2.6,2.6 0 1 0 5.2,0" fill="#fff" stroke="#808080" stroke-width="1.6"/></marker><marker id="many" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M11,1 L5,6 L11,11 M5,6 a2.2,2.2 0 1 0 -4.4,0 a2.2,2.2 0 1 0 4.4,0" fill="#fff" stroke="#808080" stroke-width="1.6"/></marker></defs>
+<rect width="1180" height="1000" fill="#ffffff"/>
+<rect x="60" y="90" width="260" height="70" rx="10" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<polygon points="580,75 740,125 580,175 420,125" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="860" y="93" width="260" height="64" rx="0" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="440" y="230" width="280" height="64" rx="0" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<polygon points="580,345 740,405 580,465 420,405" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="60" y="373" width="260" height="64" rx="0" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="440" y="530" width="280" height="64" rx="0" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="440" y="645" width="280" height="64" rx="0" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="60" y="645" width="260" height="64" rx="10" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<path d="M440,860 v80 a140,10 0 0 0 280,0 v-80 a140,10 0 0 0 -280,0 a140,10 0 0 0 280,0" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="800" y="500" width="340" height="210" rx="0" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="830" y="868" width="280" height="64" rx="0" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<polyline points="320,125 420,125" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="740,125 860,125" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="580,175 580,230" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="580,294 580,345" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="420,405 320,405" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="580,465 580,530" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="580,594 580,645" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="440,677 320,677" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="190,437 190,645" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="970,710 970,868" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="830,900 720,900" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="664,850 664,790 765,790 765,262 720,262" fill="none" stroke="#808080" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
+<text x="590" y="44" text-anchor="middle" font-size="24" font-weight="bold" fill="#333333">RahYaab – Class List Cache</text>
+<text x="190" y="121.5" text-anchor="middle" font-size="14" fill="#333333">Dashboard asks for a class list</text><text x="190" y="139" text-anchor="middle" font-size="14" fill="#333333">(every 8 seconds while open)</text>
+<text x="580" y="121.5" text-anchor="middle" font-size="14" fill="#333333">May this person</text><text x="580" y="139" text-anchor="middle" font-size="14" fill="#333333">see this class?</text>
+<text x="990" y="121.5" text-anchor="middle" font-size="14" fill="#333333">404: as if the class</text><text x="990" y="139" text-anchor="middle" font-size="14" fill="#333333">did not exist</text>
+<text x="580" y="267.25" text-anchor="middle" font-size="14" fill="#333333">Read school_class.data_version</text>
+<text x="580" y="401.75" text-anchor="middle" font-size="13" fill="#333333">In this process&#x27;s memory, same</text><text x="580" y="418" text-anchor="middle" font-size="13" fill="#333333">version, under 15 seconds old?</text>
+<text x="190" y="401.5" text-anchor="middle" font-size="14" font-weight="bold" fill="#333333">Hit: the kept list</text><text x="190" y="419" text-anchor="middle" font-size="14" fill="#333333">no student is read</text>
+<text x="580" y="558.5" text-anchor="middle" font-size="14" font-weight="bold" fill="#333333">Miss: read the class,</text><text x="580" y="576" text-anchor="middle" font-size="14" fill="#333333">open the sealed names</text>
+<text x="580" y="673.5" text-anchor="middle" font-size="14" fill="#333333">Keep it under (class, page) with</text><text x="580" y="691" text-anchor="middle" font-size="14" fill="#333333">its version; at most 200 lists</text>
+<text x="190" y="682.25" text-anchor="middle" font-size="14" fill="#333333">Answer to the dashboard</text>
+<text x="580" y="902.5" text-anchor="middle" font-size="14" font-weight="bold" fill="#333333">PostgreSQL</text><text x="580" y="920" text-anchor="middle" font-size="14" fill="#333333">school_class.data_version</text>
+<text x="810" y="557.75" text-anchor="start" font-size="14" font-weight="bold" fill="#333333">What raises the version</text><text x="810" y="575.25" text-anchor="start" font-size="14" fill="#333333"></text><text x="810" y="592.75" text-anchor="start" font-size="14" fill="#333333">join, move, name or roll number</text><text x="810" y="610.25" text-anchor="start" font-size="14" fill="#333333">consent, request, parent&#x27;s answer</text><text x="810" y="627.75" text-anchor="start" font-size="14" fill="#333333">contact, message status</text><text x="810" y="645.25" text-anchor="start" font-size="14" fill="#333333">game progress, skip, restart</text><text x="810" y="662.75" text-anchor="start" font-size="14" fill="#333333">result, approval, sharing</text>
+<text x="970" y="896.5" text-anchor="middle" font-size="14" fill="#333333">Database triggers:</text><text x="970" y="914" text-anchor="middle" font-size="14" fill="#333333">data_version + 1</text>
+<text x="60" y="776.75" text-anchor="start" font-size="13" fill="#333333">Two API processes keep their own copies. The</text><text x="60" y="793" text-anchor="start" font-size="13" fill="#333333">shared number keeps both correct.</text>
+<rect x="789.5" y="115.875" width="21" height="18.25" fill="#fff"/><text x="800" y="129.875" text-anchor="middle" font-size="13" fill="#333333">No</text>
+<rect x="566.25" y="193.375" width="27.5" height="18.25" fill="#fff"/><text x="580" y="207.375" text-anchor="middle" font-size="13" fill="#333333">Yes</text>
+<rect x="356.25" y="395.875" width="27.5" height="18.25" fill="#fff"/><text x="370" y="409.875" text-anchor="middle" font-size="13" fill="#333333">Yes</text>
+<rect x="569.5" y="488.375" width="21" height="18.25" fill="#fff"/><text x="580" y="502.375" text-anchor="middle" font-size="13" fill="#333333">No</text>
+</svg>

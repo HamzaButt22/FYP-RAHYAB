@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1339" viewBox="0 0 1500 1339" font-family="Arial, Helvetica, sans-serif" role="img" aria-label="RahYaab – Digital Parental Consent">
+<defs><marker id="arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 z" fill="#808080" stroke="#808080" stroke-width="1.6"/></marker><marker id="one" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M4,1 V11 M8,1 V11" fill="none" stroke="#808080" stroke-width="1.6"/></marker><marker id="zone" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M9,1 V11 M6,6 a2.6,2.6 0 1 0 -5.2,0 a2.6,2.6 0 1 0 5.2,0" fill="#fff" stroke="#808080" stroke-width="1.6"/></marker><marker id="many" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M11,1 L5,6 L11,11 M5,6 a2.2,2.2 0 1 0 -4.4,0 a2.2,2.2 0 1 0 4.4,0" fill="#fff" stroke="#808080" stroke-width="1.6"/></marker></defs>
+<rect width="1500" height="1339" fill="#ffffff"/>
+<rect x="5" y="70" width="150" height="56" rx="10" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="79" y="126" width="2" height="1179" rx="0" fill="#808080" stroke="#808080" stroke-width="2"/>
+<rect x="273" y="70" width="150" height="56" rx="10" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="347" y="126" width="2" height="1179" rx="0" fill="#808080" stroke="#808080" stroke-width="2"/>
+<rect x="541" y="70" width="150" height="56" rx="10" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="615" y="126" width="2" height="1179" rx="0" fill="#808080" stroke="#808080" stroke-width="2"/>
+<rect x="809" y="70" width="150" height="56" rx="10" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="883" y="126" width="2" height="1179" rx="0" fill="#808080" stroke="#808080" stroke-width="2"/>
+<rect x="1077" y="70" width="150" height="56" rx="10" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="1151" y="126" width="2" height="1179" rx="0" fill="#808080" stroke="#808080" stroke-width="2"/>
+<rect x="1345" y="70" width="150" height="56" rx="10" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="1419" y="126" width="2" height="1179" rx="0" fill="#808080" stroke="#808080" stroke-width="2"/>
+<polyline points="81,170 347,170" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="349,218 615,218" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="617,266 883,266" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="81,314 347,314" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="349,362 615,362" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="617,426.8 883,426.8" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="1151,474.8 885,474.8" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="1153,522.8 1419,522.8" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="1151,570.8 885,570.8" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="1419,618.8 617,618.8" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="617,666.8 1419,666.8" fill="none" stroke="#808080" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
+<polyline points="1419,714.8 617,714.8" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="617,762.8 883,762.8" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="1153,810.8 1419,810.8" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="1419,858.8 617,858.8" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="617,906.8 1419,906.8" fill="none" stroke="#808080" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
+<polyline points="1419,954.8 617,954.8" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="617,1019.6 883,1019.6" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="617,1067.6 1419,1067.6" fill="none" stroke="#808080" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
+<polyline points="349,1115.6 615,1115.6" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="615,1163.6 349,1163.6" fill="none" stroke="#808080" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
+<rect x="278" y="1195" width="944" height="30" rx="0" fill="#F3F3F3" stroke="#808080" stroke-width="2"/>
+<text x="750" y="44" text-anchor="middle" font-size="24" font-weight="bold" fill="#333333">RahYaab – Digital Parental Consent</text>
+<text x="80" y="103.25" text-anchor="middle" font-size="14" font-weight="bold" fill="#333333">Teacher</text>
+<text x="80" y="720.75" text-anchor="middle" font-size="14" fill="#333333"></text>
+<text x="348" y="103.25" text-anchor="middle" font-size="14" font-weight="bold" fill="#333333">Dashboard</text>
+<text x="348" y="720.75" text-anchor="middle" font-size="14" fill="#333333"></text>
+<text x="616" y="103.25" text-anchor="middle" font-size="14" font-weight="bold" fill="#333333">API</text>
+<text x="616" y="720.75" text-anchor="middle" font-size="14" fill="#333333"></text>
+<text x="884" y="103.25" text-anchor="middle" font-size="14" font-weight="bold" fill="#333333">PostgreSQL</text>
+<text x="884" y="720.75" text-anchor="middle" font-size="14" fill="#333333"></text>
+<text x="1152" y="103.25" text-anchor="middle" font-size="14" font-weight="bold" fill="#333333">Jobs worker</text>
+<text x="1152" y="720.75" text-anchor="middle" font-size="14" fill="#333333"></text>
+<text x="1420" y="103.25" text-anchor="middle" font-size="14" font-weight="bold" fill="#333333">Parent&#x27;s phone</text>
+<text x="1420" y="720.75" text-anchor="middle" font-size="14" fill="#333333"></text>
+<rect x="93" y="150.875" width="242" height="18.25" fill="#fff"/><text x="214" y="164.875" text-anchor="middle" font-size="13" fill="#333333">save parent contact (school records)</text>
+<rect x="455.25" y="198.875" width="53.5" height="18.25" fill="#fff"/><text x="482" y="212.875" text-anchor="middle" font-size="13" fill="#333333">contact</text>
+<rect x="664.75" y="246.875" width="170.5" height="18.25" fill="#fff"/><text x="750" y="260.875" text-anchor="middle" font-size="13" fill="#333333">encrypted number or email</text>
+<rect x="115.75" y="294.875" width="196.5" height="18.25" fill="#fff"/><text x="214" y="308.875" text-anchor="middle" font-size="13" fill="#333333">purpose, terms, preview, Send</text>
+<rect x="357.75" y="342.875" width="248.5" height="18.25" fill="#fff"/><text x="482" y="356.875" text-anchor="middle" font-size="13" fill="#333333">consent-requests (one or whole class)</text>
+<rect x="661.5" y="391.425" width="177" height="34.5" fill="#fff"/><text x="750" y="405.425" text-anchor="middle" font-size="13" fill="#333333">request Pending, hash of a</text><text x="750" y="421.675" text-anchor="middle" font-size="13" fill="#333333">new link, queued message</text>
+<rect x="958.75" y="455.675" width="118.5" height="18.25" fill="#fff"/><text x="1018" y="469.675" text-anchor="middle" font-size="13" fill="#333333">take due messages</text>
+<rect x="1184.5" y="503.675" width="203" height="18.25" fill="#fff"/><text x="1286" y="517.675" text-anchor="middle" font-size="13" fill="#333333">link by SMS, email or WhatsApp</text>
+<rect x="929.5" y="551.675" width="177" height="18.25" fill="#fff"/><text x="1018" y="565.675" text-anchor="middle" font-size="13" fill="#333333">sent, failed or not set up</text>
+<rect x="971.75" y="599.675" width="92.5" height="18.25" fill="#fff"/><text x="1018" y="613.675" text-anchor="middle" font-size="13" fill="#333333">open the link</text>
+<rect x="864.5" y="647.675" width="307" height="18.25" fill="#fff"/><text x="1018" y="661.675" text-anchor="middle" font-size="13" fill="#333333">“First, let&#x27;s check it&#x27;s you” (no names shown)</text>
+<rect x="968.5" y="695.675" width="99" height="18.25" fill="#fff"/><text x="1018" y="709.675" text-anchor="middle" font-size="13" fill="#333333">send me a code</text>
+<rect x="622.5" y="743.675" width="255" height="18.25" fill="#fff"/><text x="750" y="757.675" text-anchor="middle" font-size="13" fill="#333333">code hash, 10 minutes, 5 tries; queued</text>
+<rect x="1243" y="791.675" width="86" height="18.25" fill="#fff"/><text x="1286" y="805.675" text-anchor="middle" font-size="13" fill="#333333">6-digit code</text>
+<rect x="1001" y="839.675" width="34" height="18.25" fill="#fff"/><text x="1018" y="853.675" text-anchor="middle" font-size="13" fill="#333333">code</text>
+<rect x="802.75" y="887.675" width="430.5" height="18.25" fill="#fff"/><text x="1018" y="901.675" text-anchor="middle" font-size="13" fill="#333333">student, roll number, class, school, purpose, terms, what is kept</text>
+<rect x="900.25" y="935.675" width="235.5" height="18.25" fill="#fff"/><text x="1018" y="949.675" text-anchor="middle" font-size="13" fill="#333333">Approve or Reject, and who they are</text>
+<rect x="625.75" y="984.225" width="248.5" height="34.5" fill="#fff"/><text x="750" y="998.225" text-anchor="middle" font-size="13" fill="#333333">answer and time; the link is used up;</text><text x="750" y="1014.47" text-anchor="middle" font-size="13" fill="#333333">Approved also writes the consent</text>
+<rect x="955.5" y="1048.47" width="125" height="18.25" fill="#fff"/><text x="1018" y="1062.47" text-anchor="middle" font-size="13" fill="#333333">“Your OK is saved”</text>
+<rect x="393.5" y="1096.47" width="177" height="18.25" fill="#fff"/><text x="482" y="1110.47" text-anchor="middle" font-size="13" fill="#333333">asks again every 8 seconds</text>
+<rect x="452" y="1144.47" width="60" height="18.25" fill="#fff"/><text x="482" y="1158.47" text-anchor="middle" font-size="13" fill="#333333">Approved</text>
+<text x="750" y="1214.88" text-anchor="middle" font-size="13" fill="#333333">Later: Expired (time is up, by the jobs worker), Revoked (by staff). An answer can&#x27;t be changed: a new request is a new row.</text>
+</svg>

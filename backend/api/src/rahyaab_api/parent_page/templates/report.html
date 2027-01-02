@@ -2,7 +2,14 @@
 {% block content %}
 <main id="report">
   <p class="muted">Family report</p>
-  <h1>{{ nickname }}'s paths that fit best right now</h1>
+  <h1>{{ title }}</h1>
+  {% if details %}
+  <dl class="card facts">
+    <div><dt>Student</dt><dd>{{ nickname }}</dd></div>
+    {% if details.roll_number %}<div><dt>Roll number</dt><dd>{{ details.roll_number }}</dd></div>{% endif %}
+    <div><dt>Class</dt><dd>{{ details.class_name }}, {{ details.school }}</dd></div>
+  </dl>
+  {% endif %}
 
   <ol class="paths">
     {% for card in cards %}
@@ -13,13 +20,34 @@
         {% for reason in card.reasons %}<li>{{ reason }}</li>{% endfor %}
       </ul>
       {% endif %}
+      {% for note in card.notes %}<p class="small">{{ note }}</p>{% endfor %}
       {% if card.plan_b %}<p><b>Plan B:</b> {{ card.plan_b }}</p>{% endif %}
       {% if card.cost %}<p class="small">{{ card.cost }}</p>{% endif %}
     </li>
     {% endfor %}
   </ol>
-  {% if not cards | selectattr("cost") | list %}
+  {% if ask_costs and not cards | selectattr("cost") | list %}
   <p class="small muted">Ask the school about costs and how many students get a place. We only show figures that have a source and a date.</p>
+  {% endif %}
+
+  {% for section in sections %}
+  <section class="card" aria-labelledby="section-{{ loop.index }}">
+    <h2 id="section-{{ loop.index }}">{{ section.title }}</h2>
+    <ul>
+      {% for item in section["items"] %}
+      <li>{% if item.name %}<b>{{ item.name }}</b>{% if item.notes %}: {% endif %}{% endif %}{{ item.notes | join(" ") }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+
+  {% if details %}
+  <section class="card" aria-labelledby="evidence-title">
+    <h2 id="evidence-title">What this is based on</h2>
+    <ul>
+      {% for line in details.evidence %}<li>{{ line }}</li>{% endfor %}
+    </ul>
+  </section>
   {% endif %}
 
   <section class="card talk" aria-labelledby="talk-title">

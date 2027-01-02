@@ -8,6 +8,7 @@ import { deleteDatabaseSync, openDatabaseSync, type SQLiteDatabase } from 'expo-
 
 import { randomHex } from '../../modules/device-key';
 import type { Envelope } from '../game/run';
+import { isUnreadableFile, parseOrNull } from './safe';
 import {
   GIVE_UP_DEFERRED_MS,
   KEEP_REJECTED_MS,
@@ -64,7 +65,8 @@ export class SqliteOutbox implements OutboxStore {
         this.owner,
         limit
       )
-      .map((r) => JSON.parse(r.payload) as Envelope);
+      .map((r) => parseOrNull<Envelope>(r.payload))
+      .filter((e) => e !== null);
   }
 
   markAcked(ids: string[], now: number): void {
@@ -148,7 +150,7 @@ export class SqliteKv {
 
   get<T>(key: string): T | null {
     const row = this.db.getFirstSync<{ value: string }>('SELECT value FROM kv WHERE key = ?', key);
-    return row ? (JSON.parse(row.value) as T) : null;
+    return parseOrNull<T>(row?.value);
   }
 
   set(key: string, value: unknown): void {
@@ -186,30 +188,42 @@ export class SqliteKv {
   }
 }
 
-async function databaseKey(): Promise<string> {
+async function databaseKey(): Promise<{ key: string; fresh: boolean }> {
   const saved = await SecureStore.getItemAsync(KEY_NAME);
-  if (saved && /^[0-9a-f]{64}$/.test(saved)) return saved;
+  if (saved && /^[0-9a-f]{64}$/.test(saved)) return { key: saved, fresh: false };
   const key = randomHex(32);
   await SecureStore.setItemAsync(KEY_NAME, key);
-  return key;
+  return { key, fresh: true };
 }
 
 function open(key: string): SQLiteDatabase {
   const db = openDatabaseSync(FILE);
-  db.execSync(`PRAGMA key = "x'${key}'"`); // a raw 256-bit key; `key` is checked to be 64 hex characters
-  db.execSync('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL;');
-  db.getFirstSync('SELECT count(*) FROM sqlite_master'); // fails here if the key does not open the file
-  return db;
+  try {
+    db.execSync(`PRAGMA key = "x'${key}'"`); // a raw 256-bit key; `key` is checked to be 64 hex characters
+    db.execSync('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL;');
+    db.getFirstSync('SELECT count(*) FROM sqlite_master'); // fails here if the key does not open the file
+    return db;
+  } catch (error) {
+    try {
+      db.closeSync(); // an open file can be neither deleted nor tried again
+    } catch {
+      // it never opened
+    }
+    throw error;
+  }
 }
 
-/** Opens (or creates) the encrypted local database: the outbox and the kv table. Call once at start-up. */
+/** Opens (or creates) the encrypted local database: the outbox and the kv table. Throws when the phone cannot
+ * open it right now (runtime.ts tries again on the next call). */
 export async function openLocal(): Promise<{ outbox: SqliteOutbox; kv: SqliteKv }> {
-  const key = await databaseKey();
+  const { key, fresh } = await databaseKey();
   let db: SQLiteDatabase;
   try {
     db = open(key);
-  } catch {
-    // The key is gone (app data partly cleared) so the old file can never be read: start a new one.
+  } catch (error) {
+    // Only when the old file can never be read (its key is gone, or it is damaged) is it replaced. A busy or
+    // full phone is not a reason to delete the student's answers.
+    if (!fresh && !isUnreadableFile(error)) throw error;
     try {
       deleteDatabaseSync(FILE);
     } catch {

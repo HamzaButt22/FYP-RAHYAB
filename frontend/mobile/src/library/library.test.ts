@@ -15,6 +15,9 @@ import {
   findPath,
   gatesFor,
   levelForGrade,
+  levelsFor,
+  showsFields,
+  withoutFields,
   missingFacts,
   nextSteps,
   pathName,
@@ -58,7 +61,7 @@ test('each class opens on the choice it makes next', () => {
   assert.equal(levelForGrade(8), '8');
   assert.equal(levelForGrade(9), '9-10');
   assert.equal(levelForGrade(10), '9-10');
-  assert.equal(levelForGrade(11), '11-12');
+  assert.equal(levelForGrade(11), '9-10'); // class 12 is the last stage: no fields after it
   assert.equal(levelForGrade(null), '9-10');
   assert.equal(pathsAt(data, '8').length, 10); // 9 Matric groups (5 on some boards only) and O Level (library only)
   assert.ok(LEVELS.every((l) => pathsAt(data, l).length > 0));
@@ -291,4 +294,13 @@ test('TC-LIB-03 a Matric student (class 9 or 10) never sees A Level bundles in "
   const oLevel = { grade: 10, situation: 'o_a_level', current_group: 'o_level' };
   assert.ok(similarPaths(data, 'pre_medical', 2, oLevel).some((p) => bundles.has(p.id)));
   assert.ok(similarPaths(data, 'pre_medical').some((p) => bundles.has(p.id)));
+});
+
+test('SC-08 a class 11-12 student is not shown the fields after class 12; younger students still are', () => {
+  for (const grade of [11, 12]) {
+    assert.equal(showsFields(grade), false);
+    assert.deepEqual(levelsFor(grade), ['8', '9-10']);
+  }
+  for (const grade of [8, 9, 10, null]) assert.deepEqual(levelsFor(grade), ['8', '9-10', '11-12']);
+  assert.deepEqual(withoutFields(data, ['pre_medical', 'medicine', 'matric_science_bio', 'computer_science']), ['pre_medical', 'matric_science_bio']);
 });

@@ -3,8 +3,9 @@
 
 import { useEffect, useState } from 'react';
 
-import { ApiError, loadFailure, loadMessageKey, type LoadFailure } from './api';
+import { ApiError, loadFailure, loadMessageKey, routeHash, type LoadFailure } from './api';
 import { useI18n } from './i18n';
+import { Scene } from './Scene';
 import { useSession } from './session';
 
 export type Load<T> = { status: 'loading' } | LoadFailure | { status: 'ok'; data: T };
@@ -50,10 +51,9 @@ export function Status({ state, retry, adminOnly = false }: { state: Load<unknow
   if (state.status !== 'error') return null;
   const forbidden = state.reason === 'forbidden';
   return (
-    <div role="alert" className="card notice">
-      <p>{t(loadMessageKey(state, adminOnly))}</p>
+    <Scene alert bird={forbidden ? 'curious' : 'sleeping'} body={t(loadMessageKey(state, adminOnly))}>
       {forbidden ? (
-        <a className="btn secondary" href="#/classes">
+        <a className="btn secondary" href={routeHash({ page: 'classes' })}>
           {t('dash.back')}
         </a>
       ) : (
@@ -61,7 +61,7 @@ export function Status({ state, retry, adminOnly = false }: { state: Load<unknow
           {t('dash.retry')}
         </button>
       )}
-    </div>
+    </Scene>
   );
 }
 

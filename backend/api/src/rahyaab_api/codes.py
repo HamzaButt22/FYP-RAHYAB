@@ -4,21 +4,26 @@ Both use alphabets without look-alike characters (no I, O, 0, 1), so students ca
 sheet. Every character is random (the `secrets` module); there is no fixed prefix. Codes are made only by
 the admin command (`python -m rahyaab_api.admin`, admin.py); the API never accepts a code it did not issue.
 
-- Class code `AAA-XXX`: 24^3 x 32^3 = about 453 million codes. With the join limits (300 tries per IP per
-  15 minutes), guessing one live code from one address takes, on average, months.
+- Class code `XXXXXXXX` (since January 2027): 32^8 = about 1.1 x 10^12 codes. Older classes keep their
+  `AAA-XXX` code (about 453 million) until it is replaced. With the join limits (300 tries per IP per 15
+  minutes), guessing one live code from one address takes years.
 - Claim code `XXXX-XXXX`: 32^8 = about 1.1 x 10^12 codes, with 5 wrong tries per phone per hour.
 
 Storage: only a keyed hash, HMAC-SHA256 with the server's CODE_PEPPER (settings.py), is kept
-(school_class.code_hash, consent_slip.claim_code_hash); a code is shown once, when it is made. A plain
-SHA-256 would not be enough: 453 million class codes can all be hashed in seconds, so anyone holding a copy
-of the database could read every code back. Without the pepper, which never enters the database, they can't.
+(school_class.code_hash, consent_slip.claim_code_hash). A claim code is shown once, when it is made. A
+class code is shared with a whole class, so staff may see it again: a second copy is sealed with the
+master key (school_class.code_sealed, restricted.py). A plain SHA-256 would not be enough: class codes can be
+hashed by the million in a second, so anyone holding a copy of the database could read them back.
+Without the pepper and the master key, which never enter the database, they can't.
 """
 
 import hashlib
 import hmac
 import secrets
+from uuid import UUID
 
-LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"  # 24: no I, O
+from rahyaab_api import restricted
+
 CHARACTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # 32: no I, O, 0, 1
 MIN_PEPPER = 32
 
@@ -28,7 +33,18 @@ def _pick(alphabet: str, n: int) -> str:
 
 
 def new_class_code() -> str:
-    return f"{_pick(LETTERS, 3)}-{_pick(CHARACTERS, 3)}"
+    return _pick(CHARACTERS, 8)
+
+
+def seal_class_code(code: str, master_key: bytes, class_id: UUID) -> bytes:
+    return restricted.seal(code.encode("ascii"), master_key, b"class-code:" + class_id.bytes)
+
+
+def open_class_code(sealed: bytes | memoryview | None, master_key: bytes, class_id: UUID) -> str | None:
+    """None for a class whose code was made before codes could be shown again."""
+    if sealed is None:
+        return None
+    return restricted.open_sealed(bytes(sealed), master_key, b"class-code:" + class_id.bytes).decode("ascii")
 
 
 def new_claim_code() -> str:

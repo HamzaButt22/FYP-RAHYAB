@@ -46,7 +46,7 @@ This folder holds the documents. The code and infrastructure live next to it at 
 | **Security:** age assurance (the committee's "how do you know the age is right?") | `security/AGE_ASSURANCE.md` |
 | **Legal and ethics:** privacy policy, terms, ethics package (protocol and forms) | `legal/`, `ethics/` |
 | **Testing:** test strategy and plan | `testing/TEST_STRATEGY.md` (includes load, stress, spike, soak, break-point, monkey and chaos tests) |
-| **Testing:** test cases and acceptance criteria | `testing/TEST_CASES.md` (Gherkin + 230 cases + authorisation matrix); results in `testing/EVIDENCE.md` |
+| **Testing:** test cases and acceptance criteria | `testing/TEST_CASES.md` (Gherkin + about 300 cases + authorisation matrix); results in `testing/EVIDENCE.md` |
 | **Evidence for the committee:** how the app measures and is validated | `project/SCIENTIFIC_BASIS.md` |
 | **Design decisions:** why each colour, screen, word, game mechanic and model | `project/DESIGN_RATIONALE.md` |
 | **Committee preparation:** CCP, the guide's claims and evidence, FYP-1/FYP-2 checklist, likely questions | `project/COMMITTEE_QA.md` |
@@ -54,7 +54,7 @@ This folder holds the documents. The code and infrastructure live next to it at 
 
 ## System design
 
-The FYP-I report diagrams are in `university/fyp1-diagrams/` (draw.io + SVG): the module diagram, the activity diagram, the use case diagram, three system sequence diagrams (student, teacher, school admin) and the crow's-foot ERD. The logical design is `university/RahYaab - Logical Design.docx`. The earlier PlantUML set (35 diagrams, formerly `architecture/diagrams/`) and the Gantt chart were archived on 22 Dec 2026 in `archive/diagrams-plantuml/`. The written walkthrough is `architecture/SYSTEM_DESIGN.md`.
+The FYP-I report diagrams are in `university/fyp1-diagrams/` (draw.io + SVG): the module diagram, the activity diagram, the use case diagram, three system sequence diagrams (student, teacher, school admin) and the crow's-foot ERD. Seven diagrams from January 2027 show enrolment, the game lifecycle, consent, result sharing, the new tables and the cache (explained in `university/fyp1-diagrams/README.md`). How progress is counted: `game/PROGRESS.md`. The class-list cache: `architecture/CACHING.md`. Messages to parents: `devops/NOTIFICATIONS.md`. What each class is shown: `CLASS_WISE_RECOMMENDATIONS.md`. How the January 2027 work was merged and tested: `project/INTEGRATION_REPORT_2027.md`. The logical design is `university/RahYaab - Logical Design.docx`. The earlier PlantUML set (35 diagrams, formerly `architecture/diagrams/`) and the Gantt chart were archived on 22 Dec 2026 in `archive/diagrams-plantuml/`. The written walkthrough is `architecture/SYSTEM_DESIGN.md`.
 
 ## Which document answers what
 

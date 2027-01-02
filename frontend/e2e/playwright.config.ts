@@ -18,6 +18,7 @@ export default defineConfig({
   use: {
     ...devices['Desktop Chrome'],
     headless: true,
+    actionTimeout: 8_000, // a missing button fails at once instead of using up the whole test's time
     trace: 'retain-on-failure',
   },
   projects: [{ name: 'chromium' }],

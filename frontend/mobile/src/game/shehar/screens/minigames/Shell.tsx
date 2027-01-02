@@ -11,8 +11,10 @@ import { elevation, radius, space } from '../../ui/tokens.ts';
 export interface MiniGameProps { title: string; partner: CharacterId; onDone: () => void; seed: number }
 
 /** Common frame for every activity mini-game. These are NOT scored. */
-export function MiniShell({ title, partner, instructions, done, onDone, children, progress }: {
+export function MiniShell({ title, partner, instructions, done, onDone, children, progress, say = instructions }: {
   title: string; partner: CharacterId; instructions: string; done: boolean; onDone: () => void; children: React.ReactNode; progress?: string;
+  /** What the speaker button reads, when it is more than the instructions. */
+  say?: string;
 }) {
   const { c, reducedMotion } = useTheme();
   return (
@@ -22,9 +24,9 @@ export function MiniShell({ title, partner, instructions, done, onDone, children
         <View style={{ flex: 1 }}>
           <GText variant="label" color={c.primaryDeep}>WITH {CHARACTERS[partner].name.toUpperCase()}</GText>
           <GText variant="sub">{title}</GText>
-          <GText variant="small" soft>{instructions}</GText>
+          <GText>{instructions}</GText>
         </View>
-        <SpeakButton text={`${title}. ${instructions}`} size={44} />
+        <SpeakButton text={`${title}. ${say}`} size={44} auto />
       </View>
       {progress ? <GText variant="label" center soft>{progress}</GText> : null}
       <View>{children}</View>

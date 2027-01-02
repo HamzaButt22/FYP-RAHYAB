@@ -1,4 +1,4 @@
-// A friendly "nothing here yet" card: Hudhud, a title, one line on what comes next, and at most one button.
+// A friendly "nothing here yet" card: Hudhud, a title, one line on what comes next, and at most two buttons.
 
 import { Image, StyleSheet, View } from 'react-native';
 
@@ -16,9 +16,11 @@ interface Props {
   title: string;
   body?: string;
   action?: { label: string; onPress: () => void; hint?: string };
+  /** A quieter second way on, e.g. back to Home. */
+  second?: { label: string; onPress: () => void };
 }
 
-export function EmptyState({ title, body, action }: Props) {
+export function EmptyState({ title, body, action, second }: Props) {
   const { colors, scheme } = useTheme();
   return (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -42,6 +44,7 @@ export function EmptyState({ title, body, action }: Props) {
           <Button label={action.label} accessibilityHint={action.hint} onPress={action.onPress} />
         </View>
       ) : null}
+      {second ? <Button kind="text" label={second.label} onPress={second.onPress} /> : null}
     </View>
   );
 }

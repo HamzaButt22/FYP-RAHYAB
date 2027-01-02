@@ -2,9 +2,9 @@
 
 The phone ranks paths offline with a TypeScript copy of this package (frontend/mobile/src/results/scorer.ts).
 This script makes 200 synthetic students (no real data: seeded random personas), runs them through the same
-steps as the API (abilities.score, then recommend.recommend) and saves inputs and expected outputs to
+steps as the API (abilities.score, then stages.guide) and saves inputs and expected outputs to
 frontend/mobile/src/results/golden.json. The app's parity test checks the TypeScript copy gives the same
-top 3, bands, reasons, doors, Plan B, confidence and mode (or the same "need more play" reason).
+cards, related interests, courses, other directions, confidence and mode (or the same "need more play" reason).
 
 Run after any change to the scorer or the frameworks, from backend/scoring:
     uv run python tools/golden_profiles.py
@@ -18,7 +18,7 @@ import random
 from pathlib import Path
 from typing import Any
 
-from rahyaab_scoring import abilities, congruence, interests, recommend
+from rahyaab_scoring import abilities, congruence, interests, recommend, stages
 
 ROOT = Path(__file__).resolve().parents[3]
 FRAMEWORKS = ROOT / "design" / "game" / "frameworks"
@@ -26,6 +26,7 @@ OUT = ROOT / "frontend" / "mobile" / "src" / "results" / "golden.json"
 COUNT = 200
 BOARDS = ["FBISE", "PUNJAB", "SINDH", "KPK", "BALOCHISTAN", "AJK", "CAMBRIDGE", "OTHER", None]
 FAMILIES = list(abilities.FAMILY_NAMES)
+HISTORY_RNG = random.Random(27)
 
 
 def _choices(rng: random.Random, kind: str) -> list[tuple[str, str]]:
@@ -73,12 +74,17 @@ def _profile(rng: random.Random, streams: dict[str, Any]) -> dict[str, Any]:
         groups += [p["id"] for p in streams["by_class"][level]["paths"]]
     if grade <= 10:
         groups.append("o_level")
+    # Class 11-12: the Matric group from before, when the student gave it (its own seed, so the other
+    # answers of each made-up student stay as they were).
+    matric = [None, *(p["id"] for p in streams["by_class"]["8"]["paths"])]
+    previous = HISTORY_RNG.choice(matric) if grade >= 11 else None
     marks = None
     if rng.random() < 0.4:
         marks = {s: float(rng.randint(35, 99)) for s in rng.sample(list(congruence.MARKS_SUBJECTS), 3)}
     return {
         "choices": _choices(rng, rng.choice(["clear", "clear", "clear", "random", "few"])),
         "puzzles": _puzzles(rng) if rng.random() < 0.6 else [],
+        "previous_group": previous,
         "context": {
             "grade": grade,
             "board": rng.choice(BOARDS),
@@ -90,26 +96,56 @@ def _profile(rng: random.Random, streams: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def expected(case: dict[str, Any], streams: dict[str, Any], scoring: dict[str, Any]) -> dict[str, Any]:
+def expected(
+    case: dict[str, Any],
+    streams: dict[str, Any],
+    scoring: dict[str, Any],
+    stage_data: dict[str, Any],
+    courses: dict[str, Any],
+) -> dict[str, Any]:
     answers = [abilities.Response(**p) for p in case["puzzles"]]
     theta = {name: s.theta for name, s in abilities.score(answers).families.items()}
     choices = [interests.Choice(pair, picked) for pair, picked in case["choices"]]
     try:
-        r = recommend.recommend(choices, recommend.Context(**case["context"]), streams, scoring, theta)
+        r = stages.guide(
+            choices,
+            recommend.Context(**case["context"]),
+            streams,
+            scoring,
+            stage_data,
+            courses,
+            theta,
+            stages.History(previous_group=case["previous_group"]),
+        )
     except recommend.InsufficientEvidence as e:
         return {"ability": theta, "insufficient": e.reason}
-    return {"ability": theta, "mode": r.mode, "confidence": r.confidence, "ranked": r.ranked}
+    return {
+        "ability": theta,
+        "mode": r.mode,
+        "confidence": r.confidence,
+        "ranked": r.ranked,
+        # `progress` needs earlier results, which only the server has
+        "guidance": {k: v for k, v in r.features["guidance"].items() if k != "progress"},
+    }
 
 
 def main() -> None:
     streams = json.loads((FRAMEWORKS / "streams.json").read_text(encoding="utf-8"))
     scoring = json.loads((FRAMEWORKS / "scoring.json").read_text(encoding="utf-8"))
+    stage_data = json.loads((FRAMEWORKS / "stages.json").read_text(encoding="utf-8"))
+    courses = json.loads((FRAMEWORKS / "courses.json").read_text(encoding="utf-8"))
     rng = random.Random(49)
     cases = []
     for _ in range(COUNT):
         case = _profile(rng, streams)
-        cases.append({**case, "expected": expected(case, streams, scoring)})
-    meta = {"streams": streams["version"], "scoring": scoring["version"], "count": COUNT}
+        cases.append({**case, "expected": expected(case, streams, scoring, stage_data, courses)})
+    meta = {
+        "streams": streams["version"],
+        "scoring": scoring["version"],
+        "stages": stage_data["version"],
+        "courses": courses["version"],
+        "count": COUNT,
+    }
     OUT.write_text(json.dumps({"meta": meta, "cases": cases}, separators=(",", ":")) + "\n", encoding="utf-8")
     ranked = sum("ranked" in c["expected"] for c in cases)
     print(f"wrote {OUT}: {ranked} ranked, {COUNT - ranked} need more play")

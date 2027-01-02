@@ -340,6 +340,20 @@ def test_tc_sec_11_reset_token_rules(client: TestClient, staff: Staff) -> None:
     assert len(outbox(staff, "staff_password_changed")) == 1
 
 
+def test_tc_sec_11_a_link_works_once_and_says_so_when_opened_again(client: TestClient, staff: Staff) -> None:
+    client.post(RESET, json={"email": staff.email})
+    client.post(RESET, json={"email": staff.email})
+    older, link = (token_from(x) for x in outbox(staff, "staff_reset"))
+    check = f"{RESET}:check"
+    for _ in range(2):  # opening it does not use it up: mail programs open links too
+        assert client.post(check, json={"token": link}).status_code == 204
+    done = client.post(CONFIRM, json={"token": link, "new_password": "a quiet walk by the canal"})
+    assert done.status_code == 204
+    for token in (link, older, sa.new_link_token()):
+        r = client.post(check, json={"token": token})
+        assert r.status_code == 400 and r.json()["code"] == "reset_link_invalid"
+
+
 def test_tc_sec_11_an_expired_link_gets_the_same_answer(client: TestClient, staff: Staff) -> None:
     client.post(RESET, json={"email": staff.email})
     (link,) = outbox(staff, "staff_reset")

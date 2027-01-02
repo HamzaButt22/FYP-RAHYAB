@@ -3,9 +3,11 @@
     GET   /admin/staff                 staff of the school, with their classes and status
     POST  /admin/staff                 invite a teacher, counsellor or school admin (an email link)
     PATCH /admin/staff/{staffId}       change classes, disable or enable, reset password or two-step
+    DELETE /admin/staff/{staffId}      remove someone from the school for good
     GET   /admin/classes               classes of the school and whether their code still works
-    POST  /admin/classes               add a class; its code is shown once
-    POST  /admin/codes:rotate          a new code for a class (the old one stops at once); shown once
+    POST  /admin/classes               add a class, with its teachers if they are known
+    POST  /admin/codes:rotate          a new code for a class (the old one stops at once)
+    PATCH /admin/school                whether teachers may add classes themselves (FR-120)
     GET   /admin/plan                  the school's licence: kind, seats used of seats, start and end (FR-107)
 
 Who: a school admin, for their own school only; a platform admin, for the school named by `school_id`.
@@ -13,10 +15,11 @@ Teachers, counsellors and researchers get 403. Another school's staff or classes
 Rules (SECURITY.md §5.2, §5.5):
 - Platform admin and researcher accounts are made with the admin command only, never here, so a school
   account cannot grant team-level access.
-- Nobody can disable themselves, force their own reset or reset their own two-step sign-in (a school could
-  lock out its last admin); changing one's own classes is fine.
+- Nobody can disable or remove themselves, force their own reset or reset their own two-step sign-in (a
+  school could lock out its last admin); changing one's own classes is fine.
 - Nobody sees or sets a password: invites and resets send a link (staff_admin.py).
-- Class codes are stored only as a keyed hash, so they are shown once and never again.
+- Class codes are stored as a keyed hash and a sealed copy (codes.py); the class page shows the code again
+  (class_hub.py), every view audit-logged.
 Every change is audit-logged with the school admin's staff id.
 """
 
@@ -30,7 +33,7 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import Connection, text
 
-from rahyaab_api import admin, staff_admin
+from rahyaab_api import admin, people, staff_admin
 from rahyaab_api import staff_auth as sa
 from rahyaab_api.db import get_engine
 from rahyaab_api.emails import checked_email
@@ -85,6 +88,7 @@ class ClassRef(BaseModel):
 class StaffOut(BaseModel):
     id: UUID
     email: str
+    display_name: str | None  # what students see when they type the class code
     role: str
     status: Literal["active", "invited", "locked", "disabled"]
     two_step: bool
@@ -108,9 +112,15 @@ class InviteIn(BaseModel):
 class ChangeIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     class_ids: list[UUID] | None = Field(default=None, max_length=40)
+    display_name: str | None = Field(default=None, max_length=200)
     disabled: bool | None = None
     force_password_reset: Literal[True] | None = None
     reset_two_step: Literal[True] | None = None
+
+    @field_validator("display_name")
+    @classmethod
+    def _name(cls, v: str | None) -> str | None:
+        return people.checked_name(v) if v and v.strip() else None
 
 
 class ClassOut(BaseModel):
@@ -120,6 +130,20 @@ class ClassOut(BaseModel):
     name: str
     code_expires_at: datetime
     code_live: bool
+    active: bool
+    enrolled: int
+    teachers: list[str]
+
+
+class SchoolOut(BaseModel):
+    id: UUID
+    name: str
+    teachers_create_classes: bool
+
+
+class SchoolIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    teachers_create_classes: bool
 
 
 class ClassIn(BaseModel):
@@ -127,6 +151,7 @@ class ClassIn(BaseModel):
     grade: int = Field(ge=8, le=12)
     section: str = Field(pattern=SECTION)
     school_id: UUID | None = None
+    teacher_ids: list[UUID] = Field(default_factory=list, max_length=10)
 
 
 class NewCode(BaseModel):
@@ -156,7 +181,7 @@ def _staff_rows(conn: Connection, school_id: UUID, me: UUID, only: UUID | None =
     rows = conn.execute(
         text(
             """
-            SELECT u.id, u.email, u.role, u.disabled_at IS NOT NULL AS disabled,
+            SELECT u.id, u.email, u.display_name, u.role, u.disabled_at IS NOT NULL AS disabled,
                    coalesce(u.locked_until > now(), false) AS locked,
                    NOT starts_with(u.password_hash, '$argon2') AS invited,
                    u.mfa_secret_encrypted IS NOT NULL AS two_step,
@@ -166,7 +191,8 @@ def _staff_rows(conn: Connection, school_id: UUID, me: UUID, only: UUID | None =
                              FROM staff_class sc JOIN school_class c ON c.id = sc.class_id
                              WHERE sc.staff_id = u.id), '[]') AS classes
             FROM staff_user u
-            WHERE u.school_id = :s AND u.role = ANY(:roles) AND (CAST(:only AS uuid) IS NULL OR u.id = :only)
+            WHERE u.school_id = :s AND u.removed_at IS NULL AND u.role = ANY(:roles)
+              AND (CAST(:only AS uuid) IS NULL OR u.id = :only)
             ORDER BY u.email
             """
         ),
@@ -176,6 +202,7 @@ def _staff_rows(conn: Connection, school_id: UUID, me: UUID, only: UUID | None =
         StaffOut(
             id=r.id,
             email=r.email,
+            display_name=r.display_name,
             role=r.role,
             status="disabled"
             if r.disabled
@@ -249,7 +276,10 @@ def invite_staff(
                 body.class_ids,
                 settings.dashboard_url,
                 str(staff.staff_id),
+                pepper=settings.code_pepper,
             )
+        except staff_admin.EmailTakenError:
+            raise ProblemError(409, "email_taken", "Someone else already uses that email") from None
         except staff_admin.StaffAdminError:
             raise _invalid("email", "format") from None
         (row,) = _staff_rows(conn, school, staff.staff_id, only=new_id)
@@ -285,6 +315,12 @@ def change_staff(
                 staff_admin.unassign_class(conn, staff_id, class_id, actor)
             for class_id in sorted(wanted - current, key=str):
                 staff_admin.assign_class(conn, staff_id, class_id, actor)
+        if "display_name" in body.model_fields_set:
+            conn.execute(
+                text("UPDATE staff_user SET display_name = :n WHERE id = :i"),
+                {"n": body.display_name, "i": staff_id},
+            )
+            admin._audit(conn, "staff.display_name", f"staff:{staff_id}", actor)
         if body.reset_two_step:
             staff_admin.reset_mfa(conn, staff_id, actor)
         if body.force_password_reset:
@@ -293,6 +329,22 @@ def change_staff(
             staff_admin.set_disabled(conn, staff_id, body.disabled, actor)
         (row,) = _staff_rows(conn, school, staff.staff_id, only=staff_id)
     return row
+
+
+@router.delete("/staff/{staff_id}", status_code=204)
+def remove_staff(
+    staff_id: UUID,
+    request: Request,
+    staff: Annotated[sa.CurrentStaff, Depends(sa.require_csrf)],
+    school_id: Annotated[UUID | None, Query()] = None,
+) -> None:
+    with get_engine(request).begin() as conn:
+        school = _school(conn, staff, school_id)
+        if not _staff_rows(conn, school, staff.staff_id, only=staff_id):
+            raise _not_found()
+        if staff_id == staff.staff_id:
+            raise ProblemError(409, "not_on_yourself", "Ask another school admin to do this for you")
+        staff_admin.remove_staff(conn, staff_id, str(staff.staff_id))
 
 
 @router.get("/classes", response_model=list[ClassOut])
@@ -305,8 +357,14 @@ def list_classes(
         school = _school(conn, staff, school_id)
         rows = conn.execute(
             text(
-                "SELECT id, grade, section, code_expires_at, code_expires_at > now() AS live "
-                "FROM school_class WHERE school_id = :s ORDER BY grade, section"
+                "SELECT c.id, c.grade, c.section, c.code_expires_at, c.active, "
+                "c.code_expires_at > now() AND c.active AS live, "
+                "(SELECT count(*) FROM student st WHERE st.class_id = c.id AND st.archived_at IS NULL) "
+                "AS enrolled, "
+                "coalesce((SELECT array_agg(coalesce(u.display_name, u.email) ORDER BY u.email) "
+                "FROM staff_class sc JOIN staff_user u ON u.id = sc.staff_id "
+                "WHERE sc.class_id = c.id AND u.disabled_at IS NULL), '{}') AS teachers "
+                "FROM school_class c WHERE c.school_id = :s ORDER BY c.grade, c.section"
             ),
             {"s": school},
         ).all()
@@ -318,6 +376,9 @@ def list_classes(
             name=f"{r.grade}-{r.section}",
             code_expires_at=r.code_expires_at,
             code_live=r.live,
+            active=r.active,
+            enrolled=r.enrolled,
+            teachers=list(r.teachers),
         )
         for r in rows
     ]
@@ -341,8 +402,19 @@ def add_class(
         if taken:
             raise ProblemError(409, "class_exists", "That class already exists")
         class_id, code = admin.add_class(
-            conn, settings.code_pepper, school, body.grade, section, actor=str(staff.staff_id)
+            conn,
+            settings.code_pepper,
+            school,
+            body.grade,
+            section,
+            actor=str(staff.staff_id),
+            master_key=sa.master_key(request),
+            created_by=staff.staff_id,
         )
+        for teacher_id in sorted(set(body.teacher_ids), key=str):
+            if not _staff_rows(conn, school, staff.staff_id, only=teacher_id):
+                raise _invalid("teacher_ids")
+            staff_admin.assign_class(conn, teacher_id, class_id, str(staff.staff_id))
         expires = conn.execute(
             text("SELECT code_expires_at FROM school_class WHERE id = :c"), {"c": class_id}
         ).scalar_one()
@@ -362,12 +434,53 @@ def rotate_code(
     with get_engine(request).begin() as conn:
         school = _school(conn, staff, school_id)
         _class_in_school(conn, school, body.class_id)
-        code = admin.rotate_class_code(conn, settings.code_pepper, body.class_id, actor=str(staff.staff_id))
+        code = admin.rotate_class_code(
+            conn,
+            settings.code_pepper,
+            body.class_id,
+            actor=str(staff.staff_id),
+            master_key=sa.master_key(request),
+        )
         expires = conn.execute(
             text("SELECT code_expires_at FROM school_class WHERE id = :c"), {"c": body.class_id}
         ).scalar_one()
     no_store(response)
     return NewCode(class_id=body.class_id, class_code=code, expires_at=expires)
+
+
+@router.get("/school", response_model=SchoolOut)
+def school_settings(
+    request: Request,
+    staff: Annotated[sa.CurrentStaff, Depends(sa.current_staff)],
+    school_id: Annotated[UUID | None, Query()] = None,
+) -> SchoolOut:
+    with get_engine(request).connect() as conn:
+        return _school_row(conn, _school(conn, staff, school_id))
+
+
+@router.patch("/school", response_model=SchoolOut)
+def change_school(
+    body: SchoolIn,
+    request: Request,
+    staff: Annotated[sa.CurrentStaff, Depends(sa.require_csrf)],
+    school_id: Annotated[UUID | None, Query()] = None,
+) -> SchoolOut:
+    with get_engine(request).begin() as conn:
+        school = _school(conn, staff, school_id)
+        conn.execute(
+            text("UPDATE school SET teachers_create_classes = :v WHERE id = :s"),
+            {"v": body.teachers_create_classes, "s": school},
+        )
+        word = "on" if body.teachers_create_classes else "off"
+        admin._audit(conn, f"school.teachers_create_classes_{word}", f"school:{school}", str(staff.staff_id))
+        return _school_row(conn, school)
+
+
+def _school_row(conn: Connection, school_id: UUID) -> SchoolOut:
+    row = conn.execute(
+        text("SELECT id, name, teachers_create_classes FROM school WHERE id = :s"), {"s": school_id}
+    ).one()
+    return SchoolOut(id=row.id, name=row.name, teachers_create_classes=row.teachers_create_classes)
 
 
 @router.get("/plan", response_model=PlanOut, dependencies=[Depends(no_store)])

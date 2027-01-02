@@ -8,6 +8,7 @@ The database tests need database/schema.sql applied and the api_rw role's passwo
 
 import base64
 import hashlib
+import itertools
 import os
 import secrets
 import tempfile
@@ -68,6 +69,7 @@ class World:
         self.codes: list[str] = []
         self.class_ids: list[uuid.UUID] = []
         self.keys: list[str] = []
+        self.rolls = itertools.count(1)
         self.private_keys: dict[str, ec.EllipticCurvePrivateKey] = {}
         with admin.begin() as conn:
             conn.execute(
@@ -117,6 +119,22 @@ class World:
             ).scalar_one()
         self.class_ids.append(class_id)
         return class_id, code
+
+    def give_ok(
+        self, student_id: Any, *, teacher: bool = False, research: bool = False, method: str = "parent_link"
+    ) -> None:
+        """The parent said OK, straight into the database. The real way (the emailed link) is tested in
+        test_class_hub_api.py."""
+        kinds = ["parent"] + ["teacher_visibility"] * teacher + ["research"] * research
+        with self.admin.begin() as conn:
+            for kind in kinds:
+                conn.execute(
+                    text(
+                        "INSERT INTO consent (student_id, type, method, notice_version) "
+                        "VALUES (:s, :k, :m, 'test')"
+                    ),
+                    {"s": student_id, "k": kind, "m": method},
+                )
 
     def add_slip(
         self,
@@ -182,6 +200,8 @@ class World:
     def body(self, code: str, **overrides: Any) -> dict[str, Any]:
         body: dict[str, Any] = {
             "class_code": code,
+            "name": "Test Student",
+            "roll_number": str(next(self.rolls)),
             "grade": 9,
             "birth_year": 2011,
             "birth_month": 5,
@@ -215,6 +235,6 @@ class World:
                 {"s": self.school_id},
             )
             conn.execute(text("DELETE FROM consent_slip WHERE recorded_by = :u"), {"u": self.staff_id})
-            conn.execute(text("DELETE FROM staff_user WHERE id = :u"), {"u": self.staff_id})
+            conn.execute(text("DELETE FROM staff_user WHERE school_id = :s"), {"s": self.school_id})
             conn.execute(text("DELETE FROM school WHERE id = :s"), {"s": self.school_id})
             conn.execute(text("DELETE FROM rate_limit WHERE key = ANY(:k)"), {"k": keys})

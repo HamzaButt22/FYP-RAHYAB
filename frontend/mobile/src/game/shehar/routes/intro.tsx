@@ -5,14 +5,15 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { Screen, Appear, Panel } from '../ui/Layout.tsx';
 import { GText } from '../ui/Text.tsx';
 import { GameButton } from '../ui/Button.tsx';
+import { HostRow } from '../ui/HostRow.tsx';
 import { useGame } from '../state/GameProvider.tsx';
 import { space, radius } from '../ui/tokens.ts';
 import { audio } from '../services/audio.ts';
 
 const SLIDES = [
   { title: 'The flood', text: 'Last year, heavy rain flooded the little town of Naya Shehar. Roads, homes and the school were damaged.' },
-  { title: 'A new start', text: 'Now the town has a grant to rebuild. But money is not enough — it needs people with ideas and helping hands.' },
-  { title: 'That’s you!', text: 'You are joining the Youth Development Office as a volunteer. Your choices will shape how the town grows.' },
+  { title: 'A new start', text: 'Now the town has money to build again. But it also needs people who want to help.' },
+  { title: 'That’s you!', text: 'You are a new helper at the Youth Office. Choose the jobs you like and watch the town grow.' },
 ];
 
 function SlideArt({ i }: { i: number }) {
@@ -42,12 +43,13 @@ export default function Intro() {
     <Screen footer={
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         {i > 0 ? <GameButton style={{ flex: 1 }} label="Back" variant="ghost" onPress={() => setI(i - 1)} /> : null}
-        <GameButton style={{ flex: 2 }} label={last ? 'Create my volunteer' : 'Next'} icon="arrow" onPress={() => {
+        <GameButton style={{ flex: 2 }} label={last ? 'Make my character' : 'Next'} icon="arrow" onPress={() => {
           audio.play('page');
           if (last) { act((e) => e.markIntroSeen()); router.replace('/avatar'); } else setI(i + 1);
         }} testID="intro-next" />
       </View>
     }>
+      <HostRow />
       <Appear key={i}>
         <View style={{ borderRadius: radius.xl, overflow: 'hidden' }}><SlideArt i={i} /></View>
       </Appear>

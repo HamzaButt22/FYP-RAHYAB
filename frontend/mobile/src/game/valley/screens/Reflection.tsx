@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Glyph } from '../core/tasks';
+import { HostButtons } from '../game/Hud';
 import { Button, Guide, LevelHeader, Screen, Tap } from '../ui/components';
 import { TaskGlyph } from '../ui/icons';
 import { colors, radius, space, TOUCH, type } from '../ui/theme';
@@ -23,6 +24,7 @@ export function Reflection({ onDone }: { onDone: (answers: { favourite: string; 
   const [feeling, setFeeling] = useState<string | null>(null);
   return (
     <Screen footer={<Button label="See my journey summary" disabled={!favourite || !feeling} onPress={() => onDone({ favourite: favourite!, feeling: feeling! })} testID="reflection-done" />}>
+      <HostButtons />
       <LevelHeader title="Before we finish" progressText="Two quick questions" />
       <Guide>You made it through the whole valley! Tell me a little about it.</Guide>
       <Text style={type.subtitle}>Which kind of activity did you enjoy most?</Text>

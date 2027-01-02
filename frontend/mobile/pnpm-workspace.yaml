@@ -14,9 +14,12 @@ overrides:
   node-forge: ^1.4.1
   # GHSA-ghv9-86vm-4v8m (critical): cross-spawn <7.1.0, pulled in by React Native and Expo's CLI tools.
   cross-spawn: ^7.1.0
-  # GHSA-37g9-w4hg-h9qr (high): ws before 8.23.0 / 7.5.14, pulled in by Expo's CLI and React Native's dev server.
-  "ws@>=8.0.0 <8.23.0": ^8.23.0
-  "ws@>=7.0.0 <7.5.14": ^7.5.14
+  # GHSA-37g9-w4hg-h9qr, GHSA-25qv-j4h4-x525, GHSA-8862-65x6-997w, GHSA-rx28-c24h-x234 and GHSA-w7p6-25gg-jppr
+  # (high): ws before 8.23.4 / 7.5.16, pulled in by Expo's CLI and React Native's dev server.
+  "ws@>=8.0.0 <8.23.4": ^8.23.4
+  "ws@>=7.0.0 <7.5.16": ^7.5.16
+  # GHSA-2xrw-5p2q-h55j (high): js-yaml 4 before 4.3.3, pulled in by Expo's CLI.
+  "js-yaml@>=4.0.0 <4.3.3": ^4.3.3
   # GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr (high): domutils <=4.0.2, pulled in by react-native-svg > css-select.
   domutils: ^4.1.0
 auditConfig:
@@ -32,3 +35,5 @@ auditConfig:
     # and no user input reaches it. The only fix is plist 5.0.1, a major version simple-plist does not ask for. Remove
     # this line once Expo ships a xcode/simple-plist that uses plist >=5.0.1.
     - GHSA-rwwr-mcmf-whxp
+patchedDependencies:
+  expo-router@58.0.30: patches/expo-router@58.0.30.patch

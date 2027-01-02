@@ -9,8 +9,10 @@ Each run first deletes the previous run's "E2E Test School" (a fixed id), then m
 - the school, a pilot licence and class 9-E2E;
 - a teacher of that class with a random password (written only to the git-ignored state file), and a school
   admin with the same password (Plan page, D-13);
-- three Form A consent slips: A-0001 and A-0002 recorded with the teacher box ticked, A-0003 printed only;
 - two students who join through the running API with the claim codes of A-0001 and A-0002;
+- three Form A consent slips: A-0001 and A-0002 recorded and claimed by those two, A-0003 printed only;
+- a student who joined on their own, with a family link (P-02);
+- a third who joined and waits, with an open consent request whose link the browser test answers;
 - four weeks of play for each, inserted like backend/api/tests/test_results.py, then POST /results/compute;
 - family links through POST /share-links: one per student, and one more for the first that is then turned off.
 
@@ -37,6 +39,7 @@ from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from sqlalchemy import Connection, create_engine, text
 from sqlalchemy.engine import make_url
 
+from rahyaab_api import consent_requests
 from rahyaab_api import staff_auth as sa
 from rahyaab_api.codes import code_hash, new_claim_code, new_class_code
 
@@ -47,9 +50,18 @@ SCHOOL_ID = uuid.UUID("e2e00000-0000-4000-8000-000000000001")  # fixed, so the n
 PACK = "e2e-2026.11.0"
 TEACHER = "e2e-teacher@example.test"
 HEAD = "e2e-head@example.test"  # a school admin, for the Plan page (D-13)
+# A second teacher (no class yet) and school admin for class-journey.spec.ts: a browser signs in once per account.
+JOURNEY = {"teacher": ("e2e-journey-teacher@example.test", "teacher"), "head": ("e2e-journey-head@example.test", "school_admin")}
+# One account per role for every-page.spec.ts, which opens all pages as each of them.
+PAGES = {
+    "teacher": ("e2e-pages-teacher@example.test", "teacher"),
+    "head": ("e2e-pages-head@example.test", "school_admin"),
+    "researcher": ("e2e-pages-researcher@example.test", "researcher"),
+}
 RIASEC = "RIASEC"
 PAIRS = [f"{a}-{b}" for i, a in enumerate(RIASEC) for b in RIASEC[i + 1 :]]
-STUDENTS = [("Ayan_E2E", "IRCSEA"), ("Sana_E2E", "SAECIR")]  # invented nicknames and preferences
+# Invented: nickname, name, roll number, preferences.
+STUDENTS = [("Ayan_E2E", "Ayan Testwala", "1", "IRCSEA"), ("Sana_E2E", "Sana Testwala", "2", "SAECIR")]
 
 
 def uuid7() -> str:
@@ -106,22 +118,42 @@ def remove_previous(conn: Connection) -> None:
     conn.execute(text("DELETE FROM school WHERE id = :s"), {"s": SCHOOL_ID})
     # The student who joined on their own (no class) for the family OK page (P-02).
     conn.execute(text("DELETE FROM student WHERE class_id IS NULL AND nickname = :n"), {"n": ALONE})
-    # Fresh counters for the browser: the parent page, staff sign-in and joins are rate limited per address.
+    fresh_limits(conn)
+
+
+def fresh_limits(conn: Connection) -> None:
+    """Fresh counters for the browser: the parent page, staff sign-in and joins are rate limited per address."""
     conn.execute(
         text(
             "DELETE FROM rate_limit WHERE key LIKE 'parent\\_%' OR key LIKE 'staff\\_login\\_%' "
-            "OR key LIKE 'staff\\_mfa\\_%' OR key LIKE 'share\\_%' OR key LIKE 'join:ip:%'"
+            "OR key LIKE 'staff\\_mfa\\_%' OR key LIKE 'share\\_%' OR key LIKE 'join:ip:%' "
+            "OR key LIKE 'otp%' OR key LIKE 'consent\\_ask%' OR key LIKE 'code:%'"
         )
     )
 
 
-ALONE = "E2E_Alone"
+ALONE = "E2E_Alone"  # joined with no class (needs INDIVIDUAL_SIGNUP on, as in dev)
+WAITING = ("Hira_E2E", "Hira Testwala", "3")  # joined, and the parent has not answered yet
 
 
 def device_key() -> str:
     private = ec.generate_private_key(ec.SECP256R1())
     der = private.public_key().public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo)
     return base64.b64encode(der).decode()
+
+
+def join_body(class_code: str, nickname: str, name: str, roll: str) -> dict[str, Any]:
+    return {
+        "class_code": class_code,
+        "name": name,
+        "roll_number": roll,
+        "grade": 9,
+        "birth_year": 2011,
+        "birth_month": 5,
+        "nickname": nickname,
+        "lang": "en",
+        "device": {"device_tier": "low", "os_major": 13, "app_version": "0.1.0", "public_key": device_key()},
+    }
 
 
 def play(conn: Connection, student_id: str, prefer: str) -> None:
@@ -161,6 +193,10 @@ def main() -> None:
         sys.exit("e2e seed: refusing an API that is not on this computer")
     pepper = os.environ["CODE_PEPPER"]
     engine = create_engine(url)
+    if os.environ.get("E2E_ONLY_LIMITS") == "1":  # between tests: support.ts freshLimits()
+        with engine.begin() as conn:
+            fresh_limits(conn)
+        return
 
     class_code = new_class_code()
     password = secrets.token_urlsafe(18)  # random each run; only in the git-ignored state file
@@ -200,6 +236,11 @@ def main() -> None:
             ),
             {"s": SCHOOL_ID, "e": HEAD, "h": sa.hash_password(password)},
         )
+        for email, role in JOURNEY.values():
+            conn.execute(
+                text("INSERT INTO staff_user (school_id, email, password_hash, role) VALUES (:s, :e, :h, :r)"),
+                {"s": SCHOOL_ID, "e": email, "h": sa.hash_password(password), "r": role},
+            )
         for serial, claim in claims.items():
             recorded = serial != "A-0003"
             conn.execute(
@@ -217,6 +258,13 @@ def main() -> None:
                     "rec": recorded,
                 },
             )
+        for email, role in PAGES.values():
+            pages_id = conn.execute(
+                text("INSERT INTO staff_user (school_id, email, password_hash, role) VALUES (:s, :e, :h, :r) RETURNING id"),
+                {"s": SCHOOL_ID, "e": email, "h": sa.hash_password(password), "r": role},
+            ).scalar_one()
+            if role == "teacher":
+                conn.execute(text("INSERT INTO staff_class (staff_id, class_id) VALUES (:s, :c)"), {"s": pages_id, "c": class_id})
         conn.execute(
             text(
                 "INSERT INTO content_pack (id, class_mode, min_app, sha256, signature, manifest, size_bytes, "
@@ -227,17 +275,8 @@ def main() -> None:
         )
 
     students = []
-    for (nickname, prefer), serial in zip(STUDENTS, ("A-0001", "A-0002"), strict=True):
-        body = {
-            "class_code": class_code,
-            "claim_code": claims[serial],
-            "grade": 9,
-            "birth_year": 2011,
-            "birth_month": 5,
-            "nickname": nickname,
-            "lang": "en",
-            "device": {"device_tier": "low", "os_major": 13, "app_version": "0.1.0", "public_key": device_key()},
-        }
+    for (nickname, name, roll, prefer), serial in zip(STUDENTS, ("A-0001", "A-0002"), strict=True):
+        body = join_body(class_code, nickname, name, roll) | {"claim_code": claims[serial]}
         joined = must(201, call("POST", "/auth/student/join", body), f"join {nickname}")
         token = joined["access_token"]
         with engine.begin() as conn:
@@ -247,6 +286,8 @@ def main() -> None:
         students.append(
             {
                 "nickname": nickname,
+                "name": name,
+                "roll": roll,
                 "form": serial,
                 "report_url": link["url"],
                 "ranked": [card["stream_id"] for card in result["ranked"]],
@@ -266,6 +307,31 @@ def main() -> None:
     for s in students:
         del s["token"], s["result_id"]  # the tests act as a parent and a teacher, never as the student
 
+    # A student whose parent was asked and has not answered (P-02). The link is made here the way
+    # consent_requests.py makes it, because the real one is known only to the email.
+    nickname, name, roll = WAITING
+    waiting = must(201, call("POST", "/auth/student/join", join_body(class_code, nickname, name, roll)), "join Hira")
+    with engine.begin() as conn:
+        link_id, token, expires_at = consent_requests.new_link(conn, waiting["student_id"], consent_requests.LINK_DAYS)
+        conn.execute(
+            text(
+                "INSERT INTO consent_request (student_id, class_id, batch_id, created_by, purpose, terms, "
+                "notice_version, share_link_id, expires_at) "
+                "VALUES (:s, :c, gen_random_uuid(), :by, :p, :t, :v, :l, :e)"
+            ),
+            {
+                "s": waiting["student_id"],
+                "c": class_id,
+                "by": staff_id,
+                "p": consent_requests.DEFAULT_PURPOSE,
+                "t": consent_requests.DEFAULT_TERMS,
+                "v": consent_requests.NOTICE_VERSION,
+                "l": link_id,
+                "e": expires_at,
+            },
+        )
+    consent_url = f"{API}/c/{token}"
+
     # A student on their own and a family link for the OK page (P-02; needs individual_signup on, as in dev).
     body = {
         "grade": 10,
@@ -283,19 +349,23 @@ def main() -> None:
         json.dumps(
             {
                 "api": API,
+                "pack": PACK,
                 "class": {"id": str(class_id), "name": "9-E2E"},
                 "teacher": {"email": TEACHER, "password": password},
                 "head": {"email": HEAD, "password": password},
+                "journey": {k: {"email": e, "password": password} for k, (e, _) in JOURNEY.items()},
+                "pages": {k: {"email": e, "password": password} for k, (e, _) in PAGES.items()},
                 "students": students,
                 "revoked_url": revoked["url"],
                 "alone": {"nickname": ALONE, "family_url": family[0]["url"]},
                 "forms": {"claimed": ["A-0001", "A-0002"], "printed": ["A-0003"]},
+                "waiting": {"name": WAITING[1], "consent_url": consent_url},
             },
             indent=2,
         ),
         encoding="utf-8",
     )
-    print(f"e2e seed: E2E Test School, class 9-E2E, 2 students with results, 3 links, 1 student on their own -> {STATE.relative_to(ROOT)}")
+    print(f"e2e seed: E2E Test School, class 9-E2E, 2 students with results, 3 links, 1 student waiting for the family OK, 1 student on their own -> {STATE.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

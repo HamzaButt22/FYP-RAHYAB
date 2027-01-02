@@ -7,6 +7,14 @@ student says; the whole set is replaced, and an empty set clears it); nickname a
 field set to null is cleared (not the class). A new class keeps the current group only if that class can have
 it (class 9 to 10 keeps the Matric group; class 10 to 11 needs an Intermediate stream, so it is cleared).
 
+Name and roll number (FR-116) come back with the class, school and teachers. A student who joined
+before they were asked can add them here once; after that only staff can correct them, because teachers
+find students by them.
+
+`previous_group` is the Matric group of a class 11-12 student. A student who moved up with us has it already
+(every change of class, board or group is kept in academic_record); one who joined in class 11 or 12 can
+give it here. It says which streams their earlier subjects fit, and is never guessed.
+
 The current group depends on the class (streams.json, by_class): class 8 has no group yet; class 9-10 has
 a Matric group (the class-8 decision: matric_science_bio, matric_science_cs, ...); class 11-12 has an
 Intermediate stream (the class 9-10 decision: pre_medical, ics, ...). The results engine reads the group
@@ -24,8 +32,11 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from rahyaab_scoring import rules
 from sqlalchemy import Connection, text
+from sqlalchemy.exc import IntegrityError
 from starlette.concurrency import run_in_threadpool
 
+from rahyaab_api import people
+from rahyaab_api import staff_auth as sa
 from rahyaab_api.auth import CurrentStudent, current_student
 from rahyaab_api.db import get_engine
 from rahyaab_api.problems import ProblemError, field_error
@@ -70,8 +81,21 @@ class ProfileUpdate(BaseModel):
     grade: Annotated[int, Field(ge=8, le=12)] | None = None
     board: Board | None = None
     current_group: str | None = None
+    previous_group: str | None = None
     situation: Situation | None = None
     marks: dict[Subject, Percent] | None = None
+    name: Annotated[str, Field(max_length=200)] | None = None
+    roll_number: Annotated[str, Field(max_length=40)] | None = None
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, value: str | None) -> str:
+        return people.checked_name(value or "")
+
+    @field_validator("roll_number")
+    @classmethod
+    def _roll(cls, value: str | None) -> str:
+        return people.checked_roll(value or "")
 
     @field_validator("grade")
     @classmethod
@@ -93,21 +117,75 @@ def groups_for(grade: int, board: str | None) -> tuple[str, ...]:
     return tuple(p["id"] for p in _class_paths(grade) if rules.offered_on(p, board))
 
 
-def _read(conn: Connection, student_id: UUID) -> dict[str, Any]:
+_REMEMBER = text(
+    """
+    INSERT INTO academic_record (student_id, grade, board, study_group, source)
+    SELECT :s, :grade, :board, :group, :source
+    WHERE NOT EXISTS (
+      SELECT 1 FROM (SELECT board, study_group FROM academic_record
+                     WHERE student_id = :s AND grade = :grade ORDER BY id DESC LIMIT 1) last
+      WHERE last.board IS NOT DISTINCT FROM CAST(:board AS text)
+        AND last.study_group IS NOT DISTINCT FROM CAST(:group AS text))
+    """
+)
+
+
+def _remember(
+    conn: Connection,
+    student_id: UUID,
+    grade: int,
+    board: str | None,
+    group: str | None,
+    source: str = "profile",
+) -> None:
+    """Adds to the student's academic history, unless it already ends with the same facts for that class."""
+    conn.execute(
+        _REMEMBER, {"s": student_id, "grade": grade, "board": board, "group": group, "source": source}
+    )
+
+
+def previous_group(conn: Connection, student_id: UUID, grade: int) -> str | None:
+    """The Matric group of a class 11-12 student, from their own history; None when it is not known."""
+    if grade < 11:
+        return None
+    return conn.execute(
+        text(
+            "SELECT study_group FROM academic_record WHERE student_id = :s AND grade IN (9, 10) "
+            "AND (study_group IS NOT NULL OR source = 'recalled') ORDER BY id DESC LIMIT 1"
+        ),
+        {"s": student_id},
+    ).scalar_one_or_none()
+
+
+def _read(conn: Connection, student_id: UUID, master_key: bytes) -> dict[str, Any]:
     row = conn.execute(
         text(
-            "SELECT id, nickname, grade, board, current_group, district, marks, class_id, age_band, "
-            "situation, coalesce(class_checked_at, created_at) < now() - CAST(:every AS interval) "
-            "AS check_in_due FROM student WHERE id = :s"
+            "SELECT st.id, st.nickname, st.name_sealed, st.roll_number, st.grade, st.board, "
+            "st.current_group, "
+            "st.district, st.marks, st.class_id, st.age_band, st.situation, c.grade AS class_grade, "
+            "c.section, "
+            "s.name AS school, "
+            "coalesce((SELECT array_agg(u.display_name ORDER BY u.display_name) FROM staff_class sc "
+            "JOIN staff_user u ON u.id = sc.staff_id WHERE sc.class_id = c.id AND u.role = 'teacher' "
+            "AND u.disabled_at IS NULL AND u.display_name IS NOT NULL), '{}') AS teachers, "
+            "coalesce(st.class_checked_at, st.created_at) < now() - CAST(:every AS interval) AS check_in_due "
+            "FROM student st LEFT JOIN school_class c ON c.id = st.class_id "
+            "LEFT JOIN school s ON s.id = c.school_id WHERE st.id = :s"
         ),
         {"s": student_id, "every": CHECK_IN_EVERY},
     ).one()
     return {
         "student_id": str(row.id),
         "nickname": row.nickname,
+        "name": people.open_name(row.name_sealed, master_key, student_id),
+        "roll_number": row.roll_number,
+        "class_name": f"{row.class_grade}-{row.section}" if row.class_id else None,
+        "school": row.school,
+        "teachers": list(row.teachers),
         "grade": int(row.grade),
         "board": row.board,
         "current_group": row.current_group,
+        "previous_group": previous_group(conn, student_id, int(row.grade)),
         "district": row.district,
         "marks": row.marks,
         "class_id": str(row.class_id) if row.class_id else None,
@@ -118,11 +196,51 @@ def _read(conn: Connection, student_id: UUID) -> dict[str, Any]:
     }
 
 
-def _update(engine: Any, student_id: UUID, patch: ProfileUpdate) -> dict[str, Any]:
+def _add_identity(conn: Connection, student_id: UUID, patch: ProfileUpdate, master_key: bytes) -> None:
+    """Fills in a missing name or roll number; one that is there already stays (staff correct it)."""
+    stored = conn.execute(
+        text(
+            "SELECT name_sealed IS NOT NULL AS name, roll_number, class_id FROM student WHERE id = :s "
+            "FOR UPDATE"
+        ),
+        {"s": student_id},
+    ).one()
+    if patch.name is not None and stored.name:
+        raise _refused("name", "ask_teacher")
+    if patch.roll_number is not None and stored.roll_number is not None:
+        raise _refused("roll_number", "ask_teacher")
+    conn.execute(
+        text(
+            "UPDATE student SET name_sealed = coalesce(:n, name_sealed), roll_number = coalesce(:r, "
+            "roll_number) "
+            "WHERE id = :s"
+        ),
+        {
+            "s": student_id,
+            "n": people.seal_name(patch.name, master_key, student_id) if patch.name is not None else None,
+            "r": patch.roll_number,
+        },
+    )
+
+
+def _refused(field: str, code: str) -> ProblemError:
+    return ProblemError(
+        422, "validation_failed", "Please check the highlighted field", errors=[field_error(field, code)]
+    )
+
+
+def _update(engine: Any, student_id: UUID, patch: ProfileUpdate, master_key: bytes) -> dict[str, Any]:
     changes = {k: getattr(patch, k) for k in EDITABLE if k in patch.model_fields_set}
     if "marks" in changes:
         changes["marks"] = json.dumps(changes["marks"]) if changes["marks"] else None
     with engine.begin() as conn:
+        if patch.name is not None or patch.roll_number is not None:
+            try:
+                _add_identity(conn, student_id, patch, master_key)
+            except IntegrityError as e:
+                if getattr(getattr(e.orig, "diag", None), "constraint_name", None) != people.ROLL_KEY:
+                    raise
+                raise _refused("roll_number", "taken") from None
         stored = conn.execute(
             text("SELECT grade, board, current_group FROM student WHERE id = :s"), {"s": student_id}
         ).one()
@@ -138,12 +256,11 @@ def _update(engine: Any, student_id: UUID, patch: ProfileUpdate) -> dict[str, An
         elif group in known and group not in groups_for(grade, board):  # also when only the board changes
             problem = "not_on_your_board"
         if problem:
-            raise ProblemError(
-                422,
-                "validation_failed",
-                "Please check the highlighted field",
-                errors=[field_error("current_group", problem)],
-            )
+            raise _refused("current_group", problem)
+        recalls = "previous_group" in patch.model_fields_set
+        matric = {p["id"] for p in _class_paths(10)}
+        if recalls and (grade < 11 or patch.previous_group not in {None, *matric}):
+            raise _refused("previous_group", "not_for_your_class")
         if changes:
             params: dict[str, Any] = {"s": student_id}
             for (
@@ -152,7 +269,13 @@ def _update(engine: Any, student_id: UUID, patch: ProfileUpdate) -> dict[str, An
                 params[f"set_{field}"] = field in changes
                 params[f"value_{field}"] = changes.get(field)
             conn.execute(UPDATE, params)
-        return _read(conn, student_id)
+        if changes.keys() & {"grade", "board", "current_group"}:
+            # What they had, then what they have now: a class is never left without a trace of its group.
+            _remember(conn, student_id, int(stored.grade), stored.board, stored.current_group)
+            _remember(conn, student_id, grade, board, group if group in known else None)
+        if recalls:
+            _remember(conn, student_id, 10, board, patch.previous_group, "recalled")
+        return _read(conn, student_id, master_key)
 
 
 @router.get("/me/profile")
@@ -160,11 +283,13 @@ def get_profile(
     request: Request, student: Annotated[CurrentStudent, Depends(current_student)]
 ) -> dict[str, Any]:
     with get_engine(request).connect() as conn:
-        return _read(conn, student.student_id)
+        return _read(conn, student.student_id, sa.master_key(request))
 
 
 @router.patch("/me/profile")
 async def update_profile(
     patch: ProfileUpdate, request: Request, student: Annotated[CurrentStudent, Depends(current_student)]
 ) -> dict[str, Any]:
-    return await run_in_threadpool(_update, get_engine(request), student.student_id, patch)
+    return await run_in_threadpool(
+        _update, get_engine(request), student.student_id, patch, sa.master_key(request)
+    )

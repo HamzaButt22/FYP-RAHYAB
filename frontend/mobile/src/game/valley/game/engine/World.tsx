@@ -5,7 +5,8 @@
  *  - Joystick (bottom-left): touch and slide in any direction; hold to keep walking smoothly.
  *  - Tap the ground: the traveller walks there by the shortest route.
  *  - Tap a person, sign or building: the traveller walks next to it and uses it (same as pressing Action).
- *  - Tap the edge arrow: walks towards the next objective.
+ *  - Tap a name: the same as tapping the thing under it.
+ *  - Tap the edge arrow, or "Take me there" in the task bar: walks to the next objective and uses it.
  * The orange Action button (bottom-right) shows what it will do ("Enter", "Talk", "Read sign").
  * Speech bubbles pause walking; Action, or tapping the bubble, closes them.
  */
@@ -18,6 +19,8 @@ import { Avatar, type AvatarLook } from './Avatar';
 import { Sprite } from './sprites';
 import { TileLayer } from './TileLayer';
 import { cameraPx, findPath, height, interactable, objectAt, step, width, type Dir, type Pos, type TileMap, type WorldObject } from './tilemap';
+import { Say } from '../../ui/Say';
+import { TaskBar, type Task } from '../../ui/TaskBar';
 
 /** kept for compatibility (portrait shows about 9 columns) */
 export const VIEW_COLS = 9;
@@ -28,10 +31,12 @@ export interface WorldMessage { speaker?: 'mehr' | 'mayor' | 'none'; text: strin
 
 type Target = { pos: Pos; object?: WorldObject };
 
-export function World({ map, start, startFacing = 'up', look, onAction, onTrigger, onMove, message, onDismiss, hud }: {
+export function World({ map, start, startFacing = 'up', look, onAction, onTrigger, onMove, message, onDismiss, hud, task }: {
   map: TileMap; start: Pos; startFacing?: Dir; look: AvatarLook;
   onAction: (o: WorldObject) => void; onTrigger?: (o: WorldObject) => void; onMove?: (p: Pos, f: Dir) => void;
   message?: WorldMessage | null; onDismiss?: () => void; hud?: React.ReactNode;
+  /** what to do now and what is left, always in sight */
+  task?: Task;
 }) {
   const insets = useSafeAreaInsets();
   const [view, setView] = useState({ w: 0, h: 0 });
@@ -44,6 +49,12 @@ export function World({ map, start, startFacing = 'up', look, onAction, onTrigge
   const [pos, setPos] = useState<Pos>(start);
   const [facing, setFacing] = useState<Dir>(startFacing);
   const [goal, setGoal] = useState<Pos | null>(null);
+  const [blocked, setBlocked] = useState(0); // counts taps on places nobody can walk to, so each shows its tip
+  useEffect(() => {
+    if (!blocked) return;
+    const t = setTimeout(() => setBlocked(0), 2500);
+    return () => clearTimeout(t);
+  }, [blocked]);
   const posRef = useRef(pos);
   const moving = useRef(false);
   const held = useRef<Dir | null>(null);
@@ -124,7 +135,8 @@ export function World({ map, start, startFacing = 'up', look, onAction, onTrigge
     const m = mapRef.current;
     const o = t.object;
     const plan = o && !o.trigger ? findPath(m, posRef.current, { x: o.x, y: o.y }, { adjacent: true }) : findPath(m, posRef.current, t.pos);
-    if (!plan) return;
+    if (!plan) { setBlocked((n) => n + 1); return; }
+    setBlocked(0);
     queue.current = plan.dirs.slice();
     arrive.current = { face: plan.face, object: o && !o.trigger ? o : undefined };
     setGoal(plan.end);
@@ -144,7 +156,9 @@ export function World({ map, start, startFacing = 'up', look, onAction, onTrigge
     const x = Math.floor((e.nativeEvent.locationX - camNow.current.x) / tile);
     const y = Math.floor((e.nativeEvent.locationY - camNow.current.y) / tile);
     if (x < 0 || y < 0 || x >= width(map) || y >= height(map)) return;
-    const o = objectAt(map, { x, y });
+    // a name is drawn on the tile above its thing, and a name is what people tap
+    const under = objectAt(map, { x, y: y + 1 });
+    const o = objectAt(map, { x, y }) ?? (under?.name && (under.named || under.highlight) ? under : undefined);
     goTo({ pos: { x, y }, object: o?.action || o?.trigger ? o : undefined });
   };
 
@@ -158,10 +172,19 @@ export function World({ map, start, startFacing = 'up', look, onAction, onTrigge
   const objective = map.objects.find((o) => o.highlight);
   const pointer = objective && tile ? edgePointer(objective, tile, cameraPx(map, pos, tile, view.w, view.h, insetBottom), view, insetBottom) : null;
 
+  const walkTo = (o?: WorldObject) => {
+    if (!o) return;
+    const walk = () => goTo({ pos: { x: o.x, y: o.y }, object: o });
+    if (!message) { walk(); return; }
+    onDismiss?.();
+    setTimeout(walk, 80); // once the speech bubble, which pauses walking, is gone
+  };
+
   const controlsBottom = Math.max(insets.bottom, space.sm);
   return (
     <View style={[st.root, { paddingTop: insets.top, paddingLeft: landscape ? insets.left : 0, paddingRight: landscape ? insets.right : 0 }]}>
       {hud}
+      {task ? <TaskBar task={task} onGo={objective ? () => walkTo(objective) : undefined} onPick={(id) => walkTo(map.objects.find((o) => o.id === id))} /> : null}
       <View style={st.viewport} testID="world-viewport" onLayout={(e) => setView({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
         {tile ? (
           <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: width(map) * tile, height: height(map) * tile, transform: cam.getTranslateTransform() }}>
@@ -170,14 +193,14 @@ export function World({ map, start, startFacing = 'up', look, onAction, onTrigge
             {goal && !message ? <View style={[st.goal, { left: goal.x * tile + tile * 0.2, top: goal.y * tile + tile * 0.55, width: tile * 0.6, height: tile * 0.3, borderRadius: tile * 0.3 }]} /> : null}
             {map.objects.map((o) => {
               const dist = Math.abs(o.x - pos.x) + Math.abs(o.y - pos.y);
-              const showName = !!o.name && (dist <= 3 || o.highlight);
+              const showName = !!o.name && (dist <= 3 || o.highlight || o.named);
               return (
                 <View key={o.id} style={[st.obj, { left: o.x * tile, top: o.y * tile, width: tile, height: tile }]}>
                   <View style={o.locked ? { opacity: 0.55 } : undefined}><Sprite sprite={o.sprite} size={tile} tint={o.tint} /></View>
                   {o.done ? <View style={st.stamp}><Text style={st.stampText}>★</Text></View> : null}
                   {o.locked && o.sprite.startsWith('stop:') ? <View style={st.lock}><LockIcon size={16} color={colors.ink} /></View> : null}
                   {o.highlight ? <Bounce tile={tile} /> : null}
-                  {showName ? <View style={[st.label, { top: -24 }]}><Text style={st.labelText} numberOfLines={1}>{o.name}</Text></View> : null}
+                  {showName ? <View style={{ position: 'absolute', bottom: tile + 2, left: -tile, width: tile * 3, alignItems: 'center' }}><View style={st.label}><Text style={st.labelText} numberOfLines={2}>{o.name}</Text></View></View> : null}
                 </View>
               );
             })}
@@ -196,9 +219,11 @@ export function World({ map, start, startFacing = 'up', look, onAction, onTrigge
             accessibilityRole="button" accessibilityLabel={`Go to ${objective?.name ?? 'the next place'}`}
             style={[st.pointer, { left: pointer.x - 26, top: pointer.y - 26 }]}>
             <View style={{ transform: [{ rotate: `${pointer.angle}rad` }] }}><Text style={st.pointerArrow}>➤</Text></View>
-            <View style={st.pointerTag}><Text style={st.pointerText} numberOfLines={1}>{objective?.name ?? 'Next'}</Text></View>
+            <View style={{ position: 'absolute', top: 50, left: -50, width: 146, alignItems: 'center' }}><View style={st.pointerTag}><Text style={st.pointerText} numberOfLines={1}>{objective?.name ?? 'Next'}</Text></View></View>
           </Pressable>
         ) : null}
+
+        {blocked && !message ? <View style={st.blocked} pointerEvents="none" accessibilityLiveRegion="polite"><Text style={st.blockedText}>You cannot walk there. {task?.go ? `Tap “${task.go}”.` : 'Tap a place with a name.'}</Text></View> : null}
 
         {message ? (
           <Pressable style={[st.bubbleWrap, landscape ? { left: 190, right: 190, bottom: space.md } : { bottom: PORTRAIT_CONTROLS + space.sm }]}
@@ -206,6 +231,7 @@ export function World({ map, start, startFacing = 'up', look, onAction, onTrigge
             <View style={st.bubble}>
               {message.speaker === 'mehr' ? <UstadMehr size={44} /> : message.speaker === 'mayor' ? <Sprite sprite="mayor" size={44} /> : null}
               <Text style={[type.body, { flex: 1 }]}>{message.text}</Text>
+              <Say key={message.text} text={message.text} />
             </View>
             <Text style={st.bubbleHint}>TAP TO CONTINUE ▸</Text>
           </Pressable>
@@ -312,7 +338,7 @@ function ActionButton({ label, enabled, onPress, nearText, style }: { label: str
   }, [enabled, label, pulse]);
   return (
     <View style={[st.actionCol, style]} pointerEvents="box-none">
-      {nearText ? <View style={st.nearTag}><Text style={st.nearText} numberOfLines={1}>{nearText}</Text></View> : null}
+      {nearText ? <View style={st.nearTag}><Text style={st.nearText} numberOfLines={2}>{nearText}</Text></View> : null}
       <Animated.View style={{ transform: [{ scale: pulse }] }}>
         <Pressable onPress={enabled ? onPress : undefined} testID="action-btn" accessibilityRole="button" accessibilityLabel={label}
           accessibilityState={{ disabled: !enabled }} aria-disabled={!enabled}
@@ -331,8 +357,10 @@ const st = StyleSheet.create({
   mapEdge: { position: 'absolute', left: -6, top: -6, borderRadius: 10, backgroundColor: '#24402F' },
   obj: { position: 'absolute', left: 0, top: 0, alignItems: 'center', justifyContent: 'center' },
   goal: { position: 'absolute', borderWidth: 3, borderColor: '#FFFFFF', backgroundColor: 'rgba(255,255,255,0.25)' },
-  label: { position: 'absolute', alignSelf: 'center', backgroundColor: 'rgba(31,42,46,0.85)', borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2, maxWidth: 170 },
-  labelText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+  label: { backgroundColor: 'rgba(31,42,46,0.85)', borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 2, maxWidth: 170 },
+  labelText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700', textAlign: 'center' },
+  blocked: { position: 'absolute', top: space.sm, alignSelf: 'center', backgroundColor: colors.surface, borderRadius: radius.pill, borderWidth: 2, borderColor: colors.accent, paddingHorizontal: space.md, paddingVertical: 6 },
+  blockedText: { ...type.small, color: colors.ink, fontWeight: '700' },
   stamp: { position: 'absolute', right: -2, top: -2, width: 20, height: 20, borderRadius: 10, backgroundColor: '#E3B23C', alignItems: 'center', justifyContent: 'center' },
   stampText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
   lock: { position: 'absolute', right: -2, bottom: -2, backgroundColor: '#FFFFFFCC', borderRadius: 10, padding: 2 },
@@ -340,7 +368,7 @@ const st = StyleSheet.create({
   bangText: { color: '#2B1A08', fontWeight: '900', fontSize: 15 },
   pointer: { position: 'absolute', width: 52, height: 52, borderRadius: 26, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#FFFFFF' },
   pointerArrow: { color: '#2B1A08', fontSize: 22, fontWeight: '900' },
-  pointerTag: { position: 'absolute', top: 54, backgroundColor: 'rgba(31,42,46,0.85)', borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2, maxWidth: 140 },
+  pointerTag: { backgroundColor: 'rgba(31,42,46,0.85)', borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2, maxWidth: 140 },
   pointerText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   bubbleWrap: { position: 'absolute', left: space.md, right: space.md, gap: 4 },
   bubble: { flexDirection: 'row', gap: space.md, alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.md, padding: space.md, borderWidth: 2, borderColor: colors.primary },
@@ -349,8 +377,8 @@ const st = StyleSheet.create({
   padArrow: { position: 'absolute', color: 'rgba(255,255,255,0.75)', fontSize: 18, fontWeight: '900' },
   knob: { position: 'absolute', left: PAD / 2 - KNOB / 2, top: PAD / 2 - KNOB / 2, width: KNOB, height: KNOB, borderRadius: KNOB / 2, backgroundColor: 'rgba(255,255,255,0.92)', borderWidth: 3, borderColor: colors.primary },
   actionCol: { position: 'absolute', alignItems: 'center', gap: 6, width: 128 },
-  nearTag: { backgroundColor: 'rgba(31,42,46,0.85)', borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3, maxWidth: 140 },
-  nearText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
+  nearTag: { backgroundColor: 'rgba(31,42,46,0.85)', borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 3, maxWidth: 140 },
+  nearText: { color: '#FFFFFF', textAlign: 'center', fontSize: 13, fontWeight: '700' },
   action: { width: 108, height: 108, borderRadius: 54, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', padding: space.sm, borderWidth: 4, borderColor: '#F3C089' },
   actionOff: { backgroundColor: 'rgba(228,217,198,0.85)', borderColor: 'rgba(255,255,255,0.6)' },
   actionText: { color: '#2B1A08', fontSize: 16, fontWeight: '900', textAlign: 'center' },

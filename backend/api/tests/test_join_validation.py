@@ -21,6 +21,8 @@ def client() -> TestClient:
 def valid_body(**overrides: Any) -> dict[str, Any]:
     body: dict[str, Any] = {
         "class_code": "RYB-4K2",
+        "name": "Ayesha Khan",
+        "roll_number": "12",
         "grade": 9,
         "birth_year": 2011,
         "birth_month": 5,
@@ -55,7 +57,7 @@ def test_refresh_needs_both_fields() -> None:
 
 
 def test_identifying_fields_are_refused() -> None:  # TC-ONB-02
-    for extra in ({"name": "Ayesha Khan"}, {"phone": "03001234567"}, {"email": "a@b.pk"}):
+    for extra in ({"father_name": "Imran Khan"}, {"phone": "03001234567"}, {"email": "a@b.pk"}):
         r = client().post(URL, json=valid_body(**extra))
         assert r.status_code == 422
         field = next(iter(extra))

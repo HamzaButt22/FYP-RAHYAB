@@ -41,10 +41,12 @@ interface AppState {
   finishOnboarding: () => Promise<void>;
   unlock: (studentId: string, pin: string) => Promise<UnlockResult>;
   setPin: (pin: string) => Promise<void>;
-  /** "Switch student" and "Add a student": nobody plays until "Who's playing?" or joining picks someone. */
+  /** Signing out, "Switch student" and "Add a student": nobody plays until "Who's playing?" or joining picks someone.
+   * The profile stays on the phone and opens again with its PIN; no re-link code is needed. */
   lock: () => Promise<void>;
-  /** Removes the profile playing now and everything it kept on the phone. 'offline': its events are not sent yet. */
-  signOut: (force?: boolean) => Promise<'done' | 'offline'>;
+  /** Deletes the profile playing now and everything it kept on the phone; only a re-link code brings it back.
+   * 'offline': its answers are not sent yet, so nothing is removed. */
+  removeFromPhone: () => Promise<'done' | 'offline'>;
   /** Development builds only: forget every profile and the device key, and start again at S-02. */
   resetOnboarding: () => Promise<void>;
 }
@@ -70,6 +72,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [registry, setRegistry] = useState<Registry>({ active: null, list: [] });
   const [pins, setPins] = useState<Record<string, PinStatus>>({});
+  const [failure, setFailure] = useState<Error | null>(null);
 
   const refresh = useCallback(async (): Promise<Registry> => {
     const reg = await loadRegistry();
@@ -102,13 +105,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setPins(found);
       setSession(await loadSession());
       setReady(true);
-    })();
+    })().catch((e: unknown) => setFailure(e instanceof Error ? e : new Error(String(e))));
   }, []);
+  // The phone's storage could not be opened: the root error page (app/_layout.tsx) offers to try again. Without
+  // this the app stayed on its splash screen for ever.
+  if (failure) throw failure;
 
   const signedIn = useCallback(
     async (next: Session) => {
-      // A new sign-in without consent always goes through S-04 (join.tsx finishes onboarding first when a
-      // slip was already claimed).
+      // A new sign-in without consent always goes through S-04 (relink.tsx finishes onboarding first when the
+      // family has already said OK).
       if (next.consentState !== 'granted') await updateProfile(next.studentId, { onboarded: false });
       // A re-link (FR-12) is how a forgotten or locked PIN is replaced: the student makes a new one.
       const kv = await getKv();
@@ -165,17 +171,19 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   );
 
   const lock = useCallback(async () => {
+    // Best effort: answers that are not sent now wait on the phone until this student is back.
+    if (session?.consentState === 'granted') void syncNow().catch(() => undefined);
     setRegistry(await activate(null));
     setSession(null);
-  }, []);
+  }, [session?.consentState]);
 
-  const signOut = useCallback(
-    async (force = false): Promise<'done' | 'offline'> => {
+  const removeFromPhone = useCallback(
+    async (): Promise<'done' | 'offline'> => {
       if (!session) return 'done';
       const id = session.studentId;
       const outbox = await getOutbox();
       // Played answers are sent first. Before consent nothing may leave the phone, so they are simply removed.
-      if (!force && session.consentState === 'granted') {
+      if (session.consentState === 'granted') {
         await syncNow().catch(() => undefined);
         if (outbox.counts().queued > 0) return 'offline';
       }
@@ -221,11 +229,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       unlock,
       setPin,
       lock,
-      signOut,
+      removeFromPhone,
       resetOnboarding,
     }),
     [ready, session, registry.list, pins, onboardingDone, needsPin, signedIn, consentGranted, finishOnboarding,
-      unlock, setPin, lock, signOut, resetOnboarding],
+      unlock, setPin, lock, removeFromPhone, resetOnboarding],
   );
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;
 }

@@ -11,6 +11,14 @@ number of `week_complete` events: the envelope and game_run allow weeks 0-4 only
 Results need the family's consent, like uploads. The same inputs always give the same stored result
 (input_hash).
 
+Every game must be completed first (completion.py, FR-119): otherwise 409 games_incomplete with the
+three games and where each one stands, and nothing is computed. Skipped games and runs from before a
+restart are not read.
+
+What each class is shown is decided by rahyaab_scoring.stages (docs/CLASS_WISE_RECOMMENDATIONS.md), which also
+reads the student's own academic history and what earlier classes' results suggested. A suggestion is never
+taken as something the student did.
+
 Also used: the marks the student entered on their profile (FR-08, optional). Puzzles and marks only add to
 the fit when present.
 """
@@ -19,16 +27,19 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Sequence
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
-from rahyaab_scoring import abilities, interests, recommend, values
+from rahyaab_scoring import abilities, interests, recommend, stages, values
 from sqlalchemy import Connection, text
 from starlette.concurrency import run_in_threadpool
 
+from rahyaab_api import completion, releases
+from rahyaab_api import staff_auth as sa
 from rahyaab_api.auth import CurrentStudent, current_student
 from rahyaab_api.db import get_engine
 from rahyaab_api.problems import ProblemError
@@ -37,7 +48,17 @@ from rahyaab_api.ratelimit import Limit, enforce
 router = APIRouter(tags=["results"])
 
 COMPUTE_LIMIT = Limit("results:student", 30, 60 * 60)
-CARD_FIELDS = ("stream_id", "fit_band", "reasons", "doors", "plan_b")  # `fit` is stored, never shown (FR-54)
+# `fit` is stored, never shown (FR-54)
+CARD_FIELDS = (
+    "stream_id",
+    "kind",
+    "fit_band",
+    "reasons",
+    "academic",
+    "continuity",
+    "doors",
+    "plan_b",
+)
 
 
 def frameworks_dir() -> Path:
@@ -54,6 +75,26 @@ def frameworks() -> tuple[dict[str, Any], dict[str, Any]]:
     streams = json.loads((folder / "streams.json").read_text(encoding="utf-8"))
     scoring = json.loads((folder / "scoring.json").read_text(encoding="utf-8"))
     return streams, scoring
+
+
+@lru_cache(maxsize=1)
+def stage_data() -> tuple[dict[str, Any], dict[str, Any]]:
+    """What each class is shown (stages.json), and the checked courses it points to (courses.json)."""
+    folder = frameworks_dir()
+    stage_doc = json.loads((folder / "stages.json").read_text(encoding="utf-8"))
+    return stage_doc, json.loads((folder / "courses.json").read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=1)
+def display_names() -> dict[str, str]:
+    """The one name of everything a result can show: paths, interest areas and mixed fields."""
+    streams, _ = frameworks()
+    stage_doc, _ = stage_data()
+    return {
+        **{p["id"]: p["name"] for level in streams["by_class"].values() for p in level["paths"]},
+        **{a["id"]: a["name"] for a in stage_doc["areas"]},
+        **{f["id"]: f["name"] for b in stage_doc["bridges"] for f in b["fields"]},
+    }
 
 
 @lru_cache(maxsize=1)
@@ -98,11 +139,35 @@ def _public(row: Any) -> dict[str, Any]:
         "top_interests": sorted(theta, key=lambda t: -theta[t])[:2],
         "current_fit": features.get("current_fit"),  # FR-99, S-10c; None without a known group
         "situation": features.get("situation"),  # FR-104; None when the student chose none
+        "guidance": features.get("guidance"),  # the class stage; None on results from before it existed
         "model_version": row.model_version,
         "content_version": row.content_version,
         "input_hash": row.input_hash,
         "created_at": row.created_at.isoformat(),
     }
+
+
+# What the result is made from (completion.COUNTS leaves out skipped games and runs from before a restart).
+_PLAY = text(
+    f"""
+    SELECT re.type, re.data, re.item_id, gr.week, gr.content_version,
+           coalesce(gr.id >= (SELECT gp.attempt_from FROM game_progress gp
+                              WHERE gp.student_id = s.student_id AND gp.attempt_from IS NOT NULL
+                              ORDER BY gp.attempt_from DESC LIMIT 1), true) AS after_restart
+    FROM raw_event re
+    JOIN game_run gr ON gr.id = re.run_id
+    JOIN sitting s ON s.id = gr.sitting_id
+    WHERE s.student_id = :s AND NOT gr.practice AND NOT re.a11y_mode
+      AND (re.type = 'week_complete' OR {completion.COUNTS})
+      AND re.type IN ('choice_made', 'reaction', 'week_complete', 'task_item_presented',
+                      'task_result', 'value_choice')
+      -- FR-101: after a class check-in, play less than 12 months old is reused; older play is not
+      AND re.received_at > now() - interval '12 months'
+    -- runs in the order they started (UUIDv7 ids), then the run's own seq: two events in the same
+    -- millisecond have random event_id order, and a changed value pick must stay the later one
+    ORDER BY gr.id, re.seq
+    """  # noqa: S608 - fixed SQL fragments only; every value is a bound parameter
+)
 
 
 def _gather(
@@ -124,22 +189,7 @@ def _gather(
         {"s": student_id},
     ).one()
     rows = conn.execute(
-        text(
-            """
-            SELECT re.type, re.data, re.item_id, gr.week, gr.content_version
-            FROM raw_event re
-            JOIN game_run gr ON gr.id = re.run_id
-            JOIN sitting s ON s.id = gr.sitting_id
-            WHERE s.student_id = :s AND NOT gr.practice AND NOT re.a11y_mode
-              AND re.type IN ('choice_made', 'reaction', 'week_complete', 'task_item_presented',
-                              'task_result', 'value_choice')
-              -- FR-101: after a class check-in, play less than 12 months old is reused; older play is not
-              AND re.received_at > now() - interval '12 months'
-            -- runs in the order they started (UUIDv7 ids), then the run's own seq: two events in the same
-            -- millisecond have random event_id order, and a changed value pick must stay the later one
-            ORDER BY gr.id, re.seq
-            """
-        ),
+        _PLAY,
         {"s": student_id},
     ).all()
     choices: list[interests.Choice] = []
@@ -147,12 +197,12 @@ def _gather(
     puzzles: list[abilities.Response] = []
     shown_difficulty: dict[str, object] = {}  # Valley Explorer sends an item's difficulty when it shows it
     picks: dict[str, str] = {}  # dilemma id -> the value picked; a later pick replaces an earlier one
-    weeks = 0
+    weeks: list[tuple[int, bool]] = []
     content_version = "none"
     for r in rows:
         data = r.data if isinstance(r.data, dict) else json.loads(r.data or "{}")
         if r.type == "week_complete":
-            weeks += 1
+            weeks.append((int(r.week), bool(r.after_restart)))
         elif r.type == "task_item_presented" and r.item_id:
             shown_difficulty.setdefault(r.item_id, data.get("difficulty"))
         elif r.type == "value_choice":
@@ -167,7 +217,64 @@ def _gather(
         elif isinstance(data.get("pair"), str) and isinstance(data.get("picked"), str):
             choices.append(interests.Choice(data["pair"], data["picked"]))
             content_version = r.content_version
-    return student, choices, taps, weeks, content_version, puzzles, picks
+    return student, choices, taps, weeks_played(weeks), content_version, puzzles, picks
+
+
+def earlier_results(rows: Sequence[Any], grade: int) -> list[dict[str, Any]]:
+    """The newest result of each earlier class, newest first, as stages.History reads it. Only groups and
+    streams count as suggestions. Results from before the class stages carry no class: a Matric group was
+    suggested in class 8, a stream in class 9-10; anything else from then is left out."""
+    streams, _ = frameworks()
+    groups = {p["id"] for p in streams["by_class"]["8"]["paths"]}
+    inter = {p["id"] for p in streams["by_class"]["9-10"]["paths"]}
+    out: dict[int, dict[str, Any]] = {}
+    for r in rows:
+        guidance = r.features.get("guidance")
+        cards = [*r.ranked, *(guidance["related"] if guidance else [])]
+        ids = [c["stream_id"] for c in cards if c["stream_id"] in groups | inter]
+        made_in = guidance["grade"] if guidance else 8 if groups & set(ids) else 10 if ids else grade
+        if made_in >= grade or made_in in out:
+            continue
+        theta = r.features.get("theta", {})
+        out[made_in] = {
+            "grade": made_in,
+            "suggested": ids,
+            "top_interests": sorted(theta, key=lambda t: -theta[t])[:2],
+        }
+    return list(out.values())
+
+
+def _history(conn: Connection, student_id: UUID, grade: int) -> stages.History:
+    from rahyaab_api.routers.profile import previous_group  # profile.py reads frameworks() from here
+
+    rows = conn.execute(
+        text("SELECT ranked, features FROM recommendation WHERE student_id = :s ORDER BY created_at DESC"),
+        {"s": student_id},
+    ).all()
+    return stages.History(previous_group(conn, student_id, grade), earlier_results(rows, grade))
+
+
+def weeks_played(done: list[tuple[int, bool]]) -> int:
+    """Completed weeks, from (week, finished after the latest restart). Repeating a week counts as one
+    more (FR-51's extra week), but finishing it again because a game was restarted does not."""
+    since = [week for week, after in done if after]
+    return len({week for week, _ in done}) + len(since) - len(set(since))
+
+
+def _require_games(conn: Connection, student_id: UUID) -> None:
+    state = completion.read(conn, student_id)
+    if state.eligible or not state.recorded:
+        return  # without progress rows the four-week rule below decides, as before (too_few_weeks)
+    raise ProblemError(
+        409,
+        "games_incomplete",
+        "Your activities are not completed yet. Complete the remaining games to receive your recommendation.",
+        errors=[
+            {"field": g.game_id, "code": code, "message_key": f"games.incomplete.{code}"}
+            for g in state.unfinished
+            for code in ["waiting_for_upload" if g.status == "completed" else g.status]
+        ],
+    )
 
 
 def _calibrated_m1_active(conn: Connection) -> bool:
@@ -230,12 +337,13 @@ def _marks(raw: Any) -> dict[str, float] | None:
     return out or None
 
 
-def _compute(engine: Any, student_id: UUID) -> dict[str, Any]:
+def _compute(engine: Any, student_id: UUID, master_key: bytes | None, base_url: str) -> dict[str, Any]:
     streams, scoring = frameworks()
     with engine.begin() as conn:
         student, choices, taps, weeks, content_version, puzzles, value_picks = _gather(conn, student_id)
         if not student.consented:
             raise _consent_required()
+        _require_games(conn, student_id)
         context = recommend.Context(
             grade=int(student.grade),
             board=student.board,
@@ -248,11 +356,21 @@ def _compute(engine: Any, student_id: UUID) -> dict[str, Any]:
             ability = abilities.score(puzzles)
             # Only the measured families: unmeasured ones are simply absent, as before puzzles counted.
             theta_ability = {name: s.theta for name, s in ability.families.items()}
+            stage_doc, courses = stage_data()
+            history = _history(conn, student_id, context.grade)
             # with taps, the calibrated M1 scorer (TIRT-MAP) when ready; m1-counts otherwise (TC-SCORE-28).
             # Only while the registry has it active: re-activating m1-counts is the rollback (taps ignored).
             calibrated = _calibrated_m1_active(conn)
-            result = recommend.recommend(
-                choices, context, streams, scoring, theta_ability, ratings=taps if calibrated else None
+            result = stages.guide(
+                choices,
+                context,
+                streams,
+                scoring,
+                stage_doc,
+                courses,
+                theta_ability,
+                history,
+                ratings=taps if calibrated else None,
             )
         except recommend.InsufficientEvidence as e:
             raise ProblemError(
@@ -275,10 +393,11 @@ def _compute(engine: Any, student_id: UUID) -> dict[str, Any]:
             {"s": student_id, "h": result.input_hash},
         ).one_or_none()
         if existing is not None:
+            releases.after_result(conn, master_key, student_id, existing.id, base_url)
             return _public(existing)  # the same inputs: the stored result, unchanged (RFC-0003)
         # FR-82: a new result is saved only by versions the model registry has active, so deactivating one
         # (or rolling back to an older one) stops it at once; stored results keep their versions.
-        used = [v for k, v in result.model_versions.items() if k != "rules"]
+        used = [v for k, v in result.model_versions.items() if k not in ("rules", "stages", "courses")]
         if calibrated and result.model_versions["irt"] == interests.MODEL_ID:
             # m1-counts here is the active TIRT model's own fallback (estimate not ready yet), not a rollback
             used = [v for v in used if v != interests.MODEL_ID]
@@ -366,6 +485,9 @@ def _compute(engine: Any, student_id: UUID) -> dict[str, Any]:
                 "prev": previous,
             },
         ).one()
+        releases.after_result(
+            conn, master_key, student_id, row.id, base_url
+        )  # FR-125: waits for a teacher, or goes out
         return _public(row)
 
 
@@ -375,7 +497,21 @@ async def compute_result(
 ) -> dict[str, Any]:
     engine = get_engine(request)
     await run_in_threadpool(enforce, engine, COMPUTE_LIMIT, str(student.student_id))
-    return await run_in_threadpool(_compute, engine, student.student_id)
+    return await run_in_threadpool(
+        _compute,
+        engine,
+        student.student_id,
+        _key_if_ready(request),
+        request.app.state.settings.parent_link_base,
+    )
+
+
+def _key_if_ready(request: Request) -> bytes | None:
+    """Without the master key no message can be queued; the student's result must not fail because of that."""
+    try:
+        return sa.master_key(request)
+    except ProblemError:
+        return None
 
 
 @router.get("/results/latest")
@@ -416,6 +552,8 @@ def result_evidence(
     streams, scoring = frameworks()
     weights = scoring["m3_recommender"]["congruence"]["weights"]
     profiles = {p["id"]: p for level in streams["by_class"].values() for p in level["paths"]}
+    # An interest area has no profile of its own: it is explained by the path that gave it its place.
+    profiles |= {a: profiles[p] for a, p in features.get("area_source", {}).items()}
     gates = {g["id"]: g for g in streams["gates"]}
     paths = []
     for card in ranked:

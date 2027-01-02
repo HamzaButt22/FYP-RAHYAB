@@ -90,7 +90,13 @@ export function sheharStore(kv: LocalKv, prefix: string, onEvents: (events: Stor
       const entries: [string, unknown][] = Object.entries(patch).map(([k, v]) => [prefix + k, v]);
       if (added.length) entries.push([prefix + LOG, [...before, ...added]]);
       kv.setMany(entries);
-      if (added.length) onEvents(added);
+      if (!added.length) return;
+      try {
+        onEvents(added);
+      } catch (error) {
+        // The save is already written: failing here would make the game think it was not, and ask again.
+        console.error('event hand-over failed', error);
+      }
     },
     listEvents: () => log(),
     schemaVersion: () => 2,

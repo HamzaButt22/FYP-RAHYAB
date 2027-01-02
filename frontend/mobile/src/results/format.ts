@@ -2,6 +2,8 @@
 // and how each part is worded. The server sends codes, never text: this file turns them into translation
 // keys with parameters, so all wording stays in en.json. Pure functions, tested with `pnpm test`.
 
+import type { Academic, Continuity, Guidance, Kind, Progress } from './stages.ts';
+
 export type InterestType = 'R' | 'I' | 'A' | 'S' | 'E' | 'C';
 export type Band = 'strong' | 'good' | 'worth_a_look';
 export type Confidence = 'high' | 'medium' | 'low';
@@ -10,11 +12,13 @@ export type AbilityFamily = 'spatial' | 'abstract' | 'numerical' | 'logic' | 'pl
 const FAMILIES = new Set<string>(['spatial', 'abstract', 'numerical', 'logic', 'planning', 'verbal']);
 
 export interface Reason {
-  code: 'interest_match' | 'ability_support' | 'marks_support' | 'keeps_doors_open' | 'path_strength';
+  code: 'interest_match' | 'ability_support' | 'marks_support' | 'keeps_doors_open' | 'path_strength' | 'joins';
   types?: InterestType[];
   doors?: string[];
   /** ability_support: the path's puzzle families that went well (scoring/recommend.py). */
   families?: AbilityFamily[];
+  /** joins: the two interest areas a mixed field brings together (stages.ts). */
+  areas?: string[];
 }
 
 export interface Door {
@@ -35,6 +39,10 @@ export interface PathCard {
   reasons: Reason[];
   doors: Door[];
   plan_b: string[];
+  /** The class stage (stages.py); missing on results stored before January 2027. */
+  kind?: Kind;
+  academic?: Academic;
+  continuity?: Continuity;
 }
 
 export interface Recommendation {
@@ -56,6 +64,8 @@ export interface Recommendation {
   top_interests?: InterestType[];
   /** Work values picked every time in the value moments (FR-92): words only, never part of the fit. */
   values?: string[];
+  /** What the student's class is shown besides the cards; null on results stored before January 2027. */
+  guidance?: Guidance | null;
 }
 
 export type RouteId =
@@ -150,9 +160,10 @@ export interface Phrase {
   paths?: Record<string, string[]>;
 }
 
-const KNOWN_REASONS = new Set(['interest_match', 'ability_support', 'marks_support', 'keeps_doors_open', 'path_strength']);
+const KNOWN_REASONS = new Set(['interest_match', 'ability_support', 'marks_support', 'keeps_doors_open', 'path_strength', 'joins']);
+const AREA_REASONS = new Set(['interest_match', 'path_strength']); // worded "this area", not "this path"
 
-export function reasonPhrase(reason: Reason): Phrase | null {
+export function reasonPhrase(reason: Reason, kind?: Kind): Phrase | null {
   if (!KNOWN_REASONS.has(reason.code)) return null; // a code from a newer server: skip it, never show raw text
   const lists: Record<string, string[]> = {};
   if (reason.types?.length) lists.types = reason.types.map((t) => `results.type.${t}`);
@@ -161,9 +172,38 @@ export function reasonPhrase(reason: Reason): Phrase | null {
     if (!families.length) return null;
     lists.families = families.map((f) => `results.family.${f}`);
   }
-  const phrase: Phrase = { key: `results.reason.${reason.code}`, lists };
+  if (reason.code === 'joins') return reason.areas?.length ? { key: 'stage.joins', paths: { areas: [...reason.areas] } } : null;
+  const area = kind === 'area' && AREA_REASONS.has(reason.code);
+  const phrase: Phrase = { key: area ? `stage.reason.${reason.code}` : `results.reason.${reason.code}`, lists };
   if (reason.doors?.length) phrase.paths = { doors: [...reason.doors] }; // a door is a class 11-12 path
   return phrase;
+}
+
+export const ACADEMIC_CODES = [
+  'explore', 'ask_school', 'current_group', 'group_change', 'entry_met', 'entry_check', 'science_expected', 'needs_biology',
+  'group_unknown', 'o_level', 'current_stream', 'in_stream', 'alongside', 'stream_unknown', 'interest_only',
+];
+/** `no_change` has no line of its own: the academic line already says it. */
+export const CONTINUITY_CODES = ['same_path', 'next_step', 'group_change', 'repeat_year', 'stream_change'];
+
+/** How a suggestion sits with the student's studies: academic fit, then what following it would change. */
+export function stagePhrases(card: { academic?: Academic; continuity?: Continuity }): Phrase[] {
+  const out: Phrase[] = [];
+  if (card.academic && ACADEMIC_CODES.includes(card.academic.code)) out.push({ key: `stage.academic.${card.academic.code}` });
+  if (card.continuity && CONTINUITY_CODES.includes(card.continuity.code)) out.push({ key: `stage.continuity.${card.continuity.code}` });
+  return out;
+}
+
+/** Since earlier classes: what was suggested, and what the student really chose. Never the one for the other. */
+export function progressPhrases(p: Progress): Phrase[] {
+  const out: Phrase[] = [];
+  if (p.previous_group) out.push({ key: 'stage.progress.studied', paths: { group: [p.previous_group] } });
+  if (p.suggested.length) {
+    out.push({ key: 'stage.progress.suggested', paths: { paths: p.suggested } });
+    out.push(p.chosen ? { key: 'stage.progress.chosen', paths: { path: [p.chosen] } } : { key: 'stage.progress.unknown' });
+  }
+  if (p.interests_new.length) out.push({ key: 'stage.progress.new', lists: { types: p.interests_new.map((t) => `results.type.${t}`) } });
+  return out;
 }
 
 /** What to say about a door: its state, then any note, route or "check with your board". */
@@ -224,13 +264,18 @@ export function bandDots(band: Band): number {
 export type ResultState =
   | { kind: 'ready'; result: Recommendation }
   | { kind: 'more_play'; reason: string }
+  /** FR-119: not every game is finished. `waiting`: all are finished, but some answers are still to be sent. */
+  | { kind: 'games_incomplete'; waiting: boolean }
   | { kind: 'consent' }
   | { kind: 'not_supported' }
   | { kind: 'offline' }
   | { kind: 'signed_out' }
   | { kind: 'error' };
 
-export function stateFromProblem(status: number, code: string, firstErrorCode?: string): ResultState {
+export function stateFromProblem(status: number, code: string, firstErrorCode?: string, codes: readonly string[] = []): ResultState {
+  if (status === 409 && code === 'games_incomplete') {
+    return { kind: 'games_incomplete', waiting: codes.length > 0 && codes.every((c) => c === 'waiting_for_upload') };
+  }
   if (status === 409 && code === 'insufficient_evidence') return { kind: 'more_play', reason: firstErrorCode ?? '' };
   if (status === 403 && code === 'consent_required') return { kind: 'consent' };
   if (status === 422 && code === 'mode_not_supported') return { kind: 'not_supported' };

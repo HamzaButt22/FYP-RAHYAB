@@ -5,7 +5,7 @@ import { MATERIALS, optimum, ORDERS_ITEMS, totalReward, usage } from '../core/it
 import { AbilityFrame } from '../ui/AbilityFrame';
 import { Banner, Card, Tap } from '../ui/components';
 import { CheckIcon, CoinIcon, MaterialIcon } from '../ui/icons';
-import { colors, radius, space, TOUCH, type } from '../ui/theme';
+import { colors, radius, space, TOUCH, type, useLandscape } from '../ui/theme';
 import { useLevel } from '../ui/useLevel';
 import type { LevelProps } from './types';
 
@@ -13,6 +13,7 @@ const NAMES = { wood: 'Wood', metal: 'Metal', cloth: 'Cloth' } as const;
 
 export function OrdersLevel({ session, onComplete, onBack, coins }: LevelProps) {
   const { state, dispatch } = useLevel(session, workshopOrders, onComplete);
+  const landscape = useLandscape();
   if (!state) return null;
   const item = ORDERS_ITEMS[state.index];
   const chosen = (state.draft as string[]) ?? [];
@@ -23,12 +24,21 @@ export function OrdersLevel({ session, onComplete, onBack, coins }: LevelProps) 
   const bestNames = best.sets[0].map((id) => item.orders.find((o) => o.id === id)!.label).join(' + ');
   const toggle = (id: string) => dispatch({ type: 'DRAFT', draft: chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id] });
 
+  const total = (
+    <View style={st.total}>
+      <Text style={type.subtitle}>Coins: {over ? '—' : totalReward(item, chosen)}</Text>
+      {over ? <Banner text="Too much. The shelf does not have that many. Take one order away." /> : null}
+    </View>
+  );
+
   return (
-    <AbilityFrame coins={coins} scene="#EAD9BD" submitLabel="Build these orders" title="Workshop Orders" state={state} scoredCount={ORDERS_ITEMS.length - 1} practice={item.practice} hint={item.hint}
-      intro="Customers want things made. Pick the orders you will make. You cannot use more material than is on the shelf. Try to earn the most coins."
+    <AbilityFrame coins={coins} scene="#EAD9BD" submitLabel="Build these orders" waitLabel={over ? 'Too much. Take one away' : 'Tap an order first'} title="Workshop Orders" state={state} scoredCount={ORDERS_ITEMS.length - 1} practice={item.practice} hint={item.hint}
+      intro="Tap the orders you want to make. Each order uses things from the shelf. You cannot use more than the shelf has. Try to earn the most coins."
       canSubmit={chosen.length > 0 && !over} onSubmit={() => dispatch({ type: 'SUBMIT', response: chosen })} onHint={() => dispatch({ type: 'HINT' })}
       onSkip={() => dispatch({ type: 'SKIP' })} onNext={() => dispatch({ type: 'NEXT' })} onRetry={() => dispatch({ type: 'RETRY' })} onBack={onBack}
       explanation={`The most you can earn is ${best.value} coins, with ${bestNames}.`}>
+      <View style={landscape ? { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' } : { gap: space.md }}>
+      <View style={landscape ? { flex: 1, gap: space.sm } : { gap: space.md }}>
       <Card>
         <Text style={[type.label, { marginBottom: space.sm }]}>ON THE SHELF</Text>
         {mats.map((m) => {
@@ -46,6 +56,9 @@ export function OrdersLevel({ session, onComplete, onBack, coins }: LevelProps) 
           );
         })}
       </Card>
+      {landscape ? total : null}
+      </View>
+      <View style={landscape ? { flex: 1, gap: space.sm } : { gap: space.md }}>
       {item.orders.map((o) => {
         const sel = chosen.includes(o.id);
         return (
@@ -65,10 +78,9 @@ export function OrdersLevel({ session, onComplete, onBack, coins }: LevelProps) 
           </Tap>
         );
       })}
-      <View style={st.total}>
-        <Text style={type.subtitle}>Coins: {over ? '—' : totalReward(item, chosen)}</Text>
-        {over ? <Banner text="Too much material — remove an order." /> : null}
       </View>
+      </View>
+      {landscape ? null : total}
     </AbilityFrame>
   );
 }

@@ -1,16 +1,16 @@
 # Rahyaab privacy policy (draft for review)
 
-**Draft v0.1, 5 Nov 2026.** For the pilot. It must be reviewed by the supervisor and the university's ethics or legal office before it is published. It is English only, in plain language at about Grade 6 reading level; English only since 16 Nov 2026 (ADR-0016). This draft reflects `docs/security/DATA_GOVERNANCE.md` and `DPIA.md`; if they change, change this too.
+**Draft v0.3, 2 Jan 2027** (v0.3: parents are written to by email only, and the consent link opens without a code, ADR-0019; v0.2, 1 Jan 2027) (v0.1: 5 Nov 2026; v0.2 adds names, roll numbers, parent contacts and consent by link, ADR-0018). For the pilot. It must be reviewed by the supervisor and the university's ethics or legal office before it is published. It is English only, in plain language at about Grade 6 reading level; English only since 16 Nov 2026 (ADR-0016). This draft reflects `docs/security/DATA_GOVERNANCE.md` and `DPIA.md`; if they change, change this too.
 
 ---
 
 ## Short version (shown in the app)
 
 - We help you choose a study path by looking at how you play our game.
-- **We don't ask for your name, phone number, email or photo.** You use a nickname.
-- **Nothing leaves your phone until your parent or guardian agrees.** If you are 18 or older, you agree for yourself.
+- **In a class we ask for your name and roll number**, so that your teacher knows who you are. They are kept encrypted. We never ask for your phone number, email or photo.
+- **Nothing you play leaves your phone until your parent or guardian agrees.** Joining a class sends your name, roll number and class first, so that the right parent can be asked. If nobody agrees, this is deleted after 30 days. If you are 18 or older, you agree for yourself.
 - Your teacher sees your progress and results only if your family agreed.
-- Your family sees your report only if **you** send them a link. You can stop sharing at any time.
+- Your family sees your report if **you** send them a link, or if your teacher approves it and your school sends it. They type a one-time code first. You can stop your own links at any time; your school can stop its links.
 - **No ads. We never sell your data.** Only a few service providers help us run the service, and none of them gets your game data (§4).
 - You can download or delete your data at any time (You → Download or delete my data).
 
@@ -24,14 +24,16 @@ Rahyaab is a Final Year Project at Riphah International University, built by Zah
 
 | What | Why | Optional? |
 |---|---|---|
-| Nickname, class, board, current group, district, age band, "my situation" | To show the right paths and rules | Nickname and class are required |
+| Name and roll number (only in a class) | So your teacher and parent know who you are | Required in a class |
+| Your parent's email (typed by your school, not by you) | To ask for their OK and send your report | Only if your school uses links |
+| Nickname, class, board, current group, district, age band, "my situation" | To show the right paths and rules | Class is required; the nickname is optional in a class |
 | Your choices and task results in the game | To estimate your interests and strengths | Required for a result |
 | Phone type (low, mid or high memory), Android version, an installation ID made by the app | To keep tasks fair across phones, and to keep your account tied to your phone | Required |
 | Marks | To check eligibility more accurately | Optional |
 | Your parent's phone number (only if you join without a school) | To send the consent code | Individual path only |
 | Gender and school medium | Only for research on fairness; **never** used to choose your path | Optional, only if you join the research |
 
-**We do not collect:** your name, email, phone number, photos, contacts, location, identity numbers (CNIC or B-form) or advertising ID.
+**We do not collect:** your email, phone number, photos, contacts, location, identity numbers (CNIC or B-form) or advertising ID.
 
 ## 3. How we use it
 

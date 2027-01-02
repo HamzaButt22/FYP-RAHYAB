@@ -234,7 +234,7 @@ def test_the_class_list_file_is_backed_up_too(
     operator = Operator(env, register.new_password())
     assert admin.main(["students", "--class", str(class_id), "--out", str(tmp_path)]) == 0
     (path,) = tmp_path.iterdir()
-    assert open_encrypted(path, operator.password)["Class list"]["A1"].value == "Nickname"
+    assert open_encrypted(path, operator.password)["Class list"]["A1"].value == "Roll number"
     with world.admin.connect() as conn:
         (listed,) = admin.list_files(conn, class_id)
         assert listed["kind"] == "class_list" and listed["file_names"] == path.name

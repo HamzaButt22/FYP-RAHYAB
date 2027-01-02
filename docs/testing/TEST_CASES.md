@@ -16,8 +16,8 @@ The concrete cases for the strategy in [`TEST_STRATEGY.md`](TEST_STRATEGY.md).
 Feature: Join and consent (US-02, FR-03–06, NFR-45)
   Scenario: Valid class code, consent already recorded by the school
     Given a class "9-B" with code "RYB-4K2" and roster consent recorded
-    When a student enters "RYB-4K2", class 9, birth year 2011 and the nickname "Ayesha_10"
-    Then a profile is created with no name, phone or email fields
+    When a student enters "RYB-4K2", a name, roll number 10 and birth year 2011
+    Then a profile is created with the name encrypted and no phone or email fields
     And the consent state is "granted"
     And the prologue starts
 
@@ -206,6 +206,7 @@ Feature: Read aloud (FR-96)
 | TC-ADM-04 | Invite staff | A school admin invites a teacher with two classes; the same email again; roles `admin` and `researcher`; a class of another school; no CSRF | `201`, no usable password, an invite email, the classes set, audit entry; again → `409 email_taken`; team roles → `422` on `role`; foreign class → `422` on `class_ids`; no CSRF → `403` | FR-80, FR-106 | T-INT | A | 1 |
 | TC-ADM-05 | Change staff | Replace a teacher's classes; reset two-step; force a password reset; disable and enable; try each on yourself; a platform admin's account | Classes replaced; sessions end on reset and disable; the old password stops working; each change audited with the school admin's id; on yourself → `409 not_on_yourself`; team account or unknown → `404` | FR-80, FR-106 | T-INT | A | 1 |
 | TC-ADM-06 | Classes and codes | Add class 9-Z9; join with its code; add it again; bad grade or section; make a new code for a class; join with the old and the new code; a class of another school | `201` with the code once (`no-store`); the list never shows codes; a student can join; again → `409 class_exists`; bad input → `422`; the old code → `404`, the new one works; foreign class → `404` | FR-80 | T-INT | A | 1 |
+| TC-ADM-07 | Remove staff | A school admin removes a teacher; then themself, and someone of another school | Sign-ins end, name and email are gone, the class stays; `409` for themself, `404` for another school | FR-128 | T-INT | A | 1 |
 
 ### 2.7 Security and privacy
 
@@ -400,6 +401,101 @@ Feature: Read aloud (FR-96)
 | TC-CHAOS-07 | Restore drill | Restore the latest backup to a clean VM during a test week | RTO ≤ 4 h; RPO ≤ 24 h; the app reconnects | NFR-34 | T-REL | M | 1 |
 | TC-CHAOS-08 | Revoked token mid-sync | Revoke the device token during upload | `401` → refresh, or re-link prompt; queued events kept | ADR-0011 | T-REL | A | 2 |
 
+### 2.14 Enrolment, games, consent and sharing (FR-116 to FR-126, January 2027)
+
+All are automated. "API" runs against PostgreSQL 16; "App" is the phone app's test runner; "Browser" is Playwright.
+
+| ID | Title | Expected | Req | Level | Type | P |
+|---|---|---|---|---|---|---|
+| TC-ENR-01 | Names | Extra spaces are removed; digits, symbols and one-letter names are refused | FR-116 | API | A | 1 |
+| TC-ENR-02 | Roll numbers | The same number typed in another way is one number | FR-116 | API | A | 1 |
+| TC-ENR-03 | What a code shows | School, class and teacher, before joining | FR-116, FR-120 | API | A | 1 |
+| TC-ENR-04 | Name storage | Encrypted in the database; the student sees it | FR-116 | API | A | 1 |
+| TC-ENR-05 | Taken roll number | Refused in the same class with a field error; free in another class | FR-116 | API | A | 1 |
+| TC-ENR-06 | Nickname optional | Joining works without one | FR-116 | API | A | 1 |
+| TC-ENR-07 | Missing fields | Name and roll number are required in a class | FR-116 | API | A | 1 |
+| TC-ENR-08 | Old and switched-off codes | Codes from before January 2027 work; a switched-off class takes nobody | FR-120 | API | A | 1 |
+| TC-ENR-09 | Older students | They add the missing name once; nobody can move to another class | FR-116 | API | A | 1 |
+| TC-ENR-10 | The nickname is optional in a class: an empty one is not sent | An empty nickname is not sent; the phone uses the server's rules; the greeting uses nickname, else first name; only students without a name are asked | FR-116 | App | A | 1 |
+| TC-ENR-11 | Name and roll number follow the server rules | An empty nickname is not sent; the phone uses the server's rules; the greeting uses nickname, else first name; only students without a name are asked | FR-116 | App | A | 1 |
+| TC-ENR-12 | The app greets with the nickname, else the first name, never the automatic label | An empty nickname is not sent; the phone uses the server's rules; the greeting uses nickname, else first name; only students without a name are asked | FR-116 | App | A | 1 |
+| TC-ENR-13 | Only a class student with no name or roll number is asked for them | An empty nickname is not sent; the phone uses the server's rules; the greeting uses nickname, else first name; only students without a name are asked | FR-116 | App | A | 1 |
+| TC-PROG-01 | Percent rule | 100 only for a completed game | FR-117 | API | A | 1 |
+| TC-PROG-02 | Progress is saved and read back | Read back; never goes backwards without a restart; a restart resets one game; nonsense is refused; own progress only, after consent | FR-117 | API | A | 1 |
+| TC-PROG-03 | Progress never goes backwards without a restart | Read back; never goes backwards without a restart; a restart resets one game; nonsense is refused; own progress only, after consent | FR-117 | API | A | 1 |
+| TC-PROG-04 | A restart resets only that game | Read back; never goes backwards without a restart; a restart resets one game; nonsense is refused; own progress only, after consent | FR-117 | API | A | 1 |
+| TC-PROG-05 | Nonsense is refused | Read back; never goes backwards without a restart; a restart resets one game; nonsense is refused; own progress only, after consent | FR-117 | API | A | 1 |
+| TC-PROG-06 | Each student has their own progress and needs consent | Read back; never goes backwards without a restart; a restart resets one game; nonsense is refused; own progress only, after consent | FR-117 | API | A | 1 |
+| TC-PROG-07 | No result until every game is completed | `409 games_incomplete`; saying "completed" without answers is not enough | FR-119 | API | A | 1 |
+| TC-PROG-08 | Saying completed without answers is not enough | `409 games_incomplete`; saying "completed" without answers is not enough | FR-119 | API | A | 1 |
+| TC-PROG-09 | After a restart only the new attempt counts | Only the new attempt counts; finished students from before keep their result | FR-117, FR-119 | API | A | 1 |
+| TC-PROG-10 | Finishing weeks again after a restart is not extra play | Only the new attempt counts; finished students from before keep their result | FR-117, FR-119 | API | A | 1 |
+| TC-PROG-11 | Valley Explorer counts its finished stops and the reflection, from its own save | Valley 9, Mela 35 and Shehar 118 steps, counted from real play; practice counts nothing | FR-117 | App | A | 1 |
+| TC-PROG-12 | Apna Mela counts real visits and answers, played through its own rules | Valley 9, Mela 35 and Shehar 118 steps, counted from real play; practice counts nothing | FR-117 | App | A | 1 |
+| TC-PROG-13 | Naya Shehar counts the steps of its scored weeks; the practice week counts nothing | Valley 9, Mela 35 and Shehar 118 steps, counted from real play; practice counts nothing | FR-117 | App | A | 1 |
+| TC-PROG-14 | A finished game is always 100%, an unfinished one 99% at most | 99% at most while unfinished; students never mix; a restart clears one game only | FR-117 | App | A | 1 |
+| TC-PROG-15 | Two students on one phone never see each other's progress | 99% at most while unfinished; students never mix; a restart clears one game only | FR-117 | App | A | 1 |
+| TC-PROG-16 | Restart clears one game only: its save, steps, choices and puzzles; the rest is untouched | 99% at most while unfinished; students never mix; a restart clears one game only | FR-117 | App | A | 1 |
+| TC-PROG-17 | Skip moves to the next game, keeps the progress and never counts as completed | Skip keeps progress and never completes; a finished game cannot be skipped; a chosen game plays its next step | FR-118 | App | A | 1 |
+| TC-PROG-18 | A finished game cannot be skipped; every game skipped leaves nothing to play | Skip keeps progress and never completes; a finished game cannot be skipped; a chosen game plays its next step | FR-118 | App | A | 1 |
+| TC-PROG-19 | A chosen game plays its own next step; the week is recorded once all its games are done | Skip keeps progress and never completes; a finished game cannot be skipped; a chosen game plays its next step | FR-118 | App | A | 1 |
+| TC-PROG-20 | Progress from the app before this update keeps every finished step | Old progress is kept; finished games come back on a new phone; "not completed" is never shown as a result | FR-117, FR-119 | App | A | 1 |
+| TC-PROG-21 | On a new phone finished games come back; an unfinished one begins as a new attempt | Old progress is kept; finished games come back on a new phone; "not completed" is never shown as a result | FR-117, FR-119 | App | A | 1 |
+| TC-PROG-22 | The server saying "not completed" is shown as that, never as a result | Old progress is kept; finished games come back on a new phone; "not completed" is never shown as a result | FR-117, FR-119 | App | A | 1 |
+| TC-PROG-23 | Resume without a warm-up | A game with a saved place opens there at once | FR-117 | App | A | 1 |
+| TC-PROG-24 | All games finished or skipped | What is left is shown, even with the practice story unplayed | FR-119 | App | A | 1 |
+| TC-PROG-25 | Naya Shehar opens a story scene on the line it was left on, after the app is closed | Naya Shehar and Apna Mela open on the same line after the app is closed | FR-117 | App | A | 1 |
+| TC-PROG-27 | Home on every Valley Explorer page | The traveller page, stop introductions, journal and last questions show Home and the game menu | FR-117 | App | A | 1 |
+| TC-PROG-26 | Apna Mela opens a story scene on the line it was left on; another scene begins at its first line | Naya Shehar and Apna Mela open on the same line after the app is closed | FR-117 | App | A | 1 |
+| TC-CLS-01 | A teacher sees rotates and switches off the code | The teacher sees, changes and switches off the code; another teacher's class answers 404 | FR-120 | API | A | 1 |
+| TC-CLS-02 | Another teachers class does not exist | The teacher sees, changes and switches off the code; another teacher's class answers 404 | FR-120 | API | A | 1 |
+| TC-CLS-03 | Teachers add classes only when the school allows it | Teachers add classes only if allowed; changes need the CSRF token; staff correct a name and roll number | FR-120, FR-116 | API | A | 1 |
+| TC-CLS-04 | Changes need the csrf token | Teachers add classes only if allowed; changes need the CSRF token; staff correct a name and roll number | FR-120, FR-116 | API | A | 1 |
+| TC-CLS-05 | Staff correct a name and roll number | Teachers add classes only if allowed; changes need the CSRF token; staff correct a name and roll number | FR-120, FR-116 | API | A | 1 |
+| TC-CLS-06 | Progress for the teacher | The same numbers the app saved | FR-117 | API | A | 1 |
+| TC-DCON-01 | Parent contact | Encrypted; only a hint is shown | FR-122 | API | A | 1 |
+| TC-DCON-02 | A class request makes one private link each | One private link per student | FR-121 | API | A | 1 |
+| TC-DCON-03 | The link opens the form at once | The form shows who is asking and about whom; opening it changes nothing | FR-121 | API | A | 1 |
+| TC-DCON-04 | A parent approves and the teacher sees it | Approve reaches the teacher; a no stays on record when asked again | FR-121, FR-124 | API | A | 1 |
+| TC-DCON-05 | A no stays on record when the school asks again | Approve reaches the teacher; a no stays on record when asked again | FR-121, FR-124 | API | A | 1 |
+| TC-DCON-06 | Wrong old and repeated codes fail (report links; the test is TC-OTP-01) | Wrong, old and used codes fail; the number of codes is limited | FR-122 | API | A | 1 |
+| TC-DCON-07 | The number of codes is limited (report links; the test is TC-OTP-02) | Wrong, old and used codes fail; the number of codes is limited | FR-122 | API | A | 1 |
+| TC-DCON-08 | One familys pass does not open anothers link (report links; the test is TC-OTP-03) | One family's code does not open another link; revoked, expired and replaced links stop | FR-121 | API | A | 1 |
+| TC-DCON-09 | Revoked expired and replaced links stop | One family's code does not open another link; revoked, expired and replaced links stop | FR-121 | API | A | 1 |
+| TC-DCON-10 | Taking an OK back | Recorded; sharing stops | FR-124 | API | A | 1 |
+| TC-DCON-11 | Without a provider nothing claims to be sent | Without a provider nothing claims to be sent; failures are retried, then reported | FR-123 | API | A | 1 |
+| TC-DCON-12 | Failures are retried then reported | Without a provider nothing claims to be sent; failures are retried, then reported | FR-123 | API | A | 1 |
+| TC-DCON-13 | The consent form on a small phone | Opens at once without a code; fits 320 px; no serious accessibility problem | FR-121 | E2E | A | 1 |
+| TC-DCON-14 | A parent fixes a mistake and approves once | The page says what to fix; the link stops after the answer | FR-121 | E2E | A | 1 |
+| TC-OTP-01 | Wrong, old and repeated codes | Fail for a report link | FR-122, FR-126 | API | A | 1 |
+| TC-OTP-02 | Number of codes | Limited per link and per address | FR-122 | API | A | 1 |
+| TC-OTP-03 | One link's pass | Opens no other link | FR-122 | API | A | 1 |
+| TC-VAL-13 | Wrong or used email addresses | A clear message in a pop-up and under the box; nothing is sent | FR-122, FR-128 | E2E | A | 1 |
+| TC-ML-01 | The original ranking | 240 made-up students get the same order, fit and hashes as before the class stages | FR-50, FR-127 | Unit | A | 1 |
+| TC-ML-02 | Trained parameters and Pearson weights | File fingerprints and the weights 0.55, 0.35, 0.10 are unchanged | FR-50 | Unit | A | 1 |
+| TC-ML-03 | Every class uses the trained model | Taps change the interests in classes 8 to 12, and the order is the original one | FR-127 | Unit | A | 1 |
+| TC-STAGE-01 | Each class gets its own guidance | Classes 8 to 12; new and returning students; no degree or university from class 11 (`test_stages.py`, `test_stages_api.py`) | FR-127 | Unit, API | A | 1 |
+| TC-CRASH-01 | Screens and storage that fail | A message and a way on; answers kept (`crashes.test.ts`, `safe.test.ts`, `crash.spec.ts`) | FR-129 | Unit, E2E | A | 1 |
+| TC-SHARE-15 | Teacher approval | Reviewed, approved, then opened by the parent with a code | FR-125, FR-126 | API | A | 1 |
+| TC-SHARE-16 | Automatic approval shares at once | Shared at once; never for unfinished games | FR-125 | API | A | 1 |
+| TC-SHARE-17 | Automatic approval never shares unfinished games | Shared at once; never for unfinished games | FR-125 | API | A | 1 |
+| TC-SHARE-18 | A game restarted after the result blocks approval | A game restarted after the result blocks approval; a rejected result never reaches the parent | FR-125 | API | A | 1 |
+| TC-SHARE-19 | A rejected result is kept from the parent | A game restarted after the result blocks approval; a rejected result never reaches the parent | FR-125 | API | A | 1 |
+| TC-SHARE-20 | Links can be stopped and sent again | Links stop and can be sent again; without a contact it is approved but not shared | FR-126 | API | A | 1 |
+| TC-SHARE-21 | No contact means approved but not shared | Links stop and can be sent again; without a contact it is approved but not shared | FR-126 | API | A | 1 |
+| TC-SHARE-22 | Message text | Names nobody | FR-123 | API | A | 1 |
+| TC-CACHE-01 | Hits until the version changes or time passes | Used until something changes; every change shows at once; progress is never old | NFR-09 | API | A | 1 |
+| TC-CACHE-02 | Every change shows at once | Used until something changes; every change shows at once; progress is never old | NFR-09 | API | A | 1 |
+| TC-CACHE-03 | Progress is never stale | Used until something changes; every change shows at once; progress is never old | NFR-09 | API | A | 1 |
+| TC-CACHE-04 | Cache and access | A cached list is still refused to others | NFR-42 | API | A | 1 |
+| TC-DASH-16 | Every class page has an address that reads back | Page addresses; nickname for a student without a name; only channels that can send are ticked; contact rules match the API; every status has words | FR-120 to FR-126 | Dashboard | A | 1 |
+| TC-DASH-17 | A student without a name shows the nickname | Page addresses; nickname for a student without a name; only channels that can send are ticked; contact rules match the API; every status has words | FR-120 to FR-126 | Dashboard | A | 1 |
+| TC-DASH-18 | Only channels that can send are ticked | Page addresses; nickname for a student without a name; only channels that can send are ticked; contact rules match the API; every status has words | FR-120 to FR-126 | Dashboard | A | 1 |
+| TC-DASH-19 | A parent contact follows the API rules | Page addresses; nickname for a student without a name; only channels that can send are ticked; contact rules match the API; every status has words | FR-120 to FR-126 | Dashboard | A | 1 |
+| TC-DASH-20 | Every status the API can send has words | Page addresses; nickname for a student without a name; only channels that can send are ticked; contact rules match the API; every status has words | FR-120 to FR-126 | Dashboard | A | 1 |
+| TC-SEC-24 | Dashboard methods | The API lets the dashboard use every method its routes have (a missing `PUT` blocked saving a parent contact) | NFR-69 | API | A | 1 |
+| TC-JOURNEY-01 | The whole journey in a browser | Class and code, join, refused joins, contact, request, code, approval, progress, skip, restart, no early result, teacher approval, parent report, stopped link, automatic approval, a parent's no, new code | FR-116 to FR-126 | Browser | A | 1 |
+
 ## 3. Authorisation matrix (T-SEC-05)
 
 Each cell is the expected status for a request with a valid token of that kind. The test suite generates one test per cell from `docs/api/openapi.yaml`.
@@ -414,5 +510,7 @@ Each cell is the expected status for a request with a valid token of that kind. 
 | `GET /p/{token}` | 200 if valid, else 404 / 410 | — | — | 200 | — | — | — | — |
 | `GET /dash/classes/{id}/roster` | 401 | 401 | — | 401 | 200 | 404 | 200 | 403 |
 | `GET /dash/students/{id}/summary` | 401 | 401 | — | 401 | 200 (consented) / 404 | 404 | 200 (audited) | 403 |
+| `GET /dash/classes/{id}/students` and `/progress`, `/results`, `/code` | 401 | 401 | — | 401 | 200 | 404 | 200 | 403 |
+| `PUT /me/games` | 401 | 200 / 403 (no consent) | — | 401 | 401 | 401 | 401 | 401 |
 | `POST /admin/models/{id}:activate` | 401 | 401 | — | 401 | 403 | 403 | 200 / 409 | 403 |
 | `GET /research/export` | 401 | 401 | — | 401 | 403 | 403 | 403 | 200 (audited) |
