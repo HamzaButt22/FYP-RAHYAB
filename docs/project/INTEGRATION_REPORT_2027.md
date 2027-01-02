@@ -73,7 +73,7 @@ The original code had one failing test before this work: `test_an_adult_with_a_r
 - **No real email was sent.** Messages were read in a local test mailbox.
 - **No load test.** Nothing here shows how many students can use the system at once.
 - **The merged app was not run on an emulator or a phone.** The browser tests use a simulated phone.
-- **Package advisories.** The phone app's packages have 17 known advisories (9 high). The original has the same 17, and the integration adds none.
+- **Package advisories.** The phone app's packages have 8 known advisories (7 moderate, 1 low), all in the original too. Nine high ones in `ws` and `js-yaml` were fixed after the merge by updating both packages.
 - **One email belongs to one person,** so two children of the same parent cannot both use that parent's email yet.
 - **The consent link has no one-time code.** Anyone who gets the email can answer it. Shared reports do ask for a code.
 - **Interest areas are not equal in size.** An area with more paths has more chances to rank high.
