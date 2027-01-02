@@ -12,13 +12,16 @@ export function sentences(text: string): string[] {
 
 export type VoiceInfo = { identifier: string; language: string; quality?: string };
 
+/** Google's online voices send the text to a server and are silent without internet, so they are never used. */
+const isOnline = (v: VoiceInfo) => /network/i.test(v.identifier);
+
 /**
  * The English voice to use, or null when the phone lists voices but none is English. An empty list means
  * "not known yet" (some phones list voices only after the engine starts), so the default voice is tried.
  */
 export function chooseVoice(voices: readonly VoiceInfo[]): { voice: string | undefined } | null {
   if (voices.length === 0) return { voice: undefined };
-  const english = voices.filter((v) => v.language.toLowerCase().replace('_', '-').startsWith('en'));
+  const english = voices.filter((v) => !isOnline(v) && v.language.toLowerCase().replace('_', '-').startsWith('en'));
   if (english.length === 0) return null;
   // Prefer an enhanced voice, then a South Asian or British English one, then any English voice.
   const rank = (v: VoiceInfo) =>

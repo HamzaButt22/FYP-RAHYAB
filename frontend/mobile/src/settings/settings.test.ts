@@ -9,7 +9,7 @@ import { DEFAULTS, READING_SPEEDS, TEXT_SCALES, effective, fitSettings, textSizi
 
 const en = JSON.parse(readFileSync(new URL('../i18n/locales/en.json', import.meta.url), 'utf8'));
 
-test('defaults follow the spec: speaker buttons on, everything else off or following Android', () => {
+test('defaults follow the spec: speaker buttons on, sound on, everything else off or following Android', () => {
   assert.deepEqual(DEFAULTS, {
     readAloud: true,
     autoRead: false,
@@ -19,7 +19,7 @@ test('defaults follow the spec: speaker buttons on, everything else off or follo
     readingFont: false,
     reduceMotion: 'system',
     haptics: true,
-    sound: false,
+    sound: true,
   });
 });
 
@@ -72,11 +72,12 @@ test('every option the screen shows has an English label', () => {
   for (const key of keys) assert.ok(has(key), `en.json is missing ${key}`);
 });
 
-test('FR-97 vibration is on and sound off by default (spec §1); both can change and reach the settings in effect', () => {
+test('FR-97 vibration is on and sound are on by default (spec §1); both can change and reach the settings in effect', () => {
   assert.deepEqual(fitSettings({ haptics: 'yes', sound: 0 }), DEFAULTS); // broken values: the default
-  const changed = fitSettings({ ...DEFAULTS, haptics: false, sound: true });
+  assert.equal(DEFAULTS.sound, true);
+  const changed = fitSettings({ ...DEFAULTS, haptics: false, sound: false });
   const now = effective(changed, { screenReader: false, reduceMotion: false });
   assert.equal(now.haptics, false);
-  assert.equal(now.sound, true);
+  assert.equal(now.sound, false);
   for (const k of ['haptics', 'hapticsHint', 'sound', 'soundHint']) assert.equal(typeof en.settings[k], 'string', k);
 });

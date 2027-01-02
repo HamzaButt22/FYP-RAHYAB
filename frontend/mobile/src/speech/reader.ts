@@ -1,4 +1,4 @@
-// The app's one reader (FR-96): the phone's own text-to-speech through expo-speech, in English. Nothing is
+// The one reader of the app and its games (FR-96): the phone's own text-to-speech through expo-speech, in English. Nothing is
 // sent to a server. Only one text is read at a time; tapping the same text again stops it; reading stops
 // when the app goes to the background (Android cannot pause speech, so it stops). Screens show which
 // sentence is being read through useReading().
@@ -38,29 +38,45 @@ export function setReadingRate(next: number): void {
   rate = Math.min(Math.max(next, 0.5), 1.5);
 }
 
+let waiting: { id: string; text: string }[] = []; // auto-read texts of the same screen, read one after another
+const START_MS = 8_000; // an engine that has said nothing by then is not going to
+
 export function stopReading(): void {
   run += 1;
+  waiting = [];
   void Speech.stop();
   set(IDLE);
 }
 
-/** Reads `text` aloud as the reading called `id`, or stops it if that reading is already going. */
-export async function toggleReading(id: string, text: string): Promise<ToggleResult> {
-  if (current.id === id) {
-    stopReading();
-    return 'stopped';
-  }
-  stopReading();
-  const chosen = await englishVoice();
-  if (chosen === null) return 'no_voice';
-  const parts = sentences(text);
-  if (parts.length === 0) return 'no_audio';
+function readNext(): void {
+  const next = waiting.shift();
+  if (next) void startReading(next.id, next.text);
+}
+
+async function startReading(id: string, text: string): Promise<ToggleResult> {
   const mine = ++run;
+  void Speech.stop();
+  const parts = sentences(text.replace(/\s*[—–]\s*/g, ', '));
+  if (parts.length === 0) return 'no_audio';
+  set({ id, index: 0 });
+  const chosen = await englishVoice();
+  if (mine !== run) return 'stopped'; // stopped, or another text was started, while the engine woke up
+  if (chosen === null) {
+    set(IDLE);
+    voice = undefined; // look again next time: the student may install one now
+    return 'no_voice';
+  }
   return new Promise<ToggleResult>((resolve) => {
+    const giveUp = () => {
+      if (mine === run) stopReading();
+      resolve('no_audio');
+    };
+    const timer = setTimeout(giveUp, START_MS);
     const speakFrom = (i: number) => {
       if (mine !== run) return;
       if (i >= parts.length) {
         set(IDLE);
+        readNext();
         return;
       }
       set({ id, index: i });
@@ -68,17 +84,47 @@ export async function toggleReading(id: string, text: string): Promise<ToggleRes
         language: 'en',
         voice: chosen.voice,
         rate,
-        onStart: () => resolve('started'),
-        onStopped: () => resolve('stopped'),
+        onStart: () => {
+          clearTimeout(timer);
+          resolve('started');
+        },
+        onStopped: () => {
+          clearTimeout(timer);
+          resolve('stopped');
+        },
         onDone: () => speakFrom(i + 1),
         onError: () => {
-          if (mine === run) set(IDLE);
-          resolve('no_audio');
+          clearTimeout(timer);
+          giveUp();
         },
       });
     };
     speakFrom(0);
   });
+}
+
+/** Reads `text` aloud as the reading called `id`, or stops it if that reading is already going. */
+export async function toggleReading(id: string, text: string): Promise<ToggleResult> {
+  const same = current.id === id;
+  stopReading();
+  return same ? 'stopped' : startReading(id, text);
+}
+
+/** Auto-read (FR-97): reads `text` now, or after the other texts of this screen that are already waiting. */
+export function autoRead(id: string, text: string): void {
+  waiting = waiting.filter((w) => w.id !== id);
+  if (current.id !== null && current.id !== id) waiting.push({ id, text });
+  else void startReading(id, text);
+}
+
+/** The text called `id` has left the screen: it is not read (any further); what waits behind it is. */
+export function leaveReading(id: string): void {
+  waiting = waiting.filter((w) => w.id !== id);
+  if (current.id !== id) return;
+  const rest = waiting;
+  stopReading();
+  waiting = rest;
+  readNext();
 }
 
 /** Which sentence of reading `id` is being read (-1: none). Re-renders when it changes. */

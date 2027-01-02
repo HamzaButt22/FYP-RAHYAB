@@ -1,11 +1,11 @@
 // A paragraph that can be read aloud (FR-96): the text with a speaker button beside it. While it is read,
 // the current sentence is highlighted. Use it for story lines, task instructions, help and explanations.
+// With auto-read on (FR-97) it reads itself when its screen opens.
 
-import { useEffect, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { sentences } from '@/speech/sentences';
-import { stopReading, useReading } from '@/speech/reader';
+import { useReading } from '@/speech/reader';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { ThemeColors } from '@/theme/tokens';
 import { space } from '@/theme/tokens';
@@ -24,18 +24,6 @@ export function ReadableText({ id, text, variant = 'body', color = 'text' }: Pro
   const index = useReading(id);
   const parts = sentences(text);
 
-  // Leaving the screen stops its reading (only when it is this text that is being read).
-  const readingNow = useRef(false);
-  useEffect(() => {
-    readingNow.current = index >= 0;
-  }, [index]);
-  useEffect(
-    () => () => {
-      if (readingNow.current) stopReading();
-    },
-    [],
-  );
-
   return (
     <View style={styles.row}>
       <AppText variant={variant} color={color} style={styles.text}>
@@ -46,7 +34,7 @@ export function ReadableText({ id, text, variant = 'body', color = 'text' }: Pro
           </Text>
         ))}
       </AppText>
-      <ListenButton id={id} text={text} />
+      <ListenButton id={id} text={text} auto />
     </View>
   );
 }
