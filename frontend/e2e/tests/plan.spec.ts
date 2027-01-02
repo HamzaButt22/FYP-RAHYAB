@@ -19,7 +19,7 @@ test.beforeAll(async ({ browser }) => {
   await page.getByLabel('Work email').fill(head.email);
   await page.getByLabel('Password').fill(head.password);
   await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: 'Show my setup key' }).click();
+  await page.getByRole('button', { name: 'Show my QR code' }).click();
   const key = (await page.locator('code').first().innerText()).replace(/\s/g, '');
   await page.getByLabel('6-digit code').fill(totp(key));
   await page.getByRole('button', { name: 'Verify' }).click();

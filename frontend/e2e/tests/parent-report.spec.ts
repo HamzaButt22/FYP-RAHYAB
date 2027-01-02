@@ -3,7 +3,9 @@
 // actually sees and what the browser actually sends, with the page's own script running.
 import { expect, test, type Request } from '@playwright/test';
 
-import { pathNames, scrollsSideways, seed, seriousA11yProblems } from './support';
+import { freshLimits, pathNames, scrollsSideways, seed, seriousA11yProblems } from './support';
+
+test.beforeEach(() => freshLimits());
 
 const GONE = 'This link is no longer active';
 const UNKNOWN = `${'Z'.repeat(22)}`; // a well-formed token that was never issued
@@ -15,7 +17,7 @@ test('TC-SHARE-10 the report shows the stored result with every path named as in
   expect(answer?.status()).toBe(200);
 
   await expect(page).toHaveTitle('Family report · Rahyaab'); // the tab and link preview never name the child
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${child.nickname}'s paths that fit best right now`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Subject groups that could suit ${child.nickname}`);
   const cards = page.locator('ol.paths > li');
   await expect(cards).toHaveCount(child.ranked.length);
   for (const [i, id] of child.ranked.entries()) {
