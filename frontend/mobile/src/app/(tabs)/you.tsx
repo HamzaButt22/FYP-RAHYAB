@@ -3,15 +3,18 @@
 
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Columns } from '@/components/Columns';
+import { showDialog } from '@/components/dialog';
+import { PageTitle } from '@/components/PageTitle';
+import { ReadableText } from '@/components/ReadableText';
 import { Screen } from '@/components/Screen';
-import type { Profile } from '@/profile/profile';
+import { calledName, type Profile } from '@/profile/profile';
 import { cachedProfile } from '@/profile/profileApi';
 import { READING_SPEEDS, TEXT_SCALES, type Settings } from '@/settings/settings';
 import { useSettings } from '@/settings/SettingsProvider';
@@ -30,7 +33,7 @@ const key = (n: number) => String(n).replace('.', '_');
 
 export default function YouScreen() {
   const tx = useTx();
-  const { session, resetOnboarding, profiles, pins, lock, signOut } = useAppState();
+  const { session, resetOnboarding, profiles, pins, lock, removeFromPhone } = useAppState();
   const studentId = session?.studentId ?? '';
   const [profile, setProfile] = useState<Profile | null>(null);
   useFocusEffect(
@@ -45,13 +48,12 @@ export default function YouScreen() {
     }, [studentId]),
   );
   const { settings, effective, update } = useSettings();
+  const problem = () => showDialog(tx('crash.title'), tx('crash.body'));
   const talkBackBlocksAutoRead = settings.readAloud && settings.autoRead && !effective.autoRead;
 
   return (
     <Screen edges={['top']} wide>
-      <AppText variant="displayL" accessibilityRole="header">
-        {tx('you.title')}
-      </AppText>
+      <PageTitle title={tx('you.title')} />
       <DetailsRow profile={profile} />
       <Button
         kind="text"
@@ -74,6 +76,7 @@ export default function YouScreen() {
           />
           {settings.readAloud ? (
             <>
+              <ReadableText id="settings-sample" text={tx('settings.readSample')} />
               <Toggle
                 label={tx('settings.autoRead')}
                 hint={talkBackBlocksAutoRead ? tx('settings.autoReadTalkBack') : tx('settings.autoReadHint')}
@@ -145,7 +148,7 @@ export default function YouScreen() {
           <Button
             kind="text"
             label={tx('profiles.switch')}
-            onPress={() => void lock().then(() => router.replace('/profiles'))}
+            onPress={() => void lock().then(() => router.replace('/profiles')).catch(problem)}
           />
         ) : null}
         <Button
@@ -153,11 +156,25 @@ export default function YouScreen() {
           label={tx('profiles.add')}
           onPress={() =>
             pins[studentId] === 'set'
-              ? void lock().then(() => router.replace('/welcome'))
+              ? void lock().then(() => router.replace('/welcome')).catch(problem)
               : router.push('/pin?then=add')
           }
         />
-        <Button kind="text" label={tx('profiles.signOut')} onPress={() => confirmSignOut(tx, signOut)} />
+        <Button
+          kind="text"
+          label={tx('profiles.signOut')}
+          accessibilityHint={tx('profiles.signOutHint')}
+          onPress={() =>
+            // The PIN is what brings the student back, so there must be one before they leave.
+            pins[studentId] === 'set'
+              ? void lock().then(() => router.replace('/profiles')).catch(problem)
+              : router.push('/pin?then=out')
+          }
+        />
+        <AppText variant="label" color="muted">
+          {tx('profiles.signOutHint')}
+        </AppText>
+        <Button kind="text" label={tx('profiles.remove')} onPress={() => confirmRemove(tx, removeFromPhone)} />
       </View>
 
       {__DEV__ ? <Button kind="text" label={tx('you.devReset')} onPress={resetOnboarding} /> : null}
@@ -165,17 +182,17 @@ export default function YouScreen() {
   );
 }
 
-/** FR-07: signing out removes this student from the phone; their answers must be sent first. */
-function confirmSignOut(tx: (key: string) => string, signOut: () => Promise<'done' | 'offline'>) {
-  Alert.alert(tx('profiles.signOut'), tx('profiles.signOutBody'), [
+/** FR-07: removing deletes this student from the phone; their answers must be sent first. */
+function confirmRemove(tx: (key: string) => string, remove: () => Promise<'done' | 'offline'>) {
+  showDialog(tx('profiles.removeTitle'), tx('profiles.removeBody'), [
     { text: tx('profiles.cancel'), style: 'cancel' },
     {
-      text: tx('profiles.signOutConfirm'),
+      text: tx('profiles.removeConfirm'),
       style: 'destructive',
       onPress: () =>
-        void signOut().then((r) => {
-          if (r === 'offline') Alert.alert(tx('profiles.signOut'), tx('profiles.signOutOffline'));
-        }),
+        void remove().then((r) => {
+          if (r === 'offline') showDialog(tx('profiles.removeTitle'), tx('profiles.removeOffline'));
+        }).catch(() => showDialog(tx('crash.title'), tx('crash.body'))),
     },
   ]);
 }
@@ -184,7 +201,7 @@ function confirmSignOut(tx: (key: string) => string, signOut: () => Promise<'don
 function DetailsRow({ profile }: { profile: Profile | null }) {
   const tx = useTx();
   const { colors } = useTheme();
-  const name = profile?.nickname || tx('profile.youLink');
+  const name = (profile && calledName(profile)) || tx('profile.youLink');
   const line = profile
     ? profile.board
       ? tx('you.classBoard', { n: profile.grade, board: tx(`profile.boards.${profile.board}`) })

@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { IdentityCard } from '@/components/IdentityCard';
 import { LoadingNote } from '@/components/LoadingNote';
 import { Field, type FieldMessage } from '@/components/Field';
 import { Header } from '@/components/Header';
@@ -93,6 +94,7 @@ export default function ProfileScreen() {
         grade: profile.grade,
         board: profile.board,
         current_group: profile.current_group,
+        previous_group: profile.previous_group ?? null,
         situation: profile.situation,
         marks: profile.marks,
       }
@@ -116,6 +118,14 @@ export default function ProfileScreen() {
       { value: NONE, label: t('profile.notSure') },
     ],
     [grade, board, t, tx],
+  );
+  // Class 11-12: the Matric group from before says which streams the earlier subjects fit.
+  const previousOptions: SelectOption<string>[] = useMemo(
+    () => [
+      ...groupsFor(STREAMS, 10, board).map((g) => ({ value: g, label: tx(groupLabelKey(10, g)) })),
+      { value: NONE, label: t('profile.notSure') },
+    ],
+    [board, t, tx],
   );
   const situationOptions: SelectOption<string>[] = useMemo(
     () => [
@@ -205,6 +215,8 @@ export default function ProfileScreen() {
 
       {profile && current ? (
         <View style={styles.column}>
+          <IdentityCard key={`${profile.name}:${profile.roll_number}`} profile={profile} studentId={studentId} onSaved={(p) => setLoaded({ kind: 'ready', profile: p })} />
+
           <Field label={t('profile.classLabel')} hint={t('profile.classHint')}>
             <SelectBox
               placeholder={t('profile.classLabel')}
@@ -249,6 +261,20 @@ export default function ProfileScreen() {
               />
             </Field>
           )}
+
+          {kind === 'intermediate' ? (
+            <Field label={t('profile.previousGroupLabel')} hint={t('profile.previousGroupHint')}>
+              <SelectBox
+                placeholder={t('profile.groupPlaceholder')}
+                accessibilityLabel={t('profile.previousGroupLabel')}
+                sheetTitle={t('profile.previousGroupLabel')}
+                closeLabel={t('common.close')}
+                options={previousOptions}
+                value={current.previous_group ?? (draft ? NONE : null)}
+                onChange={(g) => change({ previous_group: g === NONE ? null : g })}
+              />
+            </Field>
+          ) : null}
 
           <Field label={t('profile.situationLabel')} hint={t('profile.situationHint')}>
             <SelectBox

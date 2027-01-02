@@ -32,7 +32,7 @@ export async function loadProfile(kv: Kv, studentId: string): Promise<LoadResult
   return r.kind === 'offline' ? { kind: 'offline' } : { kind: 'problem' };
 }
 
-export async function saveDetails(kv: Kv, studentId: string, patch: Partial<Details>): Promise<SaveResult> {
+export async function saveDetails(kv: Kv, studentId: string, patch: Partial<Details> & { name?: string; roll_number?: string }): Promise<SaveResult> {
   const access = await getAccessToken();
   if (!access.ok) return { kind: access.reason === 'offline' ? 'offline' : 'signed_out' };
   const r = await patchJson<Profile>('/me/profile', patch, { accessToken: access.token });

@@ -11,8 +11,8 @@ import { deviceInfo, getOrCreateKey } from '../../modules/device-key';
 import { joinRequest, type JoinFields } from './request';
 import { familyOkGiven, type ConsentRecord } from './rules';
 
-export type JoinField = 'class_code' | 'nickname' | 'grade' | 'birth_year' | 'birth_month';
-const JOIN_FIELDS: readonly string[] = ['class_code', 'nickname', 'grade', 'birth_year', 'birth_month'];
+export type JoinField = 'class_code' | 'name' | 'roll_number' | 'nickname' | 'grade' | 'birth_year' | 'birth_month';
+const JOIN_FIELDS: readonly string[] = ['class_code', 'name', 'roll_number', 'nickname', 'grade', 'birth_year', 'birth_month'];
 
 /** classCode null: joining on your own, with no class (only when the server offers it, see individualOffered). */
 export type JoinForm = JoinFields;
@@ -21,6 +21,7 @@ export type JoinForm = JoinFields;
 type CommonOutcome =
   | { kind: 'code_not_accepted' } // deliberately vague: unknown, expired or paused (NFR-74)
   | { kind: 'school_inactive' }
+  | { kind: 'class_inactive' } // the school has switched this class off (FR-115)
   | { kind: 'device_blocked' } // an admin blocked this phone (admin.py device-block)
   | { kind: 'too_many'; minutes: number }
   | { kind: 'offline' }
@@ -44,6 +45,7 @@ function common(result: Exclude<ApiResult<unknown>, { ok: true }>): CommonOutcom
   if (result.kind === 'offline') return { kind: 'offline' };
   if (result.status === 404 && result.code === 'code_not_accepted') return { kind: 'code_not_accepted' };
   if (result.status === 403 && result.code === 'school_access_inactive') return { kind: 'school_inactive' };
+  if (result.status === 403 && result.code === 'class_inactive') return { kind: 'class_inactive' };
   if (result.status === 403 && result.code === 'device_blocked') return { kind: 'device_blocked' };
   if (result.status === 429) {
     return { kind: 'too_many', minutes: Math.max(1, Math.ceil((result.retryAfterSeconds ?? 60) / 60)) };
@@ -67,13 +69,25 @@ async function thisDevice() {
   }
 }
 
+/** The class a code belongs to, shown before the student gives a name (FR-116). */
+export type ClassFound = { school: string; class_name: string; grade: number; teachers: string[] };
+export type LookUpOutcome = { kind: 'found'; found: ClassFound } | CommonOutcome;
+
+export async function lookUpClass(classCode: string): Promise<LookUpOutcome> {
+  const result = await postJson<ClassFound>('/auth/student/class-code', { class_code: classCode });
+  return result.ok ? { kind: 'found', found: result.data } : common(result);
+}
+
 export async function joinClass(form: JoinForm): Promise<JoinOutcome> {
   const device = await thisDevice();
   if (!device) return { kind: 'failed' };
   const alone = form.classCode === null;
   const { path, body } = joinRequest(form, device);
   const result = await postJson<TokenPair>(path, body);
-  if (result.ok) return { kind: 'joined', session: await saveTokens(result.data, form.nickname, alone) };
+  if (result.ok) {
+    const who = alone ? { nickname: form.nickname, alone } : { nickname: form.nickname, name: form.name, roll: form.rollNumber };
+    return { kind: 'joined', session: await saveTokens(result.data, who) };
+  }
   if (result.kind === 'problem' && result.status === 422) {
     if (result.code === 'age_out_of_range') return { kind: 'age_stop' };
     const errors = result.errors.filter((e): e is { field: JoinField; code: string } =>

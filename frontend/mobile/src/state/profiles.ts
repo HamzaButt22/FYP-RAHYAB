@@ -8,19 +8,26 @@ import type { ConsentState } from './session';
 
 export type ProfileEntry = {
   studentId: string;
-  /** Shown on "Who's playing?" (the design's S-19); a pseudonym, never a real name (ADR-0011). */
   nickname: string;
-  consentState: ConsentState;
-  /** Finished onboarding (the family slip screen, S-04). */
-  onboarded: boolean;
-  /** Joined with no class code: the family says OK through a family link instead of a paper slip. */
+  /** As in the class register. With the roll number it says who is who on "Who's playing?"; kept on this phone only. */
+  name?: string;
+  roll?: string;
+  /** Joined on their own, with no class (FR-03): the family OK is a link, not the school's email. */
   alone?: boolean;
+  consentState: ConsentState;
+  /** Finished onboarding (the family OK screen, S-04). */
+  onboarded: boolean;
 };
 
 /** `active`: the profile playing now, or the last one (the app still asks for its PIN at start). */
 export type Registry = { active: string | null; list: ProfileEntry[] };
 
 export const EMPTY: Registry = { active: null, list: [] };
+
+/** What "Who's playing?" shows: the name and roll number, or what is known for a profile made before they were asked. */
+export function cardOf(p: ProfileEntry, saved: { nickname: string; name?: string | null; roll_number?: string | null } | null) {
+  return { name: p.name ?? saved?.name ?? (p.nickname || saved?.nickname || ''), roll: p.roll ?? saved?.roll_number ?? null };
+}
 
 export function upsertProfile(reg: Registry, entry: ProfileEntry, activate = true): Registry {
   const at = reg.list.findIndex((p) => p.studentId === entry.studentId);
@@ -44,6 +51,7 @@ export function needsChooser(reg: Registry, hasPin: (studentId: string) => boole
 export function localPrefixes(studentId: string, scope: string): string[] {
   return [
     `progress:${studentId}`,
+    `games_sent:${studentId}`,
     `module:${studentId}:`,
     `journal:${studentId}`,
     `profile:${studentId}`,
@@ -62,5 +70,6 @@ export function localPrefixes(studentId: string, scope: string): string[] {
     `values:${studentId}`,
     `puzzles:${studentId}`,
     `blueprint_seen:${studentId}`,
+    `howto_seen:${studentId}:`,
   ];
 }
