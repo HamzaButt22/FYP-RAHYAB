@@ -10,7 +10,7 @@
 import { topType } from './content.ts';
 import type { Content, Step } from './content.ts';
 import { seededShuffle } from './rng.ts';
-import { SCHEMAS } from './storage.ts';
+import { SaveCorrupt, SCHEMAS } from './storage.ts';
 import type { Saves } from './storage.ts';
 
 export const GAME_VERSION = '1.0.0-mobile';
@@ -18,6 +18,7 @@ export const PHASES = ['story', 'morning', 'map', 'visit', 'diary', 'summary', '
 export type Phase = (typeof PHASES)[number];
 
 export interface Progress {
+  talk?: { scene: string; line: number } | null;
   day: number; phase: Phase; visit: number; step: number; sub: 'what' | 'loved'; stall: string | null;
   arrived: boolean; stalls_today: string[]; diary_index: number; last_stall?: string | null;
 }
@@ -48,6 +49,15 @@ const now = () => new Date().toISOString().slice(0, 19);
 const freshProgress = (): Progress => ({
   day: 1, phase: 'story', visit: 0, step: 0, sub: 'what', stall: null, arrived: false, stalls_today: [], diary_index: 0,
 });
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const whole = (v: unknown, min: number, max: number, other = min) => {
+  const n = Math.trunc(Number(v));
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : other;
+};
+/** A saved list with only its real entries (a damaged save never reaches the screens). */
+const records = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v.filter(isRecord) as T[]) : []);
+const LAST_AVATAR = 7; // characters av0-av7
 
 export class Session {
   profile: Profile | null = null;
@@ -94,14 +104,19 @@ export class Session {
 
   /** Load an existing game. Throws SaveCorrupt if a record is unreadable. */
   load(): boolean {
-    this.profile = this.saves.load<Profile>('profile');
-    if (!this.profile) return false;
-    this.riasec = this.saves.load<RiasecRecord>('riasec') ?? {
+    // Read all three before opening any, so an unreadable one never leaves a half-open game.
+    const profile = this.saves.load<Profile>('profile');
+    if (!profile) return false;
+    const riasec = this.saves.load<RiasecRecord>('riasec') ?? {
       schema: SCHEMAS.riasec, game_version: GAME_VERSION, stall_choices: [], what: [], loved: [],
     };
-    this.bigfive = this.saves.load<BigFiveRecord>('bigfive') ?? {
+    const bigfive = this.saves.load<BigFiveRecord>('bigfive') ?? {
       schema: SCHEMAS.bigfive, game_version: GAME_VERSION, instrument_id: null, how: [], diary: [],
     };
+    for (const [name, record] of Object.entries({ profile, riasec, bigfive })) if (!isRecord(record)) throw new SaveCorrupt(name);
+    this.profile = profile;
+    this.riasec = riasec;
+    this.bigfive = bigfive;
     this.sanitize();
     this.reconcile();
     return true;
@@ -111,25 +126,38 @@ export class Session {
     this.profile = this.riasec = this.bigfive = null;
   }
 
+  /** Repairs a loaded save so that every screen can draw it: a place that no longer exists moves to the nearest
+   * one that does, and the student is never left on an empty screen. */
   private sanitize() {
     const p = this.profile as Profile;
-    const pr = (p.progress = { ...freshProgress(), ...(p.progress || {}) });
+    const pr = (p.progress = { ...freshProgress(), ...(isRecord(p.progress) ? p.progress : {}) });
+    const known = (id: unknown): id is string => typeof id === 'string' && !!this.content.stallById[id];
     if (!(PHASES as readonly string[]).includes(pr.phase)) pr.phase = 'map';
-    pr.day = Math.min(5, Math.max(1, Math.trunc(Number(pr.day) || 1)));
-    pr.visit = Math.min(2, Math.max(0, Math.trunc(Number(pr.visit) || 0)));
-    if (!pr.stall || !this.content.stallById[pr.stall]) {
+    pr.day = whole(pr.day, 1, 5);
+    pr.stalls_today = Array.isArray(pr.stalls_today) ? [...new Set(pr.stalls_today.filter(known))].slice(0, 3) : [];
+    pr.visit = Math.min(2, pr.stalls_today.length);
+    pr.step = whole(pr.step, 0, 99);
+    pr.sub = pr.sub === 'loved' ? 'loved' : 'what';
+    pr.arrived = pr.arrived === true;
+    pr.diary_index = whole(pr.diary_index, 0, 99);
+    if (!known(pr.last_stall)) pr.last_stall = null;
+    if (!known(pr.stall)) {
       pr.stall = null;
       if (pr.phase === 'visit') pr.phase = 'map';
     }
-    p.lights ??= 0;
-    p.board ??= [];
-    p.consent ??= { research: false, asked: true, updated: now() };
-    p.avatar ??= 0;
-    p.nickname ??= '';
+    if (pr.phase === 'visit' && pr.step >= this.visitSteps().length) Object.assign(pr, { step: 0, sub: 'what' });
+    if ((pr.phase === 'map' || pr.phase === 'visit') && pr.stalls_today.length >= 3) Object.assign(pr, { phase: 'diary', stall: null });
+    if (pr.phase === 'diary' && pr.diary_index >= this.content.diaryForDay(pr.day).length) pr.phase = 'summary';
+    p.lights = whole(p.lights, 0, 9999);
+    p.seed = whole(p.seed, 1, 1e9);
+    p.board = records<BoardEntry>(p.board).filter((e) => known(e.stall));
+    if (!isRecord(p.consent)) p.consent = { research: false, asked: true, updated: now() };
+    p.avatar = whole(p.avatar, 0, LAST_AVATAR);
+    p.nickname = typeof p.nickname === 'string' ? p.nickname : '';
     const r = this.riasec as RiasecRecord;
-    r.stall_choices ??= []; r.what ??= []; r.loved ??= [];
+    r.stall_choices = records(r.stall_choices); r.what = records(r.what); r.loved = records(r.loved);
     const b = this.bigfive as BigFiveRecord;
-    b.how ??= []; b.diary ??= [];
+    b.how = records(b.how); b.diary = records(b.diary);
   }
 
   private emit(e: SessionEvent) {
@@ -150,7 +178,9 @@ export class Session {
   get phase(): Phase { return this.progress.phase; }
   get day(): number { return this.progress.day; }
   get consent(): boolean { return !!(this.profile && this.profile.consent.research); }
-  get name(): string { return (this.profile && this.profile.nickname) || 'Volunteer'; }
+  /** What the app calls the student, when it says so: used instead of a typed nickname, and never saved. */
+  playerName = '';
+  get name(): string { return this.playerName || (this.profile && this.profile.nickname) || 'Volunteer'; }
 
   setPhase(phase: Phase) {
     this.progress.phase = phase;
@@ -182,6 +212,20 @@ export class Session {
   }
 
   // ------------------------------------------------------------------ flow actions
+  // ------------------------------------------------------------------ the story line on screen (FR-117)
+  /** Where a scene was left, or its first line. `scene` names the scene, so another one never opens half-way. */
+  sceneLine(scene: string, lines: number): number {
+    const at = this.profile?.progress.talk;
+    return at?.scene === scene ? Math.min(lines - 1, Math.max(0, Math.trunc(Number(at.line) || 0))) : 0;
+  }
+
+  /** Keeps the line; null when the scene is over. */
+  showLine(scene: string, line: number | null) {
+    if (!this.profile) return;
+    this.progress.talk = line === null ? null : { scene, line };
+    this.saveProfile();
+  }
+
   storyDone() { if (this.phase === 'story') this.setPhase('morning'); }
   morningDone() { if (this.phase === 'morning') this.setPhase('map'); }
 

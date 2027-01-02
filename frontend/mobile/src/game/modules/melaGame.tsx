@@ -22,7 +22,7 @@ function untilDay(params: GameModuleProps['context']['params']): number {
   return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= LAST_DAY ? n : LAST_DAY;
 }
 
-function MelaModule({ context, host }: GameModuleProps) {
+function MelaModule({ context, host, menu }: GameModuleProps) {
   const finished = useRef(false);
   const hostRef = useRef(host);
   useEffect(() => {
@@ -53,6 +53,8 @@ function MelaModule({ context, host }: GameModuleProps) {
             onStepComplete: () => finish(true),
             onExit: () => finish(false),
             appSettings: melaSettings(context),
+            playerName: context.playerName,
+            onMenu: menu?.open,
           }}
         />
       )}

@@ -10,6 +10,7 @@ import { useL } from '../ui/layout';
 import {
   Bg, Btn, Bubble, Char, Check, Hud, Img, Panel, Pill, Polaroid, Portrait, Ribbon, Stepper, T, Tap, useAppear, useLoop, useMotion,
 } from '../ui/kit';
+import { Say } from '../ui/Say';
 import { c, CREAM, INK, INK2, LILAC, NAME_COLOR, NAMES, WHITE } from '../ui/theme';
 import { avatarOf } from './Story';
 
@@ -79,7 +80,7 @@ export function MapScreen() {
       <Panel at={[L.left, 578, 380, 124]} radius={24} lip={6} pointerEvents="none">
         <View style={{ flex: 1, paddingHorizontal: 20 * L.s, paddingVertical: 10 * L.s }}>
           <T size={28} font="baloo">Today's plan</T>
-          <T size={20} font="nunito_x" color={INK2}>Help at 3 different stalls</T>
+          <T size={20} font="nunito_x" color={INK2}>Help at 3 stalls today</T>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 * L.s }}>
             {[0, 1, 2].map((i) => (
               <View key={i} style={{ width: 84 * L.s, height: 20 * L.s, borderRadius: 10 * L.s, marginRight: 8 * L.s, borderWidth: 2.5 * L.s, borderColor: INK, backgroundColor: i < n ? c('green') : WHITE }} />
@@ -96,7 +97,7 @@ export function MapScreen() {
           <T size={21}>{`${NAMES[buddy]}: ${tip}`}</T>
         </Bubble>
       </View>
-      <Hud />
+      <Hud say={{ id: `map:${s.day}:${n}`, text: `Help at 3 different stalls today. Tap Choose a Stall. ${NAMES[buddy]} says: ${tip}` }} />
     </View>
   );
 }
@@ -156,7 +157,7 @@ export function StallScreen() {
         </View>
       </Tap>
       <Stepper kinds={steps.map((x) => x[0])} cur={0} cx={bx + 175} y={540} />
-      <Hud />
+      <Hud say={{ id: `stall:${stall.id}`, text: `${NAMES[buddy]} says: ${line} ${content.dialogues.board_prompt}` }} />
     </View>
   );
 }
@@ -236,7 +237,7 @@ function useStamp(commit: () => void) {
     if (timer.current) clearTimeout(timer.current);
   }, []);
   const go = () => {
-    if (stamping) return;
+    if (stamping || timer.current) return; // the timer also stops a second tap before the next draw
     setStamping(true);
     app.haptic('success');
     Animated.spring(v, { toValue: 1, useNativeDriver: true, friction: 5, tension: 120 }).start();
@@ -329,11 +330,11 @@ export function WhatCard({ id }: { id: string }) {
         );
       })}
       <View pointerEvents="none" style={L.box(L.cx - 500, 598, 1000, 30)}>
-        <T size={21} font="nunito_x" color={WHITE} align="center">There are no wrong answers. Pick what you would enjoy most!</T>
+        <T size={21} font="nunito_x" color={WHITE} align="center">Tap the job you would enjoy most, then tap “This one!” No answer is wrong.</T>
       </View>
       <Btn at={[L.cx - 180, 630, 360, 80]} label="This one!" icon="check" size={32} disabled={sel === null} pulse={sel !== null && !stamp.stamping} onPress={confirm} testID="confirm" silent={sel !== null} />
       {sel !== null ? <Stamp v={stamp.v} x={x0 + sel * (cw + gap) + cw / 2} y={340} /> : null}
-      <Hud />
+      <Hud say={{ id, text: `What would you like to do? ${options.map((o) => o.text).join('. Or: ')}. Tap a job, then tap This one.` }} />
     </View>
   );
 }
@@ -407,7 +408,7 @@ export function LovedIt({ id }: { id: string }) {
         <T size={21} font="baloo" color={c('pink')}>Loved it!</T>
       </View>
       <Btn at={[cx - 140, 630, 280, 80]} label="Done" icon="check" size={32} disabled={sel === null} pulse={sel !== null && !stamp.stamping} onPress={confirm} testID="confirm" />
-      <Hud />
+      <Hud say={{ id: `loved:${id}`, text: `${opt.done_text} How much did you love doing this? Tap the hearts, then tap Done.` }} />
     </View>
   );
 }
@@ -473,11 +474,11 @@ export function HowCard({ id }: { id: string }) {
         );
       })}
       <View pointerEvents="none" style={L.box(cx - 400, 596, 800, 30)}>
-        <T size={22} font="nunito_x" color={WHITE} align="center">Choose the one that sounds most like you.</T>
+        <T size={22} font="nunito_x" color={WHITE} align="center">Tap the one that sounds most like you, then tap “Confirm”.</T>
       </View>
       <Btn at={[cx - 160, 630, 320, 80]} label="Confirm" icon="check" size={32} disabled={sel === null} pulse={sel !== null && !stamp.stamping} onPress={confirm} testID="confirm" silent={sel !== null} />
       {sel !== null ? <Stamp v={stamp.v} x={x0 + sel * (cw + 32) + cw / 2} y={470} /> : null}
-      <Hud />
+      <Hud say={{ id, text: `Twist! ${card.scenario} What would you do? A: ${options[0].text}. Or B: ${options[1].text}. Choose the one that sounds most like you.` }} />
     </View>
   );
 }
@@ -497,6 +498,13 @@ export function Diary() {
   const [turning, setTurning] = useState(false);
   const flip = useRef(new Animated.Value(0)).current;
   const motion = useMotion();
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
   useOnce(() => app.sfx('sfx_book_open', 0.6));
   if (!item) return null;
   const confirm = () => {
@@ -505,6 +513,7 @@ export function Diary() {
     app.sfx('sfx_page_turn');
     app.haptic('success');
     Animated.timing(flip, { toValue: 1, duration: motion ? 380 : 60, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => {
+      if (!here.current) return; // the student left while the page was turning
       s.recordDiary(item.id, (sel as number) + 1);
       app.route();
     });
@@ -525,7 +534,7 @@ export function Diary() {
           <T size={32} font="baloo">Hudhud's Diary</T>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Img src="ui/icon_lock" style={{ width: 20 * L.s, height: 20 * L.s, marginRight: 6 * L.s }} />
-            <T size={19} font="nunito_x" color={INK2}>Just between us</T>
+            <T size={19} font="nunito_x" color={INK2} style={{ flex: 1 }}>Just between us</T>
           </View>
           <View style={{ flexDirection: 'row', marginTop: 16 * L.s }}>
             {s.progress.stalls_today.slice(0, 3).map((sid) => (
@@ -533,7 +542,7 @@ export function Diary() {
                 <View style={{ width: 92 * L.s, height: 92 * L.s, borderRadius: 46 * L.s, backgroundColor: WHITE, borderWidth: 2.6 * L.s, borderColor: INK, alignItems: 'center', justifyContent: 'center' }}>
                   <Img src={content.stallById[sid].icon} style={{ width: 58 * L.s, height: 58 * L.s }} />
                 </View>
-                <T size={17} font="nunito_x" color={INK2} align="center" fixed>{content.stallById[sid].short}</T>
+                <T size={17} font="nunito_x" color={INK2} align="center" fixed style={{ alignSelf: 'stretch' }}>{content.stallById[sid].short}</T>
               </View>
             ))}
           </View>
@@ -575,7 +584,7 @@ export function Diary() {
       </Animated.View>
       <Char kind="hudhud" x={x0 + 80} y={714} h={96} flip expr="talk" />
       <Btn at={[x0 + bw - 330, 632, 320, 80]} label="Write it down" icon="check" color="purple" size={30} disabled={sel === null} pulse={sel !== null && !turning} onPress={confirm} testID="confirm" />
-      <Hud showDiary={false} />
+      <Hud showDiary={false} say={{ id: `diary:${item.id}`, text: `${item.text} ${content.diary.prompt} ${scale.join('. ')}.` }} />
     </View>
   );
 }
@@ -612,6 +621,7 @@ export function Summary() {
       <Bg src="backgrounds/bg_menu_dusk" blur={8} />
       <Panel at={[x0, 64, bw, 640]} radius={30} lip={10} />
       <Ribbon x={cx - 230} y={32} w={460} h={76} text={`Day ${day} complete!`} color="yellow" size={42} />
+      <Say id={`summary:${day}`} x={x0 + bw - 100} y={84} d={70} text={`Day ${day} complete! You helped at ${names} with ${NAMES[buddy]}. ${closing}`} />
       <View style={L.box(x0 + 40, 122, bw - 80, 64)}>
         <T size={24} align="center">{`You helped at ${names} with ${NAMES[buddy]}. ${closing}`}</T>
       </View>

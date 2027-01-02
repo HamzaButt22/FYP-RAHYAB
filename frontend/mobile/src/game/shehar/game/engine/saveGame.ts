@@ -33,7 +33,7 @@ export interface Session {
   /** Planner result for this week, most preferred first. */
   ranked: Riasec[] | null;
   /** Progress inside the current step, so a resumed step never records twice. */
-  stepState?: { chosen?: Riasec; reacted?: boolean; done?: boolean };
+  stepState?: { chosen?: Riasec; reacted?: boolean; done?: boolean; line?: number };
 }
 
 export interface StairState { level: Level; seen: string[] }
@@ -76,6 +76,42 @@ export interface SaveGame {
 
 export const KEYS = ['introSeen', 'deviceId', 'link', 'joinAsked', 'sync', 'avatar', 'settings', 'schedule', 'town', 'session', 'stairs', 'student', 'history', 'unmeasuredWeeks', 'unmeasuredSessions'] as const;
 export type SaveKey = (typeof KEYS)[number];
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** A loaded save with every part the game reads: what an older version or a damaged record is missing comes from a
+ * new save, so no screen meets an undefined value. */
+export function fitSave(loaded: Partial<Record<SaveKey, unknown>>): SaveGame {
+  const base = newSave();
+  const merge = <T extends object>(part: T, v: unknown): T => (isRecord(v) ? { ...part, ...v } : part);
+  const list = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+  const town = merge(base.town, loaded.town);
+  const stairs = merge(base.stairs, loaded.stairs);
+  const schedule = merge(base.schedule, loaded.schedule);
+  const s = loaded.session;
+  const sessionOk = isRecord(s) && Number.isInteger(s.week) && (s.week as number) >= 0 && (s.week as number) <= 4 && typeof s.sessionId === 'string';
+  return {
+    ...base,
+    introSeen: loaded.introSeen === true,
+    deviceId: typeof loaded.deviceId === 'string' ? loaded.deviceId : '',
+    link: isRecord(loaded.link) ? (loaded.link as unknown as ClassLink) : null,
+    joinAsked: loaded.joinAsked === true,
+    sync: merge(base.sync, loaded.sync),
+    avatar: isRecord(loaded.avatar) ? (loaded.avatar as unknown as Avatar) : null,
+    settings: merge(base.settings, loaded.settings),
+    schedule: { ...schedule, completedAt: merge({}, schedule.completedAt), startedAt: merge({}, schedule.startedAt) },
+    town: { ...town, progress: merge(base.town.progress, town.progress) },
+    session: sessionOk ? { ...(s as unknown as Session), stepIndex: Math.max(0, Math.trunc(Number(s.stepIndex)) || 0) } : null,
+    stairs: Object.fromEntries(ABILITY_FAMILIES.map((f) => {
+      const st = merge(base.stairs[f], stairs[f]);
+      return [f, { ...st, seen: list<string>(st.seen) }];
+    })) as unknown as Record<AbilityFamily, StairState>,
+    student: isRecord(loaded.student) ? (loaded.student as unknown as StudentContext) : null,
+    history: list(loaded.history),
+    unmeasuredWeeks: list(loaded.unmeasuredWeeks),
+    unmeasuredSessions: list(loaded.unmeasuredSessions),
+  };
+}
 
 export function newSave(): SaveGame {
   return {

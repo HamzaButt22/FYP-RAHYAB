@@ -9,6 +9,8 @@ export interface PlayerLike {
   pause(): void;
   replace(src: unknown): void;
   seekTo(s: number): Promise<void>;
+  /** Frees the native player. */
+  remove(): void;
 }
 export interface AudioModule {
   createAudioPlayer(src: unknown): PlayerLike;

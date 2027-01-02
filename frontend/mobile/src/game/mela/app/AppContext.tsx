@@ -3,9 +3,10 @@
  * rules (which screen comes next). Port of the desktop core/app.py + systems/flow.py.
  */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { withOverlay } from '../logic/overlays.ts';
 import { content, type Line } from '../logic/content.ts';
 import { Session, type SessionEvent } from '../logic/session.ts';
-import { Saves, SaveCorrupt, type KV } from '../logic/storage.ts';
+import { Saves, type KV } from '../logic/storage.ts';
 import type { RiasecReport } from '../logic/riasec.ts';
 import { AudioManager } from './audio.ts';
 import { loadHaptics } from './native.ts';
@@ -27,6 +28,10 @@ export interface MelaHost {
   onExit: () => void;
   /** The app's accessibility settings (FR-97): the game starts with them over its own saved ones. */
   appSettings?: Partial<Settings>;
+  /** What the app calls the student; the characters use it and the game asks for no nickname. */
+  playerName?: string;
+  /** The app's game menu (restart or skip), when the app gives one. */
+  onMenu?: () => void;
 }
 
 export type ScreenSpec =
@@ -97,6 +102,8 @@ export interface App {
   route(): void;
   afterStep(visitsBefore: number): void;
   toMenu(): void;
+  /** The app's game menu (restart or skip); null when there is none. */
+  appMenu: (() => void) | null;
   lines(raw: Line[]): Line[];
   continueGame(): void;
 }
@@ -121,6 +128,7 @@ export function AppProvider({ host, children }: { host: MelaHost; children: Reac
   const sessionRef = useRef<Session>(null as unknown as Session);
   if (!sessionRef.current) {
     sessionRef.current = new Session(content, savesRef.current);
+    sessionRef.current.playerName = host.playerName?.trim() ?? '';
     sessionRef.current.onEvent = (e) => hostRef.current.onEvent?.(e);
   }
   const settingsRef = useRef<Settings>({ ...DEFAULT_SETTINGS });
@@ -151,7 +159,7 @@ export function AppProvider({ host, children }: { host: MelaHost; children: Reac
   }, []);
 
   const replace = useCallback((s: ScreenSpec) => setScreen({ ...s, key: nextKey() } as Keyed<ScreenSpec>), []);
-  const push = useCallback((o: OverlaySpec) => setOverlays((xs) => [...xs, { ...o, key: nextKey() } as Keyed<OverlaySpec>]), []);
+  const push = useCallback((o: OverlaySpec) => setOverlays((xs) => withOverlay(xs, { ...o, key: nextKey() } as Keyed<OverlaySpec>)), []);
   const pop = useCallback((key?: number) => setOverlays((xs) => (key === undefined ? xs.slice(0, -1) : xs.filter((x) => x.key !== key))), []);
   const clearOverlays = useCallback(() => setOverlays([]), []);
   const toast = useCallback((text: string, color = 'teal', dur = 2.2) => {
@@ -242,25 +250,29 @@ export function AppProvider({ host, children }: { host: MelaHost; children: Reac
     }
   }, [push, refresh, replace, route]);
 
-  /** "Save & leave": progress is already stored; the host closes the game. */
+  /** "Save & leave": progress is already stored; the host closes the game. The session stays open: the screen
+   * underneath is still drawn until the host takes the game away, and it reads the session (closing it here
+   * crashed the game with "Cannot read property 'progress' of null"). */
   const toMenu = useCallback(() => {
-    sessionRef.current.close();
-    setOverlays([]);
     hostRef.current.onExit();
   }, []);
 
   const continueGame = useCallback(() => {
     try {
       if (sessionRef.current.load()) route();
-    } catch (e) {
-      if (e instanceof SaveCorrupt) push({ name: 'saveError' });
-      else throw e;
+    } catch {
+      push({ name: 'saveError' });
     }
   }, [push, route]);
 
   const init = useCallback(async () => {
     try {
-      await savesRef.current.init();
+      try {
+        await savesRef.current.init();
+      } catch {
+        push({ name: 'saveError' }); // the phone's storage did not answer: say so, never a blank screen
+        return;
+      }
       try {
         settingsRef.current = sanitizeSettings({
           ...(savesRef.current.load('settings') as object | null),
@@ -275,9 +287,8 @@ export function AppProvider({ host, children }: { host: MelaHost; children: Reac
       try {
         if (sessionRef.current.load()) route();
         else replace({ name: 'avatar', consent: false });
-      } catch (e) {
-        if (e instanceof SaveCorrupt) push({ name: 'saveError' });
-        else throw e;
+      } catch {
+        push({ name: 'saveError' });
       }
     } finally {
       setReady(true);
@@ -288,9 +299,9 @@ export function AppProvider({ host, children }: { host: MelaHost; children: Reac
     ready, screen, overlays, toasts, bursts, settings, rev,
     session: sessionRef.current, saves: savesRef.current, audio: audioRef.current as AudioManager,
     init, replace, push, pop, clearOverlays, toast, dropToast, fx, dropFx, sfx, haptic, setSettings, resetSettings,
-    refresh, route, afterStep, toMenu, lines, continueGame,
+    refresh, route, afterStep, toMenu, appMenu: host.onMenu ?? null, lines, continueGame,
   }), [ready, screen, overlays, toasts, bursts, settings, rev, init, replace, push, pop, clearOverlays, toast, dropToast, fx,
-    dropFx, sfx, haptic, setSettings, resetSettings, refresh, route, afterStep, toMenu, lines, continueGame]);
+    dropFx, sfx, haptic, setSettings, resetSettings, refresh, route, afterStep, toMenu, host.onMenu, lines, continueGame]);
   app.current = value;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

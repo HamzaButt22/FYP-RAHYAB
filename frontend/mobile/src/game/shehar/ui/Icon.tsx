@@ -4,7 +4,7 @@ export type IconName =
   | 'pause' | 'play' | 'speaker' | 'speaking' | 'home' | 'smile' | 'balance' | 'coin' | 'lock' | 'check' | 'star'
   | 'back' | 'close' | 'gear' | 'map' | 'flask' | 'brush' | 'hands' | 'stall' | 'ledger' | 'wrench' | 'search'
   | 'megaphone' | 'clipboard' | 'heart' | 'letter' | 'trophy' | 'calendar' | 'person' | 'up' | 'down' | 'undo'
-  | 'bus' | 'hammer' | 'eye' | 'sparkle' | 'access' | 'arrow';
+  | 'bus' | 'hammer' | 'eye' | 'sparkle' | 'access' | 'arrow' | 'skip';
 
 const P = (d: string, c: string, w = 2.4) => <Path d={d} stroke={c} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" fill="none" />;
 
@@ -26,6 +26,7 @@ export function Icon({ name, size = 24, color = '#2B2433', fill }: { name: IconN
       case 'star': return <Path d="M12 3.8l2.5 5.2 5.6.7-4.1 3.9 1 5.6-5-2.7-5 2.7 1-5.6-4.1-3.9 5.6-.7z" stroke={color} strokeWidth={2} strokeLinejoin="round" fill={fill ?? color} />;
       case 'back': return P('M15 5l-7 7 7 7', color, 2.8);
       case 'arrow': return P('M5 12h13M13 6l6 6-6 6', color, 2.6);
+      case 'skip': return <G><Path d="M5.5 5.5v13l9-6.5z" fill={color} /><Rect x={15.5} y={5.5} width={3.4} height={13} rx={1.3} fill={color} /></G>;
       case 'close': return P('M6 6l12 12M18 6 6 18', color, 2.8);
       case 'gear': return <G><Circle cx={12} cy={12} r={3.2} stroke={color} strokeWidth={2.2} fill="none" />{P('M12 3.5v2.5M12 18v2.5M3.5 12H6M18 12h2.5M6 6l1.8 1.8M16.2 16.2 18 18M6 18l1.8-1.8M16.2 7.8 18 6', color, 2.2)}</G>;
       case 'map': return <G><Path d="M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2z" stroke={color} strokeWidth={2.2} strokeLinejoin="round" fill={f} />{P('M9 4.5v13M15 6.5v13', color, 2)}</G>;

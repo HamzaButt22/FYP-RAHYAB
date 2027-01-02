@@ -48,7 +48,7 @@ class AudioService {
     try {
       const p = this.get(name);
       p.volume = volume;
-      p.seekTo(0);
+      p.seekTo(0).catch(() => undefined);
       p.play();
     } catch { /* audio is decorative */ }
   }
@@ -65,6 +65,7 @@ class AudioService {
   dispose() {
     this.players.forEach((p) => { try { p.remove(); } catch { /* ignore */ } });
     this.players.clear();
+    this.ready = false;
   }
 }
 

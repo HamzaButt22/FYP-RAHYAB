@@ -1,5 +1,6 @@
 // Shared by the two full-game modules: they keep their own place and answers in the app's encrypted local
-// database, which opens asynchronously. This shows a spinner until it is ready, then renders the game.
+// database, which opens asynchronously. This shows a spinner until it is ready, then renders the game. When it
+// cannot be opened the game stops with the host's message and buttons (GameScreen.tsx), never a blank screen.
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
@@ -19,10 +20,11 @@ export function WithLocalKv({ children, background }: { children: (kv: LocalKv) 
       alive = false;
     };
   }, []);
+  if (failed) throw new Error('the local database could not be opened');
   if (kv) return <>{children(kv)}</>;
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: background }}>
-      {failed ? null : <ActivityIndicator size="large" />}
+      <ActivityIndicator size="large" />
     </View>
   );
 }

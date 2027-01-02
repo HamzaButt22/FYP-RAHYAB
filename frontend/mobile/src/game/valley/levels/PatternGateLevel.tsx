@@ -47,29 +47,31 @@ export function PatternGateLevel({ session, onComplete, onBack, coins }: LevelPr
 
   return (
     <AbilityFrame coins={coins} scene="#E2E0DA" submitLabel="Open the gate" title="The Pattern Gate" state={state} scoredCount={PATTERN_ITEMS.length - 1} practice={item.practice} hint={item.hint}
-      intro="The gate opens with the right stone. Look at how the four stones change from left to right, then pick the stone that comes next."
+      intro="Look at the four stones from left to right. See what changes each time. Then tap the stone that comes next."
       canSubmit={choice !== null} onSubmit={() => dispatch({ type: 'SUBMIT', response: choice })} onHint={() => dispatch({ type: 'HINT' })}
       onSkip={() => dispatch({ type: 'SKIP' })} onNext={() => dispatch({ type: 'NEXT' })} onRetry={() => dispatch({ type: 'RETRY' })} onBack={onBack}
       explanation={`${item.rule} So the next stone is ${letters[item.correctIndex]}.`}>
-      <Card style={{ gap: space.sm, backgroundColor: '#7E8790', borderColor: '#5E6770' }}>
+      <View style={landscape ? st.side : st.stack}>
+      <Card style={[{ gap: space.sm, backgroundColor: '#7E8790', borderColor: '#5E6770' }, landscape && { ...st.half, justifyContent: 'center' }]}>
         <Text style={[type.label, { color: '#FFFFFF' }]}>THE GATE</Text>
         <View style={st.row} accessibilityLabel={`Sequence: ${item.sequence.map(describe).join(', then ')}, then what?`}>
           {item.sequence.map((p, i) => <View key={i} style={st.stone}><Stone panel={p} size={56} /></View>)}
           <View style={[st.stone, st.mystery]} testID="gate-slot">{choice !== null ? <PopIn id={choice}><Stone panel={item.options[choice]} size={56} /></PopIn> : <Text style={[type.display, { color: colors.accent }]}>?</Text>}</View>
         </View>
       </Card>
-      <Text style={type.subtitle}>Which stone comes next?</Text>
-      <View style={st.grid}>
+      {landscape ? null : <Text style={type.subtitle}>Which stone comes next?</Text>}
+      <View style={[st.grid, landscape && st.half]}>
         {item.options.map((p, i) => {
           const sel = choice === i;
           return (
             <Tap key={i} testID={`pat-opt-${i}`} onPress={() => dispatch({ type: 'DRAFT', draft: i })} accessibilityState={{ selected: sel }}
-              accessibilityLabel={`Stone ${letters[i]}: ${describe(p)}${sel ? ', selected' : ''}`} style={[st.opt, landscape && { width: '23%' }, sel && st.optSel]}>
+              accessibilityLabel={`Stone ${letters[i]}: ${describe(p)}${sel ? ', selected' : ''}`} style={[st.opt, landscape && st.optSide, sel && st.optSel]}>
               <Text style={[type.label, sel && { color: colors.primaryDark }]}>{letters[i]}</Text>
-              <Stone panel={p} size={84} />
+              <Stone panel={p} size={landscape ? 72 : 84} />
             </Tap>
           );
         })}
+      </View>
       </View>
     </AbilityFrame>
   );
@@ -79,6 +81,10 @@ const st = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 4 },
   stone: { flex: 1, aspectRatio: 1, borderRadius: radius.sm, backgroundColor: '#ECE4D6', alignItems: 'center', justifyContent: 'center' },
   mystery: { backgroundColor: colors.accentSoft, borderWidth: 2, borderColor: colors.accent, borderStyle: 'dashed' },
+  side: { flexDirection: 'row', gap: space.md, alignItems: 'stretch' },
+  stack: { gap: space.md },
+  half: { flex: 1, padding: space.sm, flexWrap: 'nowrap' },
+  optSide: { width: undefined, flex: 1, paddingVertical: space.sm, justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, justifyContent: 'space-between' },
   opt: { width: '47.5%', alignItems: 'center', gap: space.xs, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 3, borderColor: colors.border, paddingVertical: space.md },
   optSel: { borderColor: colors.primary, backgroundColor: colors.primarySoft },

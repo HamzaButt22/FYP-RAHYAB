@@ -15,6 +15,7 @@ import { ValleyExplorer, type AssessmentEvent, type RahYaabHostAdapter } from '.
 import { valleyToGameEvents } from '../valleyBridge.ts';
 import { gamePrefix, stringStore, type LocalKv } from '../localStore.ts';
 import { CONTRACT_VERSION, type GameModule, type GameModuleProps } from '../contract.ts';
+import { HostMenuContext } from '../valley/game/Hud.tsx';
 import { WithLocalKv } from './localKvGate.tsx';
 
 const STOPS = 9; // the valley gate and the eight stops
@@ -24,7 +25,7 @@ function stopAfter(params: GameModuleProps['context']['params']): number | undef
   return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= STOPS ? n : undefined;
 }
 
-function ValleyModule({ context, host }: GameModuleProps) {
+function ValleyModule({ context, host, menu }: GameModuleProps) {
   const finished = useRef(false);
   const hostRef = useRef(host);
   useEffect(() => {
@@ -44,6 +45,7 @@ function ValleyModule({ context, host }: GameModuleProps) {
   const untilReflection = context.params?.untilReflection === true;
 
   return (
+    <HostMenuContext.Provider value={menu ?? null}>
     <WithLocalKv background="#F4E9D2">
       {(kv) => (
         <Inner
@@ -60,6 +62,7 @@ function ValleyModule({ context, host }: GameModuleProps) {
         />
       )}
     </WithLocalKv>
+    </HostMenuContext.Provider>
   );
 }
 

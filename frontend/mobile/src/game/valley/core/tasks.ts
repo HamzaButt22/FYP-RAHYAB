@@ -19,7 +19,8 @@ export interface Step {
 export interface TaskDef {
   id: string;
   place: string;
-  blurb: string;
+  /** what the student will do there, in plain words: this is what they choose between */
+  job: string;
   glyph: Glyph;
   /** hue used for the card accent; colours are decorative and never the only cue */
   tint: string;
@@ -31,52 +32,55 @@ export interface TaskDef {
 const req = (id: string, label: string): Step => ({ id, label, optional: false });
 const opt = (id: string, label: string): Step => ({ id, label, optional: true });
 
+// The words are simple English on purpose, and every label says what the hand really does on that step
+// (game/minigames/kinds.ts). Ids, order and the required/optional split carry the evidence: never change those here.
+
 // ---- Level 2: Crossroads Caravan (from the original level 10) ----------------------------------
 export const CARAVAN_TASKS: TaskDef[] = [
-  { id: 'wheel_workshop', place: 'Wainwright’s Yard', blurb: 'A wagon wheel is cracked. Timber, tools and grease are ready.', glyph: 'wheel', tint: '#C9874B', expectedMs: 30000,
-    steps: [req('pull', 'Pull out the cracked spoke'), req('fit', 'Fit a new spoke'), req('spin', 'Spin-test the wheel'), opt('bolts', 'Tighten the bolts'), opt('grease', 'Grease the axle')] },
-  { id: 'lantern_riddle', place: 'Observatory Hill', blurb: 'The lanterns burn dim and nobody knows why.', glyph: 'lantern', tint: '#5B8BC9', expectedMs: 30000,
-    steps: [req('a', 'Test oil sample A'), req('b', 'Test oil sample B'), req('note', 'Write down what you found'), opt('c', 'Test a third sample'), opt('log', 'Read the old wick log')] },
-  { id: 'mural_wall', place: 'The Painted Wall', blurb: 'A blank wall and a box of colours.', glyph: 'brush', tint: '#D2607F', expectedMs: 30000,
-    steps: [req('t1', 'Paint the first tile'), req('t2', 'Paint the second tile'), req('t3', 'Paint the third tile'), opt('mix', 'Mix a brand-new colour'), opt('motif', 'Add your own motif')] },
-  { id: 'fireside_circle', place: 'Fireside Camp', blurb: 'Travellers rest by a fire. Some look worn out.', glyph: 'fire', tint: '#E08A3C', expectedMs: 30000,
-    steps: [req('listen', 'Listen to a tired traveller'), req('food', 'Share some food'), req('way', 'Show someone the way'), opt('more', 'Help two more travellers'), opt('wood', 'Fetch firewood for everyone')] },
-  { id: 'market_square', place: 'The Bazaar', blurb: 'Stalls, hagglers and a crowd waiting to be persuaded.', glyph: 'coins', tint: '#C2A23A', expectedMs: 30000,
-    steps: [req('greet', 'Greet a stall owner'), req('price', 'Agree a fair price'), req('deal', 'Close the deal'), opt('pitch', 'Pitch to the crowd'), opt('recruit', 'Recruit a helper')] },
-  { id: 'ledger_tower', place: 'Ledger House', blurb: 'Crates are stacked in the wrong order.', glyph: 'ledger', tint: '#5E9C8E', expectedMs: 30000,
-    steps: [req('sort', 'Sort the crates by number'), req('check', 'Check them against the list'), req('stamp', 'Stamp the ledger'), opt('recount', 'Recount once more'), opt('labels', 'Label the shelves')] },
+  { id: 'wheel_workshop', place: 'The Wheel Yard', job: 'Fix a broken cart wheel', glyph: 'wheel', tint: '#C9874B', expectedMs: 30000,
+    steps: [req('pull', 'Take out the broken piece'), req('fit', 'Put in a new piece'), req('spin', 'Spin the wheel to test it'), opt('bolts', 'Make the bolts tight'), opt('grease', 'Put oil on the wheel')] },
+  { id: 'lantern_riddle', place: 'Lantern Hill', job: 'Find out why the lamps are weak', glyph: 'lantern', tint: '#5B8BC9', expectedMs: 30000,
+    steps: [req('a', 'Put some oil in the lamp'), req('b', 'Test how well it burns'), req('note', 'Write down what you found'), opt('c', 'Test one more oil'), opt('log', 'Read the old notes')] },
+  { id: 'mural_wall', place: 'The Painted Wall', job: 'Paint a picture on a wall', glyph: 'brush', tint: '#D2607F', expectedMs: 30000,
+    steps: [req('t1', 'Paint the first tile'), req('t2', 'Paint the second tile'), req('t3', 'Paint the third tile'), opt('mix', 'Mix a new colour'), opt('motif', 'Add your own pattern')] },
+  { id: 'fireside_circle', place: 'Fireside Camp', job: 'Help a tired traveller', glyph: 'fire', tint: '#E08A3C', expectedMs: 30000,
+    steps: [req('listen', 'Listen to the traveller'), req('food', 'Share some food'), req('way', 'Show them the way'), opt('more', 'Help two more people'), opt('wood', 'Bring wood for the fire')] },
+  { id: 'market_square', place: 'The Bazaar', job: 'Make a deal in the market', glyph: 'coins', tint: '#C2A23A', expectedMs: 30000,
+    steps: [req('greet', 'Say hello to the shopkeeper'), req('price', 'Offer a fair price'), req('deal', 'Shake hands on the deal'), opt('pitch', 'Talk to the crowd'), opt('recruit', 'Ask for a helper')] },
+  { id: 'ledger_tower', place: 'The Store House', job: 'Put the boxes in order', glyph: 'ledger', tint: '#5E9C8E', expectedMs: 30000,
+    steps: [req('sort', 'Put the boxes on the shelf'), req('check', 'Check each box'), req('stamp', 'Stamp the record book'), opt('recount', 'Count them again'), opt('labels', 'Put a label on the shelf')] },
 ];
 
 // ---- Level 4: The Makers' Workshop (from the original level 7) ---------------------------------
 export const WORKSHOP_TASKS: TaskDef[] = [
-  { id: 'repair_pump', place: 'Pump bench', blurb: 'The village water pump squeaks and leaks.', glyph: 'pump', tint: '#C9874B', expectedMs: 25000,
-    steps: [req('open', 'Open the pump casing'), req('seal', 'Replace the worn seal'), req('test', 'Test the water flow'), opt('oil', 'Oil the handle')] },
-  { id: 'plant_lab', place: 'Garden lab', blurb: 'Two bean plants grow differently. Why?', glyph: 'flask', tint: '#5B8BC9', expectedMs: 25000,
-    steps: [req('measure', 'Measure both plants'), req('soil', 'Test the soil'), req('conclude', 'Write a conclusion'), opt('repeat', 'Repeat the test to be sure')] },
-  { id: 'poster_studio', place: 'Poster studio', blurb: 'The open day needs a poster.', glyph: 'poster', tint: '#D2607F', expectedMs: 25000,
-    steps: [req('colours', 'Choose the colours'), req('draw', 'Sketch the picture'), req('letter', 'Letter the title'), opt('variant', 'Try a second design')] },
-  { id: 'teach_timetable', place: 'Learning corner', blurb: 'A younger student is lost with their study timetable.', glyph: 'book', tint: '#E08A3C', expectedMs: 25000,
-    steps: [req('ask', 'Ask what is hard'), req('explain', 'Explain one step'), req('practise', 'Practise it together'), opt('encourage', 'Write them an encouraging note')] },
-  { id: 'open_day_stall', place: 'Event desk', blurb: 'The open day needs a sponsor and a team.', glyph: 'stall', tint: '#C2A23A', expectedMs: 25000,
-    steps: [req('call', 'Call a local shop'), req('pitch', 'Pitch the idea'), req('team', 'Put a team together'), opt('stretch', 'Ask for a bigger sponsorship')] },
-  { id: 'sort_records', place: 'Records office', blurb: 'Visitor forms are mixed up.', glyph: 'files', tint: '#5E9C8E', expectedMs: 25000,
-    steps: [req('sort', 'Sort forms by date'), req('verify', 'Check against the rule sheet'), req('file', 'File them away'), opt('index', 'Make an index card')] },
+  { id: 'repair_pump', place: 'Pump bench', job: 'Fix a water pump', glyph: 'pump', tint: '#C9874B', expectedMs: 25000,
+    steps: [req('open', 'Open the pump'), req('seal', 'Put in a new part'), req('test', 'Test the water'), opt('oil', 'Make the handle tight')] },
+  { id: 'plant_lab', place: 'Garden lab', job: 'Find out why a plant is weak', glyph: 'flask', tint: '#5B8BC9', expectedMs: 25000,
+    steps: [req('measure', 'Put the soil in the test bottle'), req('soil', 'Test the soil'), req('conclude', 'Write down what you found'), opt('repeat', 'Test one more time')] },
+  { id: 'poster_studio', place: 'Poster studio', job: 'Make a colourful poster', glyph: 'poster', tint: '#D2607F', expectedMs: 25000,
+    steps: [req('colours', 'Colour the first part'), req('draw', 'Colour the second part'), req('letter', 'Colour the third part'), opt('variant', 'Mix a new colour')] },
+  { id: 'teach_timetable', place: 'Learning corner', job: 'Help a younger student study', glyph: 'book', tint: '#E08A3C', expectedMs: 25000,
+    steps: [req('ask', 'Listen to what is hard'), req('explain', 'Give them a study plan'), req('practise', 'Practise together'), opt('encourage', 'Tell them “well done”')] },
+  { id: 'open_day_stall', place: 'Event desk', job: 'Get a shop to support our event', glyph: 'stall', tint: '#C2A23A', expectedMs: 25000,
+    steps: [req('call', 'Say hello to the shop owner'), req('pitch', 'Show them your plan'), req('team', 'Shake hands on it'), opt('stretch', 'Talk to the crowd')] },
+  { id: 'sort_records', place: 'Records office', job: 'Put the forms in order', glyph: 'files', tint: '#5E9C8E', expectedMs: 25000,
+    steps: [req('sort', 'Put the forms on the shelf'), req('verify', 'Check each form'), req('file', 'Stamp the record book'), opt('index', 'Count them again')] },
 ];
 
 // ---- Level 7: Riverside Park Day (simplified from the original level 8) --------------------------
 export const PARK_TASKS: TaskDef[] = [
-  { id: 'park_repair', place: 'Repair yard', blurb: 'The fountain and benches need fixing.', glyph: 'wrench', tint: '#C9874B', expectedMs: 15000,
-    steps: [req('fix', 'Fix a broken bench'), opt('extra', 'Also fix the fountain tap')] },
-  { id: 'park_survey', place: 'Survey hut', blurb: 'Is the pond water safe for the day?', glyph: 'magnifier', tint: '#5B8BC9', expectedMs: 15000,
-    steps: [req('sample', 'Test a water sample'), opt('extra', 'Compare with last year’s data')] },
-  { id: 'park_design', place: 'Design studio', blurb: 'The park needs signs and decorations.', glyph: 'palette', tint: '#D2607F', expectedMs: 15000,
-    steps: [req('sign', 'Design a welcome sign'), opt('extra', 'Plan the flower colours')] },
-  { id: 'park_volunteers', place: 'Community room', blurb: 'Neighbours want to help but need guidance.', glyph: 'hands', tint: '#E08A3C', expectedMs: 15000,
-    steps: [req('guide', 'Guide a group of volunteers'), opt('extra', 'Check on an elderly neighbour')] },
-  { id: 'park_sponsors', place: 'Business office', blurb: 'More funds would help the day.', glyph: 'megaphone', tint: '#C2A23A', expectedMs: 15000,
-    steps: [req('pitch', 'Convince a sponsor'), opt('extra', 'Plan a small food stall')] },
-  { id: 'park_permits', place: 'Records office', blurb: 'Forms and schedules must be in order.', glyph: 'clipboard', tint: '#5E9C8E', expectedMs: 15000,
-    steps: [req('forms', 'Complete the permit forms'), opt('extra', 'Make the volunteer rota')] },
+  { id: 'park_repair', place: 'Repair yard', job: 'Fix a broken bench', glyph: 'wrench', tint: '#C9874B', expectedMs: 15000,
+    steps: [req('fix', 'Put a new part on the bench'), opt('extra', 'Make the bolts tight')] },
+  { id: 'park_survey', place: 'Survey hut', job: 'Test the pond water', glyph: 'magnifier', tint: '#5B8BC9', expectedMs: 15000,
+    steps: [req('sample', 'Look closely at the pond water'), opt('extra', 'Test one more time')] },
+  { id: 'park_design', place: 'Design studio', job: 'Colour the welcome sign', glyph: 'palette', tint: '#D2607F', expectedMs: 15000,
+    steps: [req('sign', 'Colour the sign'), opt('extra', 'Mix a new colour')] },
+  { id: 'park_volunteers', place: 'Community room', job: 'Guide the new helpers', glyph: 'hands', tint: '#E08A3C', expectedMs: 15000,
+    steps: [req('guide', 'Show a helper what to do'), opt('extra', 'Help two more people')] },
+  { id: 'park_sponsors', place: 'Business office', job: 'Ask a shop for support', glyph: 'megaphone', tint: '#C2A23A', expectedMs: 15000,
+    steps: [req('pitch', 'Make them an offer'), opt('extra', 'Talk to the crowd')] },
+  { id: 'park_permits', place: 'Records office', job: 'Put the park forms in order', glyph: 'clipboard', tint: '#5E9C8E', expectedMs: 15000,
+    steps: [req('forms', 'Put the forms on the shelf'), opt('extra', 'Count them again')] },
 ];
 
 export interface RoleDef {

@@ -5,7 +5,7 @@
 import { VALLEY_AREAS } from '../core/levels/interestLevels.ts';
 import type { JourneyState } from '../core/progress.ts';
 import { JOURNEY } from '../core/journey.ts';
-import { ALL_TASKS, PARK_TASKS, WORKSHOP_TASKS } from '../core/tasks.ts';
+import { PARK_TASKS, WORKSHOP_TASKS } from '../core/tasks.ts';
 import type { Pos, TileMap, WorldObject } from './engine/tilemap.ts';
 
 // ------------------------------------------------------------------ the valley (hub + level 1)
@@ -66,7 +66,7 @@ export function valleyMap(j: JourneyState, visited: readonly string[]): TileMap 
   if (gateOpen) rows[VALLEY_GATE.y] = rows[VALLEY_GATE.y].replace('G', 'g');
   const objects: WorldObject[] = [];
   const allDone = j.completed.length === JOURNEY.length;
-  objects.push({ id: 'mehr', ...(gateOpen ? MEHR_INSIDE : MEHR_SPOT), sprite: 'mehr', action: 'Talk', name: 'Ustad Mehr', solid: true, highlight: (!gateOpen && visited.length === 0) || allDone });
+  objects.push({ id: 'mehr', ...(gateOpen ? MEHR_INSIDE : MEHR_SPOT), sprite: 'mehr', action: 'Talk', name: 'Ustad Mehr', solid: true, highlight: allDone });
   for (const a of VALLEY_AREAS) {
     const p = SIGN_SPOTS[a.id];
     objects.push({ id: `sign:${a.id}`, ...p, sprite: `sign:${a.id}`, action: 'Read sign', solid: true, done: visited.includes(a.id) });
@@ -81,30 +81,6 @@ export function valleyMap(j: JourneyState, visited: readonly string[]): TileMap 
       action: done ? 'Visit' : next ? (j.levelStates[l.id] !== undefined ? 'Continue' : 'Enter') : 'Locked' });
   }
   return { rows, objects };
-}
-
-// ------------------------------------------------------------------ Crossroads Caravan fork
-export const FORK_ROWS = [
-  'TTTTTTTTT',
-  'T=TT=TT=T',
-  'T=..=..=T',
-  'T=..=..=T',
-  'T=======T',
-  'T...=...T',
-  'T,..=..,T',
-  'T...=...T',
-  'TTTTTTTTT',
-];
-export const FORK_START: Pos = { x: 4, y: 7 };
-export const FORK_EXITS: Pos[] = [{ x: 1, y: 1 }, { x: 4, y: 1 }, { x: 7, y: 1 }];
-export const CAMP_SPOT: Pos = { x: 7, y: 6 };
-
-export function forkMap(offered: string[]): TileMap {
-  const objects: WorldObject[] = offered.map((tid, i) => ({
-    id: `road:${i}`, ...FORK_EXITS[i], sprite: `task:${tid}`, name: ALL_TASKS[tid].place, trigger: true, tint: ALL_TASKS[tid].tint,
-  }));
-  objects.push({ id: 'camp', ...CAMP_SPOT, sprite: 'tent', action: 'Make camp', name: 'Camp', solid: true });
-  return { rows: FORK_ROWS, objects };
 }
 
 // ------------------------------------------------------------------ Makers' Workshop interior
@@ -126,10 +102,10 @@ export const DOOR_SPOT: Pos = { x: 4, y: 9 };
 
 export function workshopMap(rounds: Record<string, number>, canPick: (id: string) => boolean, canClose: boolean): TileMap {
   const objects: WorldObject[] = WORKSHOP_TASKS.map((t, i) => ({
-    id: `bench:${t.id}`, ...BENCH_SPOTS[i], sprite: `task:${t.id}`, name: t.place, solid: true, tint: t.tint,
+    id: `bench:${t.id}`, ...BENCH_SPOTS[i], sprite: `task:${t.id}`, name: t.job, named: true, solid: true, tint: t.tint,
     action: canPick(t.id) ? 'Work here' : 'Full', locked: !canPick(t.id), done: (rounds[t.id] ?? 0) > 0,
   }));
-  objects.push({ id: 'door', ...DOOR_SPOT, sprite: 'door', name: 'Exit', solid: true, action: canClose ? 'Close for the day' : 'Not yet', highlight: canClose });
+  objects.push({ id: 'door', ...DOOR_SPOT, sprite: 'door', name: 'Exit', solid: true, action: canClose ? 'Leave' : 'Not yet', highlight: canClose });
   return { rows: WORKSHOP_ROWS, objects };
 }
 
@@ -155,7 +131,7 @@ export const MAYOR_SPOT: Pos = { x: 4, y: 10 };
 
 export function parkMap(needMayor: boolean, working: boolean): TileMap {
   const objects: WorldObject[] = PARK_TASKS.map((t, i) => ({
-    id: `site:${t.id}`, ...SITE_SPOTS[i], sprite: `task:${t.id}`, name: t.place, solid: true, tint: t.tint,
+    id: `site:${t.id}`, ...SITE_SPOTS[i], sprite: `task:${t.id}`, name: t.job, named: true, solid: true, tint: t.tint,
     action: needMayor || working ? 'Talk to the mayor first' : 'Work here', locked: needMayor,
   }));
   objects.push({ id: 'mayor', ...MAYOR_SPOT, sprite: 'mayor', name: 'Mayor Saima', action: 'Talk', solid: true, highlight: needMayor });

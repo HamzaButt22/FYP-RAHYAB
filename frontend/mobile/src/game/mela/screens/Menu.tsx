@@ -6,6 +6,7 @@ import { useBack, useMusic } from '../app/hooks';
 import { SaveCorrupt } from '../logic/storage';
 import { useL } from '../ui/layout';
 import { Bg, Btn, Bubble, Char, Check, IconBtn, Img, Panel, Pill, Ribbon, T, Tap, useAppear } from '../ui/kit';
+import { Say } from '../ui/Say';
 import { c, CREAM, INK, INK2, LILAC, WHITE } from '../ui/theme';
 
 // =============================================================================== main menu
@@ -148,6 +149,7 @@ export function Avatar({ consent }: { consent: boolean }) {
   useMusic('mus_menu_theme');
   const [sel, setSel] = useState(1);
   const [name, setName] = useState('');
+  const known = app.session.playerName; // from the student's profile: nothing to type
   useBack(() => app.toMenu());
   const cx = L.cx;
   const gx = cx - 30;
@@ -161,7 +163,10 @@ export function Avatar({ consent }: { consent: boolean }) {
     <View style={{ flex: 1, backgroundColor: '#FCEFD8' }}>
       <Ribbon x={cx - 280} y={18} w={560} h={70} text="Choose your volunteer!" color="pink" size={34} />
       <View style={[L.box(cx - 560, 150, 420, 420), { borderRadius: 210 * L.s, backgroundColor: 'rgba(255,255,255,0.6)' }]} />
-      <Panel at={[cx - 560, 520, 420, 70]} fill={c('yellow')} radius={35} lip={6} lipColor="#D99A0B" />
+      <Panel at={[cx - 560, 552, 420, 70]} fill={c('yellow')} radius={35} lip={6} lipColor="#D99A0B">
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>{known ? <T size={30} font="baloo" lines={1}>{known}</T> : null}</View>
+      </Panel>
+      <Say id="avatar" text="Choose your volunteer. Tap a picture, then tap That's me." x={L.left} y={16} />
       <Char key={sel} kind={`av${sel}`} x={cx - 350} y={552} h={390} pose="wave" expr="happy" />
       {Array.from({ length: 8 }, (_, i) => {
         const x = gx + (i % 4) * (tile + 14);
@@ -181,28 +186,32 @@ export function Avatar({ consent }: { consent: boolean }) {
         );
       })}
       <Check x={gx + (sel % 4) * (tile + 14) + tile - 6} y={110 + Math.floor(sel / 4) * (tile + 22) - 2} />
-      <View style={[L.box(gx, 456, 640, 40), { flexDirection: 'row', alignItems: 'flex-end' }]}>
-        <T size={26} font="baloo">Nickname</T>
-        <T size={19} font="nunito_x" color={INK2} style={{ marginLeft: 10 * L.s, marginBottom: 3 * L.s }}>(optional)</T>
-      </View>
-      <View style={[L.box(gx, 500, 400, 80), { borderRadius: 22 * L.s, borderWidth: 3.4 * L.s, borderColor: INK, backgroundColor: WHITE, justifyContent: 'center', paddingHorizontal: 18 * L.s }]}>
-        <TextInput
-          value={name}
-          onChangeText={(t) => setName(t.replace(/[^A-Za-z0-9 .'-]/g, '').slice(0, 12))}
-          placeholder="Type a nickname"
-          placeholderTextColor={INK2}
-          maxLength={12}
-          autoCorrect={false}
-          autoComplete="off"
-          returnKeyType="done"
-          style={{ fontFamily: 'Nunito-Bold', fontSize: 28 * L.s, color: INK, padding: 0 }}
-          accessibilityLabel="Nickname (optional)"
-        />
-      </View>
+      {known ? null : (
+        <>
+          <View style={[L.box(gx, 456, 640, 40), { flexDirection: 'row', alignItems: 'flex-end' }]}>
+            <T size={26} font="baloo">Nickname</T>
+            <T size={19} font="nunito_x" color={INK2} style={{ marginLeft: 10 * L.s, marginBottom: 3 * L.s }}>(optional)</T>
+          </View>
+          <View style={[L.box(gx, 500, 400, 80), { borderRadius: 22 * L.s, borderWidth: 3.4 * L.s, borderColor: INK, backgroundColor: WHITE, justifyContent: 'center', paddingHorizontal: 18 * L.s }]}>
+            <TextInput
+              value={name}
+              onChangeText={(t) => setName(t.replace(/[^A-Za-z0-9 .'-]/g, '').slice(0, 12))}
+              placeholder="Type a nickname"
+              placeholderTextColor={INK2}
+              maxLength={12}
+              autoCorrect={false}
+              autoComplete="off"
+              returnKeyType="done"
+              style={{ fontFamily: 'Nunito-Bold', fontSize: 28 * L.s, color: INK, padding: 0 }}
+              accessibilityLabel="Nickname (optional)"
+            />
+          </View>
+        </>
+      )}
       <Btn at={[gx + 420, 496, 220, 92]} label="That's me!" size={32} pulse onPress={confirm} testID="thats_me" />
       <View style={[L.box(gx, 604, 640, 34), { flexDirection: 'row', alignItems: 'center' }]}>
-        <Img src="ui/icon_lock" style={{ width: 20 * L.s, height: 20 * L.s, marginRight: 8 * L.s }} />
-        <T size={18} font="nunito_x" color={INK2}>Nickname only, not your real name. It stays on this phone.</T>
+        {known ? null : <Img src="ui/icon_lock" style={{ width: 20 * L.s, height: 20 * L.s, marginRight: 8 * L.s }} />}
+        <T size={18} font="nunito_x" color={INK2}>{known ? 'Tap the volunteer you like. Then tap “That’s me!”' : 'Nickname only, not your real name. It stays on this phone.'}</T>
       </View>
       <Btn at={[L.left, 620, 170, 80]} label="Leave" icon="back" color="cream" size={26} onPress={() => app.toMenu()} />
     </View>

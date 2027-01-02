@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { useRouter } from '../nav.tsx';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useGame, useTheme } from '../state/GameProvider.tsx';
 import { nextAction, weekTitle } from '../state/flow.ts';
 import { type ScoredWeek } from '../assessment/types.ts';
@@ -16,6 +17,17 @@ import { DialogueStep } from '../screens/session/DialogueStep.tsx';
 import { PlannerStep } from '../screens/session/PlannerStep.tsx';
 import { ChoiceStep, PlannedStep } from '../screens/session/ActivitySteps.tsx';
 import { BuildStep, CompleteStep, LetterStep, PracticePuzzleStep, PuzzleStep, TourStep } from '../screens/session/OtherSteps.tsx';
+
+/** What to do on this step, in one short sentence. Steps that change as they go say it themselves. */
+const TODO: Record<string, string> = {
+  season: 'Read about this week. Then tap the button below.',
+  dialogue: 'Read what they say. Then tap Next.',
+  planner: 'Tap 3 jobs you would like. Tap your favourite first.',
+  puzzle: 'Read the question. Look at the pictures. Then give your answer. There is no clock.',
+  practice_puzzle: 'This one is only for practice. Try it and see how puzzles work.',
+  build: 'Tap the button to finish the building.',
+  letter: 'Open the letter and read it.',
+};
 
 /** Runs the current week's session one step at a time. Progress is saved after every step. */
 export default function Play() {
@@ -61,9 +73,19 @@ export default function Play() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 260, backgroundColor: sky[0], opacity: 0.55 }} />
+      <Svg style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
+        <Defs>
+          <LinearGradient id="season" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={sky[0]} stopOpacity={0.6} />
+            <Stop offset="0.7" stopColor={sky[0]} stopOpacity={0} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100" height="100" fill="url(#season)" />
+      </Svg>
       <View style={{ paddingTop: insets.top + space.sm, paddingHorizontal: space.md, paddingBottom: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <IconButton icon="pause" label="Pause" tone="primary" onPress={() => router.push('/pause')} testID="pause" />
+        <IconButton icon="home" label="Home. Your progress is saved." onPress={() => router.replace('/exit')} testID="home" />
+        {router.appMenu ? <IconButton icon="skip" label="Skip this game" onPress={router.appMenu.skip} testID="skip-game" /> : null}
         <View style={{ flex: 1, gap: 4 }}>
           <GText variant="label" numberOfLines={1}>{weekTitle(week).toUpperCase()}</GText>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -76,8 +98,16 @@ export default function Play() {
           <GText variant="label">{s.town.grant}</GText>
         </View>
       </View>
-      <ScrollView ref={scroll} contentContainerStyle={{ padding: space.md, paddingBottom: insets.bottom + space.xxl, gap: space.md }} keyboardShouldPersistTaps="handled">
-        <View key={`${week}-${se.stepIndex}`}>{body}</View>
+      <ScrollView ref={scroll} contentContainerStyle={{ padding: space.md, paddingBottom: insets.bottom + space.xxl, gap: space.md, flexGrow: 1, justifyContent: step.kind === 'dialogue' ? 'center' : 'flex-start' }} keyboardShouldPersistTaps="handled">
+        <View key={`${week}-${se.stepIndex}`} style={{ gap: space.md }}>
+          {TODO[step.kind] ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: c.bgAlt }}>
+              <Icon name="hands" size={20} color={c.primaryDeep} />
+              <GText variant="small" style={{ flex: 1 }}>{TODO[step.kind]}</GText>
+            </View>
+          ) : null}
+          {body}
+        </View>
       </ScrollView>
     </View>
   );

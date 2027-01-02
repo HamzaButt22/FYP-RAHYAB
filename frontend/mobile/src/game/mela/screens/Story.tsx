@@ -6,6 +6,7 @@ import { useBack, useMusic, useOnce } from '../app/hooks';
 import { content, Line } from '../logic/content';
 import { useL } from '../ui/layout';
 import { Bg, Btn, Bubble, Char, IconBtn, Img, Panel, Pill, Portrait, T, useAppear, useLoop, useMotion, useTypewriter } from '../ui/kit';
+import { Say } from '../ui/Say';
 import { c, CREAM, INK, INK2, LILAC, NAME_COLOR, NAMES, WHITE } from '../ui/theme';
 
 const avatarOf = (app: ReturnType<typeof useApp>) => (app.session.active ? `av${app.session.profile!.avatar}` : 'av1');
@@ -16,16 +17,18 @@ export function Story() {
   const app = useApp();
   useMusic('mus_menu_theme');
   const beats = content.dialogues.story;
-  const [i, setI] = useState(0);
+  const [i, setI] = useState(() => app.session.sceneLine('story', beats.length));
   const [skipType, setSkipType] = useState(false);
   const { shown, done } = useTypewriter(beats[i].caption, skipType);
   const finish = () => {
+    app.session.showLine('story', null);
     app.session.storyDone();
     app.route();
   };
   const advance = () => {
     if (!done) return setSkipType(true);
     if (i < beats.length - 1) {
+      app.session.showLine('story', i + 1);
       setI(i + 1);
       setSkipType(false);
       app.sfx('sfx_page_turn', 0.5);
@@ -52,7 +55,8 @@ export function Story() {
         </Panel>
       </View>
       <Btn at={[cx + 380, 486, 190, 90]} label={i < beats.length - 1 ? 'Next' : "Let's go"} icon="next" color="yellow" size={30} onPress={advance} pulse={done} />
-      <Btn at={[L.right - 150, 18, 150, 70]} label="Skip" color="cream" size={24} onPress={finish} testID="skip" />
+      <Say id={`story:${i}`} text={beats[i].caption} x={L.left} y={16} />
+      <Btn at={[L.right - 190, 18, 190, 70]} label="Skip story" color="cream" size={24} onPress={finish} testID="skip" />
       <View pointerEvents="none" style={[L.box(cx - 120, 662, 240, 24), { flexDirection: 'row', justifyContent: 'center' }]}>
         {beats.map((_, k) => (
           <View key={k} style={{ width: (k === i ? 40 : 18) * L.s, height: 18 * L.s, borderRadius: 9 * L.s, marginHorizontal: 5 * L.s, borderWidth: 2.4 * L.s, borderColor: INK, backgroundColor: k <= i ? c('pink') : WHITE }} />
@@ -162,7 +166,8 @@ export function Dialogue({ lines, bg, onDone, music, crowd, gameplay = true }: {
   const L = useL();
   const app = useApp();
   useMusic(music);
-  const [i, setI] = useState(0);
+  const scene = `${app.session.active ? app.session.progress.day : 0}:${lines[0].text}`;
+  const [i, setI] = useState(() => app.session.sceneLine(scene, lines.length));
   const [skipType, setSkipType] = useState(false);
   const [log, setLog] = useState(false);
   const finished = useRef(false);
@@ -171,6 +176,7 @@ export function Dialogue({ lines, bg, onDone, music, crowd, gameplay = true }: {
   const finish = () => {
     if (finished.current) return;
     finished.current = true;
+    app.session.showLine(scene, null);
     onDone();
   };
   const advance = () => {
@@ -178,6 +184,7 @@ export function Dialogue({ lines, bg, onDone, music, crowd, gameplay = true }: {
     if (!done) return setSkipType(true);
     if (i < lines.length - 1) {
       const ni = i + 1;
+      app.session.showLine(scene, ni);
       setI(ni);
       setSkipType(false);
       if (lines[ni].speaker === 'hudhud') app.sfx(`sfx_hudhud_chirp_0${1 + (ni % 3)}`, 0.5);
@@ -218,8 +225,9 @@ export function Dialogue({ lines, bg, onDone, music, crowd, gameplay = true }: {
         <T size={17} font="nunito_x" color={WHITE} align="center" fixed>Tap anywhere to continue</T>
       </View>
       {gameplay ? <IconBtn x={L.left} y={16} icon="pause" bg="yellow" label="Pause" onPress={() => app.push({ name: 'pause' })} /> : null}
-      <Btn at={[L.right - 290, 18, 130, 70]} label="Log" color="cream" size={24} onPress={() => setLog(!log)} />
-      <Btn at={[L.right - 146, 18, 146, 70]} label="Skip" color="cream" size={24} onPress={finish} testID="skip" />
+      <Say id={`line:${i}`} text={`${NAMES[sp] ?? sp} says: ${line.text}`} x={L.right - 420} y={14} />
+      <Btn at={[L.right - 334, 18, 130, 70]} label="Log" color="cream" size={24} onPress={() => setLog(!log)} />
+      <Btn at={[L.right - 190, 18, 190, 70]} label="Skip talk" color="cream" size={24} onPress={finish} testID="skip" />
       {log ? (
         <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(27,23,51,0.65)' }]} onPress={() => setLog(false)}>
           <Panel at={[cx - 450, 70, 900, 580]} radius={26} lip={8}>

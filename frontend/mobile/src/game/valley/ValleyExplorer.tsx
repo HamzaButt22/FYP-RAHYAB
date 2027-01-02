@@ -49,7 +49,7 @@ const LEVEL_SCREENS: Record<Exclude<PlayableLevelId, 'valley_gate'>, React.Compo
 };
 
 /** the only stop finished inside the valley itself is the gate; its message is shown after the journal page */
-const GATE_OPEN_TEXT = 'The gate creaks open! Walk up the path to your first stop.';
+const GATE_OPEN_TEXT = 'The gate is open! Tap “Take me there” at the top to go to your next stop.';
 
 type View_ =
   | { name: 'loading' }
@@ -77,6 +77,12 @@ export function ValleyExplorer({ adapter }: { adapter: RahYaabHostAdapter }) {
       },
     };
   }, [adapter]);
+  // Soft music while the game is open, quiet when the app is not in front.
+  useEffect(() => {
+    valleyFx.startMusic();
+    const sub = AppState.addEventListener('change', (st) => valleyFx.suspend(st !== 'active'));
+    return () => { sub.remove(); valleyFx.dispose(); };
+  }, []);
   return (
     <SafeAreaProvider>
       {/* A full-screen landscape game, like Apna Mela (G07-G12): the clock sat on top of the task header */}
@@ -142,8 +148,10 @@ function ValleyExplorerInner({ adapter }: { adapter: RahYaabHostAdapter }) {
   /** the events the coin count is worked out from: loaded from storage, then kept up to date as events happen */
   const coinEvents = useRef<AssessmentEvent[]>([]);
   const refreshCoins = useCallback(async (s: GameSession) => {
-    coinEvents.current = [...await s.events()];
-    setCoins(coinsFromEvents(coinEvents.current));
+    try {
+      coinEvents.current = [...await s.events()];
+      setCoins(coinsFromEvents(coinEvents.current));
+    } catch { /* the coin count is decoration: keep the last one */ }
   }, []);
   useEffect(() => valleyFx.onCoinEvent((e) => {
     if (coinEvents.current.some((x) => x.event_id === e.event_id)) return;
@@ -158,8 +166,8 @@ function ValleyExplorerInner({ adapter }: { adapter: RahYaabHostAdapter }) {
   // Open (or resume) the session. Cancelled if the module unmounts before storage answers.
   useEffect(() => {
     let alive = true;
-    GameSession.open(adapter).then(
-      async ({ session: s }) => {
+    const open = async () => {
+        const { session: s } = await GameSession.open(adapter);
         if (!alive) { s.sync.stop(); return; }
         const prefs = await s.store.getPrefs<{ look: AvatarLook; pos: Pos | null; facing: Dir; orientation?: GameOrientation }>(adapter.studentId);
         if (!alive) { s.sync.stop(); return; }
@@ -171,13 +179,12 @@ function ValleyExplorerInner({ adapter }: { adapter: RahYaabHostAdapter }) {
         void refreshCoins(s);
         const active = s.journey.activeLevel && s.journey.activeLevel !== 'valley_gate' ? JOURNEY.find((l) => l.id === s.journey.activeLevel) : undefined;
         setView(!prefs?.look ? { name: 'creator', first: true } : active ? { name: 'intro', level: active, resuming: true } : nextView(s));
-      },
-      (e) => {
+    };
+    open().catch((e) => {
         if (!alive) return;
         if (e instanceof ConsentRequiredError) setView({ name: 'blocked', message: 'Please finish the consent step in RahYaab first. Nothing has been recorded.' });
-        else setView({ name: 'error', message: String((e as Error)?.message ?? e) });
-      },
-    );
+        else { console.error('the valley did not open', e); setView({ name: 'error', message: 'The valley did not open. Your saved place is safe. Tap Try again.' }); }
+    });
     return () => { alive = false; };
   }, [adapter, attempt, refreshCoins, nextView]);
 
@@ -225,8 +232,7 @@ function ValleyExplorerInner({ adapter }: { adapter: RahYaabHostAdapter }) {
     return (
       <Screen footer={<>{view.name === 'error' ? <Button label="Try again" onPress={() => { setView({ name: 'loading' }); setAttempt((n) => n + 1); }} /> : null}<Button label="Back to RahYaab" variant="secondary" onPress={adapter.onExit} /></>}>
         <View style={{ height: space.xl }} />
-        <Guide>{view.name === 'blocked' ? view.message : 'Something went wrong while opening the game. Your saved progress is safe.'}</Guide>
-        {view.name === 'error' ? <Text style={type.small}>{view.message}</Text> : null}
+        <Guide>{view.message}</Guide>
       </Screen>
     );
   }
@@ -256,7 +262,7 @@ function ValleyExplorerInner({ adapter }: { adapter: RahYaabHostAdapter }) {
     case 'level': {
       const LevelScreen = LEVEL_SCREENS[view.level.id as Exclude<PlayableLevelId, 'valley_gate'>];
       return <LevelScreen key={view.level.id} session={s} look={look} coins={coins} onBack={toMap}
-        onComplete={() => { void refreshCoins(s); setView(nextView(s, `★ You finished ${view.level.title}! New stamp and +20 coins. ${s.journey.completed.length === JOURNEY.length ? 'Come and talk to me — your journey is complete!' : 'Follow the path to the next “!”.'}`)); }} />;
+        onComplete={() => { void refreshCoins(s); setView(nextView(s, `★ You finished ${view.level.title}! New stamp and +20 coins. ${s.journey.completed.length === JOURNEY.length ? 'You have done every stop! Tap “Take me there” to talk to me.' : 'Tap “Take me there” at the top to go to the next one.'}`)); }} />;
     }
     case 'reflection':
       return <Reflection onDone={async ({ favourite, feeling }) => {
@@ -270,7 +276,8 @@ function ValleyExplorerInner({ adapter }: { adapter: RahYaabHostAdapter }) {
         // The game's own summary of the student's interests is not shown: the app's results screen (computed
         // on the server from the choices the app has already received) replaces it. Its local copy of the
         // event log is no longer needed once the journey is finished, so it is removed (data minimisation).
-        await s.finish();
+        // Its summary is not used, so a fault in it must not keep the student on this page.
+        try { await s.finish(); } catch (e) { console.error('journey summary failed', e); }
         afterHandoff.current = () => { void s.purgeIfDelivered(); };
         setView({ name: 'handoff' });
       }} />;

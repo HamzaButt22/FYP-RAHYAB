@@ -9,7 +9,7 @@ import { audio } from '../../services/audio.ts';
 import { feedback } from '../../services/feedback.ts';
 import { BustArt, type BustLook } from '../../art/Bust.tsx';
 
-interface Target { id: string; label: string; icon: IconName; look?: BustLook }
+interface Target { id: string; label: string; icon: IconName; look?: BustLook; /** what this person says they need */ needs?: string }
 interface Item { id: string; label: string; icon: IconName; target: string }
 
 /**
@@ -21,6 +21,7 @@ function Match({ title, partner, onDone, instructions, targets, items, doneWord 
   const [held, setHeld] = useState<string | null>(null);
   const [placed, setPlaced] = useState<Record<string, string>>({});
   const [hint, setHint] = useState<string | null>(null);
+  const say = [instructions, ...targets.filter((t) => t.needs).map((t) => `${t.label} says: ${t.needs}`)].join(' ');
   const done = items.every((i) => placed[i.id]);
   const drop = (t: Target) => {
     if (!held) return;
@@ -29,15 +30,16 @@ function Match({ title, partner, onDone, instructions, targets, items, doneWord 
     else { setHint(`Hmm, ${t.label} needs something else. Try again!`); audio.play('gentle', 0.4); }
   };
   return (
-    <MiniShell title={title} partner={partner} instructions={instructions} done={done} onDone={onDone} progress={`${doneWord}: ${Object.keys(placed).length} of ${items.length}`}>
+    <MiniShell title={title} partner={partner} instructions={instructions} say={say} done={done} onDone={onDone} progress={`${doneWord}: ${Object.keys(placed).length} of ${items.length}`}>
       <View style={{ flexDirection: 'row', gap: space.sm, justifyContent: 'center' }}>
         {targets.map((t) => {
           const got = items.filter((i) => placed[i.id] === t.id);
           return (
-            <Pressable key={t.id} accessibilityRole="button" accessibilityLabel={`${t.label}${got.length ? `, has ${got.map((g) => g.label).join(', ')}` : ''}`} onPress={() => drop(t)}
+            <Pressable key={t.id} accessibilityRole="button" accessibilityLabel={`${t.label}${t.needs ? `: ${t.needs}` : ''}${got.length ? `, has ${got.map((g) => g.label).join(', ')}` : ''}`} onPress={() => drop(t)}
               style={[{ flex: 1, alignItems: 'center', padding: space.sm, borderRadius: radius.md, backgroundColor: c.surfaceRaised, borderWidth: 3, borderColor: held ? c.primary : c.border, gap: 4, minHeight: 130 }, elevation(1)]}>
               {t.look ? <BustArt look={t.look} size={56} expression={got.length ? 'proud' : 'think'} /> : <Icon name={t.icon} size={36} color={c.secondaryDeep} />}
               <GText variant="label" center>{t.label}</GText>
+              {t.needs ? <GText variant="small" center>{t.needs}</GText> : null}
               <View style={{ flexDirection: 'row', gap: 2, flexWrap: 'wrap', justifyContent: 'center' }}>
                 {got.map((g) => <Icon key={g.id} name={g.icon} size={20} color={c.success} />)}
               </View>
@@ -66,16 +68,16 @@ const look = (skin: string, hair: BustLook['hair'], outfitColour: string, hairCo
 /** Help: give each neighbour what they need. */
 export function HelpNeighbours(p: MiniGameProps) {
   const sets = useMemo(() => [
-    [{ id: 'a', label: 'Nani Jan', icon: 'person' as IconName, look: look('#C98E64', 'dupatta', '#8A6FD1') },
-     { id: 'b', label: 'Little Ali', icon: 'person' as IconName, look: look('#E0AC86', 'curly', '#5B8DEF') },
-     { id: 'c', label: 'Uncle Riaz', icon: 'person' as IconName, look: { ...look('#A8714A', 'short', '#3FAE6A'), beard: 'dark' as const } }],
+    [{ id: 'a', label: 'Nani Jan', needs: 'I am cold. I cannot read small words.', icon: 'person' as IconName, look: look('#C98E64', 'dupatta', '#8A6FD1') },
+     { id: 'b', label: 'Little Ali', needs: 'I am going to school.', icon: 'person' as IconName, look: look('#E0AC86', 'curly', '#5B8DEF') },
+     { id: 'c', label: 'Uncle Riaz', needs: 'I am thirsty. I must go to town.', icon: 'person' as IconName, look: { ...look('#A8714A', 'short', '#3FAE6A'), beard: 'dark' as const } }],
   ][0], []);
   const items: Item[] = [
     { id: 'i1', label: 'Warm shawl', icon: 'heart', target: 'a' }, { id: 'i2', label: 'Reading glasses', icon: 'eye', target: 'a' },
     { id: 'i3', label: 'School book', icon: 'ledger', target: 'b' }, { id: 'i4', label: 'Lunch box', icon: 'clipboard', target: 'b' },
     { id: 'i5', label: 'Water jug', icon: 'flask', target: 'c' }, { id: 'i6', label: 'Bus ticket', icon: 'bus', target: 'c' },
   ];
-  return <Match {...p} instructions="Tap an item, then tap the person who needs it. (Nani Jan is cold and can't read small print. Ali has school. Uncle Riaz is thirsty and going to town.)" targets={sets} items={items} doneWord="Helped" />;
+  return <Match {...p} instructions="Tap a thing below. Then tap the person who needs it." targets={sets} items={items} doneWord="Helped" />;
 }
 
 /** Organise: file each paper in the right box. */

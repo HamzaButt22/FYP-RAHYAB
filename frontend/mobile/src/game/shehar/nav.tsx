@@ -4,6 +4,8 @@
 // module does not host (the game's own town, menu or results) means "this part is over": the host decides.
 import { createContext, useContext } from 'react';
 
+import type { GameMenu } from '../contract.ts';
+
 export type Route = '/welcome' | '/intro' | '/avatar' | '/play' | '/pause' | (string & {});
 
 export interface Nav {
@@ -12,6 +14,8 @@ export interface Nav {
   back(): void;
   canGoBack(): boolean;
   dismissAll(): void;
+  /** The app's controls for this game (how to play, restart, skip); missing when there are none. */
+  appMenu?: GameMenu;
 }
 
 export const NavContext = createContext<Nav | null>(null);

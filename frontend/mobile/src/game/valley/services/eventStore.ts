@@ -14,6 +14,7 @@
 import type { AssessmentEvent } from '../contract/events.ts';
 import type { JourneyState } from '../core/progress.ts';
 import type { KeyValueStore } from './storage.ts';
+import { parseOrNull } from '../../../sync/safe.ts';
 
 export const ACTIVE_KEY = 've:active';
 const evtKey = (sid: string, seq: number) => `ve:${sid}:evt:${String(seq).padStart(6, '0')}`;
@@ -45,12 +46,14 @@ export class EventStore {
 
   async loadMeta(sid: string): Promise<SessionMeta | null> {
     const v = await this.kv.getItem(metaKey(sid));
-    return v ? (JSON.parse(v) as SessionMeta) : null;
+    const m = parseOrNull<SessionMeta>(v);
+    return m && typeof m === 'object' && Number.isInteger(m.nextSeq) && Number.isFinite(m.activeMs) ? m : null;
   }
 
   async loadJourney(sid: string): Promise<JourneyState | null> {
     const v = await this.kv.getItem(journeyKey(sid));
-    return v ? (JSON.parse(v) as JourneyState) : null;
+    const j = parseOrNull<JourneyState>(v); // a damaged journey counts as none: the game then starts a new one
+    return j && typeof j === 'object' && Array.isArray(j.completed) && Number.isInteger(j.currentIndex) && !!j.levelStates ? j : null;
   }
 
   /** Atomically persist new events (possibly none) together with the checkpoint and meta. */
@@ -67,7 +70,7 @@ export class EventStore {
 
   private async loadStored(sid: string): Promise<Stored[]> {
     const rows = await this.kv.multiGet(await this.eventKeys(sid));
-    return rows.filter(([, v]) => v).map(([, v]) => JSON.parse(v as string) as Stored);
+    return rows.map(([, v]) => parseOrNull<Stored>(v)).filter((s): s is Stored => !!s?.e);
   }
 
   async loadEvents(sid: string): Promise<AssessmentEvent[]> {
@@ -97,7 +100,7 @@ export class EventStore {
   /** Cosmetic preferences (avatar look, last position). Not assessment evidence; never uploaded. */
   async getPrefs<T>(studentId: string): Promise<T | null> {
     const v = await this.kv.getItem(`ve:prefs:${studentId}`);
-    return v ? (JSON.parse(v) as T) : null;
+    return parseOrNull<T>(v);
   }
 
   async setPrefs(studentId: string, prefs: unknown): Promise<void> {

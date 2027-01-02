@@ -9,12 +9,12 @@ import { canFinish, jobEndEvent, jobStepEvent, same, startJob, type Job, type Le
 
 // =============================== Level 1 — The Valley Gate (context, unscored) ===================
 export const VALLEY_AREAS = [
-  { id: 'yard', title: 'Wainwright’s Yard', text: 'Wheels, tools and timber. Later you may fix things here.' },
-  { id: 'hill', title: 'Observatory Hill', text: 'Lanterns and old notebooks. Some puzzles need investigating.' },
-  { id: 'wall', title: 'The Painted Wall', text: 'A huge wall waiting for colours and ideas.' },
-  { id: 'camp', title: 'Fireside Camp', text: 'Travellers rest here. Some of them need a hand.' },
-  { id: 'bazaar', title: 'The Bazaar', text: 'Busy stalls, deals and a crowd to win over.' },
-  { id: 'ledger', title: 'Ledger House', text: 'Shelves, lists and records to keep in order.' },
+  { id: 'yard', title: 'The Wheel Yard', text: 'Wheels, tools and wood. People fix things here.' },
+  { id: 'hill', title: 'Lantern Hill', text: 'Lamps and notebooks. People find out how things work here.' },
+  { id: 'wall', title: 'The Painted Wall', text: 'A big wall and many colours. People paint here.' },
+  { id: 'camp', title: 'Fireside Camp', text: 'Travellers rest here. People help each other here.' },
+  { id: 'bazaar', title: 'The Bazaar', text: 'Busy shops. People buy, sell and make deals here.' },
+  { id: 'ledger', title: 'The Store House', text: 'Shelves and lists. People keep things in order here.' },
 ] as const;
 
 export interface GateState { visited: string[]; }
@@ -45,6 +45,7 @@ export interface CaravanState {
 }
 export type CaravanAction =
   | { type: 'CHOOSE'; position: 0 | 1 | 2 | 3 } // 3 = make camp
+  | { type: 'CHOOSE_ANY'; taskId: string } // picked from the list of all six jobs
   | { type: 'STEP'; stepId: string }
   | { type: 'FINISH_JOB' }
   | { type: 'LEAVE_JOB' };
@@ -59,21 +60,26 @@ export const caravan: LevelMachine<CaravanState, CaravanAction> = {
   }),
   reduce(s, a, ctx) {
     const route = caravanRoute(ctx.seed);
-    if (a.type === 'CHOOSE') {
+    if (a.type === 'CHOOSE' || a.type === 'CHOOSE_ANY') {
       if (s.job || s.stop >= CARAVAN_STOPS) return same(s);
-      const offered = route[s.stop];
+      // A fork shows three jobs, but nobody has to take one they do not like: the list shows all six, every time.
+      // A pick from the list is recorded as chosen over all the others, because all of them were on the screen.
+      const any = a.type === 'CHOOSE_ANY';
+      if (any && !CARAVAN_TASKS.some((t) => t.id === a.taskId)) return same(s);
+      const offered = any ? CARAVAN_TASKS.map((t) => t.id) : route[s.stop];
       const opp = `CC_STOP_${s.stop}`;
-      if (a.position === 3) {
+      if (!any && a.position === 3) {
         const next = s.stop + 1;
         const events = [{ level: 'crossroads_caravan' as const, type: 'ROUTE_CHOICE' as const, data: { stop_index: s.stop, offered, chosen: null, position: null }, opportunity: opp }];
         if (next >= CARAVAN_STOPS) events.push({ level: 'crossroads_caravan', type: 'LEVEL_COMPLETE', data: { level_index: 2, jobs_tried: s.jobsTried } } as any);
         return { state: { ...s, stop: next }, events, complete: next >= CARAVAN_STOPS };
       }
-      const chosen = offered[a.position];
+      const chosen = any ? a.taskId : offered[a.position];
+      const position = any ? null : a.position; // null: not one of the three cards, so it says nothing about sides
       return {
         state: { ...s, job: startJob(chosen, s.stop, ctx.t), jobsTried: s.jobsTried + 1 },
         events: [
-          { level: 'crossroads_caravan', type: 'ROUTE_CHOICE', data: { stop_index: s.stop, offered, chosen, position: a.position }, opportunity: opp },
+          { level: 'crossroads_caravan', type: 'ROUTE_CHOICE', data: { stop_index: s.stop, offered, chosen, position }, opportunity: opp },
           { level: 'crossroads_caravan', type: 'ACTIVITY_CHOICE', data: { task_id: chosen, selected: true, via: 'road' }, opportunity: opp },
           { level: 'crossroads_caravan', type: 'ACTIVITY_START', data: { task_id: chosen, round: s.stop } },
         ],
@@ -96,7 +102,7 @@ export const caravan: LevelMachine<CaravanState, CaravanAction> = {
 
 // =============================== Level 4 — The Makers' Workshop (interest) ========================
 export const WORKSHOP_BLOCKS = 10;
-export const WORKSHOP_MAX_ROUNDS = 3;
+export const WORKSHOP_MAX_ROUNDS = 5; // as many as there is time for: a favourite job is never closed
 export const WORKSHOP_MIN_ROUNDS = 3;
 
 export interface WorkshopState {

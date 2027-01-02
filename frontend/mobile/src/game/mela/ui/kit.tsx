@@ -6,6 +6,7 @@ import { useApp } from '../app/AppContext';
 import { charAspect, charKey, img, portraitKey } from './assets';
 import { useL } from './layout';
 import { c, CREAM, dark, DISABLED, DISABLED_TXT, FONTS, FontKey, INK, INK2, LILAC, WHITE, WHITE_TEXT_ON } from './theme';
+import { Say } from './Say';
 
 type Box = [number, number, number, number];
 
@@ -381,7 +382,7 @@ export function Portrait({ kind, expr = 'happy', x, y, d, ring = 'yellow', borde
 }
 
 // ------------------------------------------------------------------------------------------ HUD
-export function Hud({ showDiary = true, showBoard = true }: { showDiary?: boolean; showBoard?: boolean }) {
+export function Hud({ showDiary = true, showBoard = true, say }: { showDiary?: boolean; showBoard?: boolean; say?: { id: string; text: string } }) {
   const L = useL();
   const app = useApp();
   const s = app.session;
@@ -391,6 +392,8 @@ export function Hud({ showDiary = true, showBoard = true }: { showDiary?: boolea
   let x = L.right - 84;
   const btns: React.ReactNode[] = [];
   btns.push(<IconBtn key="pause" x={x} y={14} icon="pause" bg="yellow" label="Pause" onPress={() => app.push({ name: 'pause' })} />);
+  x -= 98;
+  btns.push(<IconBtn key="home" x={x} y={14} icon="home" label="Home. Your progress is saved." onPress={() => app.toMenu()} />);
   x -= 98;
   if (showBoard) {
     btns.push(<IconBtn key="board" x={x} y={14} icon="board" label="Mela Board" onPress={() => app.push({ name: 'board' })} />);
@@ -416,6 +419,7 @@ export function Hud({ showDiary = true, showBoard = true }: { showDiary?: boolea
         <T size={32} font="baloo" fixed>{String(lights)}</T>
         <T size={20} font="nunito_x" color={INK2} fixed style={{ marginLeft: 6 * L.s, marginTop: 6 * L.s }}>/ 100</T>
       </Pill>
+      {say ? <Say id={say.id} text={say.text} x={x0 + 522} y={14} /> : null}
       {btns}
     </>
   );

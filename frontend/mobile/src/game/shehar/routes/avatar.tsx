@@ -4,23 +4,24 @@ import { useRouter } from '../nav.tsx';
 import { Screen } from '../ui/Layout.tsx';
 import { GText } from '../ui/Text.tsx';
 import { GameButton } from '../ui/Button.tsx';
+import { HostRow } from '../ui/HostRow.tsx';
 import { ScreenHeader } from '../ui/Game.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Portrait, BustArt, lookFromAvatar } from '../art/Bust.tsx';
 import { useGame, useTheme } from '../state/GameProvider.tsx';
-import { ACCESSORIES, type Avatar, DEFAULT_AVATAR, FACES, HAIR_COLOURS, HAIR_STYLES, LABELS, NICKNAMES, OUTFITS, OUTFIT_COLOURS, SKIN_TONES } from '../game/avatar.ts';
+import { ACCESSORIES, type Avatar, DEFAULT_AVATAR, FACES, HAIR_COLOURS, HAIR_STYLES, LABELS, OUTFITS, OUTFIT_COLOURS, SKIN_TONES } from '../game/avatar.ts';
 import { elevation, radius, space } from '../ui/tokens.ts';
 import { audio } from '../services/audio.ts';
 import { feedback } from '../services/feedback.ts';
 
-type Tab = 'face' | 'hair' | 'clothes' | 'extras' | 'name';
+type Tab = 'face' | 'hair' | 'clothes' | 'extras';
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'face', label: 'Face' }, { id: 'hair', label: 'Hair' }, { id: 'clothes', label: 'Clothes' }, { id: 'extras', label: 'Extras' }, { id: 'name', label: 'Nickname' },
+  { id: 'face', label: 'Face' }, { id: 'hair', label: 'Hair' }, { id: 'clothes', label: 'Clothes' }, { id: 'extras', label: 'Extras' },
 ];
 
 /** Avatar creator. Every option is open to everyone — no gender is asked or assumed. */
 export default function AvatarScreen() {
-  const { s, act } = useGame();
+  const { s, act, nick } = useGame();
   const { c, reducedMotion } = useTheme();
   const router = useRouter();
   const editing = !!s.avatar;
@@ -46,16 +47,17 @@ export default function AvatarScreen() {
   );
 
   return (
-    <Screen footer={<GameButton label={editing ? 'Save my look' : `I'm ready, ${a.nickname}!`} icon="check" size="lg" sound="success"
+    <Screen footer={<GameButton label={editing ? 'Save my look' : `I'm ready, ${nick}!`} icon="check" size="lg" sound="success"
       onPress={() => { act((e) => e.setAvatar(a)); if (editing) router.back(); else router.replace(s.joinAsked ? '/play' : '/join'); }} testID="avatar-save" />}>
-      <ScreenHeader title={editing ? 'Change your look' : 'Create your volunteer'} speak="Create your volunteer. Choose a face, hair, clothes, extras and a nickname. All options are for everyone." />
+      {editing ? null : <HostRow />}
+      <ScreenHeader title={editing ? 'Change your look' : 'Make your character'} speak="Make your character. Choose a face, hair, clothes, and extras. All options are for everyone." />
       <View style={{ alignItems: 'center', gap: 4 }}>
         <Portrait look={lookFromAvatar(a)} expression="happy" size={170} reducedMotion={reducedMotion} ring={c.bgAlt} />
         <View style={{ paddingHorizontal: 16, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: c.primary }}>
-          <GText variant="heading" color={c.textOnPrimary}>{a.nickname}</GText>
+          <GText variant="heading" color={c.textOnPrimary}>{nick}</GText>
         </View>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, alignItems: 'center' }}>
         {TABS.map((t) => (
           <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{ selected: tab === t.id }} accessibilityLabel={t.label} onPress={() => setTab(t.id)}
             style={{ minHeight: 48, paddingHorizontal: 18, borderRadius: radius.pill, justifyContent: 'center', backgroundColor: tab === t.id ? c.secondary : c.surfaceRaised, borderWidth: 2, borderColor: tab === t.id ? c.secondaryDeep : c.border }}>
@@ -77,16 +79,6 @@ export default function AvatarScreen() {
           <Section title="Colour">{OUTFIT_COLOURS.map((o, i) => <Swatch key={o} colour={o} on={a.outfitColour === o} onPress={() => set('outfitColour', o)} label={`Clothes colour ${i + 1}`} />)}</Section>
         </> : null}
         {tab === 'extras' ? <Section title="Accessories">{ACCESSORIES.map((x) => <Option key={x} label={LABELS[x]} on={a.accessory === x} onPress={() => set('accessory', x)} preview={{ accessory: x }} />)}</Section> : null}
-        {tab === 'name' ? (
-          <Section title="Pick a nickname (no real names needed)">
-            {NICKNAMES.map((n) => (
-              <Pressable key={n} accessibilityRole="button" accessibilityState={{ selected: a.nickname === n }} accessibilityLabel={n} onPress={() => set('nickname', n)}
-                style={{ minHeight: 48, paddingHorizontal: 16, borderRadius: radius.pill, justifyContent: 'center', backgroundColor: a.nickname === n ? c.primary : c.surfaceRaised, borderWidth: 2, borderColor: a.nickname === n ? c.primaryDeep : c.border }}>
-                <GText variant="bodyBold" color={a.nickname === n ? c.textOnPrimary : c.text}>{n}</GText>
-              </Pressable>
-            ))}
-          </Section>
-        ) : null}
       </View>
     </Screen>
   );

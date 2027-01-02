@@ -4,11 +4,14 @@
  * Skipping is always allowed. Answers earn no coins, so there is no reason to rush.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ANSWER_LABELS, BIG5_BY_ID } from '../core/bigfive/items';
+import { HostButtons } from './Hud';
 import { Button, Card, Tap } from '../ui/components';
 import { UstadMehr } from '../ui/icons';
+import { MoreScroll } from '../ui/MoreScroll';
+import { Say } from '../ui/Say';
 import { colors, radius, space, TOUCH, type, useContentWidth, useLandscape } from '../ui/theme';
 
 export function Journal({ items, first, onAnswer, onDone }: {
@@ -49,6 +52,7 @@ export function Journal({ items, first, onAnswer, onDone }: {
     <Card style={{ flexDirection: 'row', gap: space.md, alignItems: 'center', padding: landscape ? space.sm : undefined }}>
       <UstadMehr size={landscape ? 36 : 44} />
       <Text style={[landscape ? type.small : type.body, { flex: 1 }]}>{intro}</Text>
+      <Say text={intro} />
     </Card>
   );
   const answers = item ? (
@@ -67,7 +71,10 @@ export function Journal({ items, first, onAnswer, onDone }: {
       <View style={st.dots} accessibilityLabel={`Sentence ${index + 1} of ${items.length}`}>
         {items.map((id, k) => <View key={id} style={[st.dot, k < index && st.dotDone, k === index && st.dotNow]} />)}
       </View>
-      <Text style={st.statement} testID="journal-statement">{item.text}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+        <Text style={[st.statement, { flex: 1 }]} testID="journal-statement">{item.text}</Text>
+        <Say key={item.id} text={`${item.text} ${item.gloss ?? ''}`} />
+      </View>
       {item.gloss ? <Text style={[type.small, { textAlign: 'center' }]}>{item.gloss}</Text> : null}
     </>
   ) : null;
@@ -81,8 +88,9 @@ export function Journal({ items, first, onAnswer, onDone }: {
 
   return (
     <View style={{ flex: 1, backgroundColor: '#E9DDC4', paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>
-      <ScrollView contentContainerStyle={{ padding: landscape ? space.md : space.lg, gap: space.md, alignItems: 'center', flexGrow: 1 }}>
+      <MoreScroll contentContainerStyle={{ padding: landscape ? space.md : space.lg, gap: space.md, alignItems: 'center', flexGrow: 1 }}>
         <View style={{ width: '100%', maxWidth, gap: landscape ? space.sm : space.md }}>
+          <HostButtons />
           <Text style={[landscape ? type.subtitle : type.title, { textAlign: 'center' }]}>Traveller’s Journal</Text>
           {landscape && item ? (
             // landscape: the sentence on the left, all five answers on the right — nothing to scroll
@@ -106,7 +114,7 @@ export function Journal({ items, first, onAnswer, onDone }: {
             </>
           )}
         </View>
-      </ScrollView>
+      </MoreScroll>
       {done ? (
         <View style={{ padding: space.md, paddingBottom: Math.max(insets.bottom, space.md), alignItems: 'center' }}>
           <View style={{ width: '100%', maxWidth }}><Button label="Back to the valley" onPress={onDone} testID="journal-done" /></View>
