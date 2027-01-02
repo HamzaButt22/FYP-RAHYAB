@@ -42,6 +42,7 @@ Staff accounts (staff_admin.py; nobody ever sees or sets someone else's password
                                                reset link (30 minutes) is emailed
     staff-disable  --staff ID                  cannot sign in; every session ends
     staff-enable   --staff ID
+    staff-remove   --staff ID                  off the school for good: name, email and access are deleted
     staff-mfa-reset --staff ID                 lost phone: the next sign-in sets up a new authenticator
                                                (check who is asking, in person or by phone, first)
     staff-assign   --staff ID --class ID       staff see only their own classes (FR-78)
@@ -792,7 +793,14 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument("--role", required=True, choices=staff_admin.ROLES)
     s.add_argument("--school", type=UUID, help="needed for teacher, counsellor and school_admin")
     s.add_argument("--class", dest="class_ids", type=UUID, action="append", default=[])
-    for name in ("staff-invite", "staff-reset", "staff-disable", "staff-enable", "staff-mfa-reset"):
+    for name in (
+        "staff-invite",
+        "staff-reset",
+        "staff-disable",
+        "staff-enable",
+        "staff-mfa-reset",
+        "staff-remove",
+    ):
         s = sub.add_parser(name)
         s.add_argument("--staff", required=True, type=UUID)
     for name in ("staff-assign", "staff-unassign"):
@@ -985,14 +993,16 @@ def _run(conn: Connection, pepper: str, a: argparse.Namespace) -> None:
             f"{year_end(conn, a.school)} class codes stopped. Make new ones with class-add or class-rotate."
         )
     elif a.command.startswith("staff"):
-        _run_staff(conn, a)
+        _run_staff(conn, a, pepper)
 
 
-def _run_staff(conn: Connection, a: argparse.Namespace) -> None:
+def _run_staff(conn: Connection, a: argparse.Namespace, pepper: str) -> None:
     dashboard = staff_admin.check_dashboard_url(os.environ.get("DASHBOARD_URL", "http://localhost:5173"))
     emailed = "The email is sent by the jobs worker within a minute."
     if a.command == "staff-add":
-        staff_id = staff_admin.add_staff(conn, a.email, a.role, a.school, a.class_ids, dashboard)
+        staff_id = staff_admin.add_staff(
+            conn, a.email, a.role, a.school, a.class_ids, dashboard, pepper=pepper
+        )
         print(
             f"staff id: {staff_id}\n"
             f"An invite link (valid 72 hours) goes to {a.email.strip().lower()}. {emailed}"
@@ -1003,6 +1013,9 @@ def _run_staff(conn: Connection, a: argparse.Namespace) -> None:
     elif a.command == "staff-reset":
         staff_admin.force_reset(conn, a.staff, dashboard)
         print(f"The old password no longer works and every session ended. A reset link was queued. {emailed}")
+    elif a.command == "staff-remove":
+        staff_admin.remove_staff(conn, a.staff)
+        print("Removed: name, email and access deleted; classes and students are untouched.")
     elif a.command in ("staff-disable", "staff-enable"):
         staff_admin.set_disabled(conn, a.staff, a.command == "staff-disable")
         print("Disabled; every session ended." if a.command == "staff-disable" else "Enabled.")

@@ -16,13 +16,13 @@ from __future__ import annotations
 
 import time
 from datetime import timedelta
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
 from cryptography.exceptions import InvalidTag
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import Connection, text
+from sqlalchemy import Connection, Engine, Row, text
 
 from rahyaab_api import mail
 from rahyaab_api import staff_auth as sa
@@ -41,6 +41,7 @@ MFA_IP = Limit("staff_mfa_ip", 30, 900)
 RESET_EMAIL = Limit("staff_reset_email", 3, 3600)  # FR-106: 3 per hour per email and per IP
 RESET_IP = Limit("staff_reset_ip", 3, 3600)
 CONFIRM_IP = Limit("staff_confirm_ip", 10, 3600)
+CHECK_IP = Limit("staff_reset_check_ip", 30, 3600)  # opening a link; a school shares one address
 
 
 def _settings(request: Request) -> Settings:
@@ -105,8 +106,11 @@ class ResetOut(BaseModel):
     message_key: str
 
 
-class ConfirmIn(_Strict):
+class LinkIn(_Strict):
     token: str = Field(pattern=r"^[0-9A-Za-z]{22}$")
+
+
+class ConfirmIn(LinkIn):
     new_password: str = Field(min_length=12, max_length=128)
 
 
@@ -328,12 +332,12 @@ def request_reset(
     return ResetOut(message_key="auth.reset.sent")
 
 
-@router.post("/password-reset:confirm", status_code=204)
-def confirm_reset(body: ConfirmIn, request: Request) -> Response:
-    engine = get_engine(request)
-    enforce(engine, CONFIRM_IP, _ip(request))
-    invalid = ProblemError(400, "reset_link_invalid", "This link has expired or was already used")
-    digest_ = sa.token_digest(body.token)
+def _link_invalid() -> ProblemError:
+    return ProblemError(400, "reset_link_invalid", "This link has expired or was already used")
+
+
+def _live_link(engine: Engine, digest_: str) -> Row[Any]:
+    """The reset or invite link, if it still works. Used, expired and unknown links all get one answer."""
     with engine.connect() as conn:
         row = conn.execute(
             text(
@@ -345,7 +349,26 @@ def confirm_reset(body: ConfirmIn, request: Request) -> Response:
             {"h": digest_},
         ).first()
     if row is None:
-        raise invalid
+        raise _link_invalid()
+    return row
+
+
+@router.post("/password-reset:check", status_code=204)
+def check_reset(body: LinkIn, request: Request) -> Response:
+    """Asked when the link is opened, so a used or expired link says so at once instead of showing the form.
+    Opening a link does not use it up: mail programs open links by themselves."""
+    engine = get_engine(request)
+    enforce(engine, CHECK_IP, _ip(request))
+    _live_link(engine, sa.token_digest(body.token))
+    return Response(status_code=204)
+
+
+@router.post("/password-reset:confirm", status_code=204)
+def confirm_reset(body: ConfirmIn, request: Request) -> Response:
+    engine = get_engine(request)
+    enforce(engine, CONFIRM_IP, _ip(request))
+    digest_ = sa.token_digest(body.token)
+    row = _live_link(engine, digest_)
     problems = sa.password_problems(body.new_password, row.email)
     if problems:
         raise ProblemError(
@@ -361,7 +384,7 @@ def confirm_reset(body: ConfirmIn, request: Request) -> Response:
             {"h": digest_},
         ).first()
         if used is None:  # used by a parallel request a moment ago
-            raise invalid
+            raise _link_invalid()
         conn.execute(
             text("UPDATE password_reset SET used_at = now() WHERE staff_id = :id AND used_at IS NULL"),
             {"id": row.staff_id},

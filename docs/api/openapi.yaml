@@ -382,7 +382,6 @@ paths:
 
   /auth/staff/password-reset:check:
     post:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [auth]
       operationId: checkStaffPasswordReset
       summary: Is this reset or invite link still good? Asked when it is opened; does not use it up
@@ -2270,7 +2269,6 @@ paths:
         '422': { $ref: '#/components/responses/Unprocessable' }
 
     delete:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [admin]
       operationId: removeStaff
       summary: Remove someone from the school for good
@@ -2407,7 +2405,6 @@ paths:
 
   /admin/school:
     get:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [admin]
       operationId: schoolSettings
       summary: School Settings
@@ -2425,7 +2422,6 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/Unprocessable'}
     patch:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [admin]
       operationId: changeSchool
       summary: Change School

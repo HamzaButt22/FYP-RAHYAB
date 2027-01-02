@@ -11,7 +11,7 @@ from collections.abc import Iterator
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
-from support import World
+from support import PEPPER, World
 
 from rahyaab_api import staff_admin
 from rahyaab_api import staff_auth as sa
@@ -35,7 +35,13 @@ class Admin:
     ) -> tuple[uuid.UUID, str]:
         email = f"new-{uuid.uuid4().hex[:12]}@Test.invalid"  # mixed case on purpose
         staff_id = self.run(
-            staff_admin.add_staff, email, role, self.world.school_id if school else None, classes or [], DASH
+            staff_admin.add_staff,
+            email,
+            role,
+            self.world.school_id if school else None,
+            classes or [],
+            DASH,
+            pepper=PEPPER,
         )
         self.made.append(staff_id)
         return staff_id, email.lower()
@@ -130,12 +136,14 @@ def test_school_staff_need_a_school_and_classes_of_that_school(adm: Admin, world
 
 def test_bad_email_or_role_or_a_second_account_is_refused(adm: Admin) -> None:
     with pytest.raises(StaffAdminError, match="email"):
-        adm.run(staff_admin.add_staff, "not-an-email", "teacher", adm.world.school_id, [], DASH)
+        adm.run(
+            staff_admin.add_staff, "not-an-email", "teacher", adm.world.school_id, [], DASH, pepper=PEPPER
+        )
     with pytest.raises(StaffAdminError, match="role"):
-        adm.run(staff_admin.add_staff, "x@test.invalid", "boss", adm.world.school_id, [], DASH)
+        adm.run(staff_admin.add_staff, "x@test.invalid", "boss", adm.world.school_id, [], DASH, pepper=PEPPER)
     _, email = adm.add()
     with pytest.raises(StaffAdminError, match="already"):
-        adm.run(staff_admin.add_staff, email.upper(), "teacher", adm.world.school_id, [], DASH)
+        adm.run(staff_admin.add_staff, email.upper(), "teacher", adm.world.school_id, [], DASH, pepper=PEPPER)
 
 
 def _signed_in(api: TestClient, adm: Admin) -> tuple[uuid.UUID, str, bytes]:
