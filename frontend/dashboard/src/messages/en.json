@@ -20,8 +20,6 @@
     "schoolPages": "School pages"
   },
   "roster": {
-    "colForm": "Form number",
-    "forms": "Consent forms",
     "title": "Class {{name}}",
     "export": "Download the list",
     "started": "Started the game",
@@ -185,7 +183,6 @@
     }
   },
   "student": {
-    "form": "Form {{serial}}",
     "print": "Print summary",
     "ready": "Results ready",
     "consent": {

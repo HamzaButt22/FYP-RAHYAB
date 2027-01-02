@@ -8,15 +8,18 @@
 import { useEffect, useState } from 'react';
 
 import './app.css';
-import { ApiError, homeFor, parseRoute, staffAuth, tokenFromHash, type Challenge, type Me, type Route } from './api';
+import { ApiError, homeFor, parseRoute, routeHash, setArea, staffAuth, tokenFromHash, type Challenge, type Me, type Route } from './api';
 import { Forgot, ResetPassword, SignIn, TwoStep } from './AuthScreens';
 import { I18nProvider, useI18n } from './i18n';
+import { ClassSettingsPage, ConsentPage, ProgressPage, ResultsPage } from './ClassHub';
+import { CrashGuard } from './CrashGuard';
 import { FormsPage } from './FormsPage';
 import { PanelPage, ResearchPage } from './ResearchPage';
 import { PlanPage } from './PlanPage';
 import { SchoolCoursesPage } from './SchoolCoursesPage';
 import { SchoolPage } from './SchoolPage';
 import { ClassesPage, RosterPage, Shell, StudentPage } from './Pages';
+import { NotFound } from './Scene';
 import { SessionProvider, useSession } from './session';
 
 type Screen =
@@ -37,11 +40,22 @@ function takeResetToken(): { token: string | null } | null {
 
 const startLink = takeResetToken();
 
+/** The dashboard is one page; anything else typed after the address is a page that does not exist. */
+const known = typeof window === 'undefined' || ['/', '/index.html'].includes(window.location.pathname);
+
 export function App() {
   return (
-    <I18nProvider>
-      <Dashboard />
-    </I18nProvider>
+    <CrashGuard>
+      <I18nProvider>
+        {known ? (
+          <Dashboard />
+        ) : (
+          <main className="auth">
+            <NotFound home="/" />
+          </main>
+        )}
+      </I18nProvider>
+    </CrashGuard>
   );
 }
 
@@ -106,6 +120,12 @@ function RoutedPage() {
   const { me } = useSession();
   const [asked, setRoute] = useState<Route>(() => parseRoute(window.location.hash));
   const route = homeFor(me.role, asked);
+  setArea(me.role); // before the page below makes its links
+  const address = route.page === 'missing' ? null : routeHash(route);
+  useEffect(() => {
+    // The address always says whose side this is, also after an older link or the other side's link.
+    if (address && window.location.hash !== address) window.history.replaceState(null, '', address);
+  }, [address, asked]);
   useEffect(() => {
     const follow = () => {
       setRoute(parseRoute(window.location.hash));
@@ -117,12 +137,20 @@ function RoutedPage() {
   const page =
     route.page === 'class' ? (
       <RosterPage key={route.id} classId={route.id} />
+    ) : route.page === 'students' ? (
+      <ConsentPage key={route.id} classId={route.id} />
+    ) : route.page === 'progress' ? (
+      <ProgressPage key={route.id} classId={route.id} />
+    ) : route.page === 'results' ? (
+      <ResultsPage key={route.id} classId={route.id} />
+    ) : route.page === 'settings' ? (
+      <ClassSettingsPage key={route.id} classId={route.id} />
     ) : route.page === 'forms' ? (
       <FormsPage key={`forms:${route.id}`} classId={route.id} />
     ) : route.page === 'student' ? (
       <StudentPage key={route.id} studentId={route.id} classId={route.classId} />
     ) : route.page === 'school' ? (
-      <SchoolPage />
+      <SchoolPage key={route.part} part={route.part} />
     ) : route.page === 'plan' ? (
       <PlanPage />
     ) : route.page === 'courses' ? (
@@ -131,9 +159,14 @@ function RoutedPage() {
       <PanelPage />
     ) : route.page === 'research' ? (
       <ResearchPage />
+    ) : route.page === 'missing' ? (
+      <NotFound home={routeHash({ page: 'classes' })} />
     ) : (
       <ClassesPage />
     );
-  const active = route.page === 'school' || route.page === 'plan' || route.page === 'courses' || route.page === 'panel' || route.page === 'research' ? route.page : 'classes';
-  return <Shell active={active}>{page}</Shell>;
+  return (
+    <Shell route={route}>
+      <CrashGuard resetKey={JSON.stringify(route)}>{page}</CrashGuard>
+    </Shell>
+  );
 }

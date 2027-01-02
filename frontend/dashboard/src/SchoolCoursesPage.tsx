@@ -10,6 +10,7 @@ import { groups, topics } from '../../../design/game/frameworks/concepts.json';
 import { courseProblems, school, type SchoolClass, type SchoolCourse, type SchoolCourseIn } from './api';
 import { useI18n } from './i18n';
 import { Status, useLoad } from './load';
+import { Confirm } from './Scene';
 import { ClassChecks, useChange } from './SchoolPage';
 
 const LEVELS = Object.entries(by_class as Record<string, { paths: { id: string; name: string }[] }>);
@@ -100,19 +101,21 @@ function CourseTable({
   const { t } = useI18n();
   const change = useChange();
   const [failed, setFailed] = useState(false);
+  const [asking, setAsking] = useState<SchoolCourse | null>(null);
   if (courses.length === 0) return <p className="muted">{t('schoolCourses.none')}</p>;
   const classNames = (ids: string[] | null) =>
     ids ? classes.filter((c) => ids.includes(c.id)).map((c) => c.name).join(', ') : t('schoolCourses.allClassesShort');
 
   async function remove(c: SchoolCourse) {
-    if (!window.confirm(t('schoolCourses.removeAsk', { title: c.title }))) return;
     const result = await change((csrf) => school.removeCourse(c.id, csrf));
     if ('ok' in result) onRemoved(c.title);
     else setFailed(true);
+    setAsking(null);
   }
 
   return (
     <div className="card table-card">
+      {asking ? <Confirm text={t('schoolCourses.removeAsk', { title: asking.title })} onYes={() => remove(asking)} onNo={() => setAsking(null)} /> : null}
       {failed ? <p className="field-error" role="alert">{t('dash.error')}</p> : null}
       <div className="table-scroll">
         <table className="tbl">
@@ -147,7 +150,7 @@ function CourseTable({
                       {t('schoolCourses.editShort')}
                     </button>
                   ) : null}{' '}
-                  <button type="button" className="btn secondary" aria-label={t('schoolCourses.removeLabel', { title: c.title })} onClick={() => void remove(c)}>
+                  <button type="button" className="btn secondary" aria-label={t('schoolCourses.removeLabel', { title: c.title })} onClick={() => setAsking(c)}>
                     {t('schoolCourses.remove')}
                   </button>
                 </td>
