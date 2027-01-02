@@ -36,7 +36,7 @@ export const DEFAULTS: Settings = {
   readingFont: false,
   reduceMotion: 'system',
   haptics: true,
-  sound: false, // design/specs/accessibility.md §1: music is optional and off until the student turns it on
+  sound: true, // design/specs/accessibility.md §1: on from the start (2 Jan 2027); never needed to play
 };
 
 /** Settings saved by an older or newer app version: unknown values fall back to the default. */

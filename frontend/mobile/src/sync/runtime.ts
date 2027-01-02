@@ -14,20 +14,15 @@ import { getAccessToken, type ConsentState } from '../state/session';
 import { KEEP_UNCONSENTED_MS, type OutboxStore } from './outbox';
 import { uuidv7 } from '../game/run';
 import { openLocal, type SqliteKv, type SqliteOutbox } from './sqliteOutbox';
+import { openOnce } from './safe';
 import { Syncer, type BatchResult, type SendResult, type SyncOutcome } from './sync';
 
 const EVERY_MS = 15 * 60_000;
 
-let local: ReturnType<typeof openLocal> | null = null;
-let syncer: Promise<Syncer> | null = null;
-
 /** One sitting per app launch: every run started while the app is open shares it (envelope session_id). */
 export const SESSION_ID = uuidv7(Date.now());
 
-function getLocal(): ReturnType<typeof openLocal> {
-  local ??= openLocal();
-  return local;
-}
+const getLocal = openOnce(openLocal);
 
 export async function getOutbox(): Promise<SqliteOutbox> {
   return (await getLocal()).outbox;
@@ -64,12 +59,9 @@ async function send(events: unknown[], idempotencyKey: string): Promise<SendResu
   return { ok: false, kind: 'problem', status: r.status, code: r.code, retryAfterSeconds: r.retryAfterSeconds };
 }
 
-export function getSyncer(): Promise<Syncer> {
-  syncer ??= getOutbox().then(
-    (store) => new Syncer({ store, send, now: Date.now, random: Math.random, newKey: uuid4 })
-  );
-  return syncer;
-}
+export const getSyncer: () => Promise<Syncer> = openOnce(async () =>
+  new Syncer({ store: await getOutbox(), send, now: Date.now, random: Math.random, newKey: uuid4 }),
+);
 
 export async function syncNow(): Promise<SyncOutcome> {
   return (await getSyncer()).syncNow();
@@ -80,7 +72,9 @@ export function useBackgroundSync(studentId: string | null, consentState: Consen
   useEffect(() => {
     if (studentId === null || consentState === null) return; // nobody playing
     let cancelled = false;
-    void getOutbox().then((store) => store.setOwner(studentId));
+    void getOutbox()
+      .then((store) => store.setOwner(studentId))
+      .catch(() => undefined);
     const run = async () => {
       if (cancelled) return;
       try {
@@ -93,7 +87,7 @@ export function useBackgroundSync(studentId: string | null, consentState: Consen
         if (__DEV__) console.warn('sync failed', error); // the next trigger tries again
       }
     };
-    if (consentState === 'granted') void getSyncer().then((s) => s.wake());
+    if (consentState === 'granted') void getSyncer().then((s) => s.wake(), () => undefined);
     void run();
     const timer = setInterval(run, EVERY_MS);
     const listener = AppState.addEventListener('change', (state) => {
