@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ApiError, bandsFor, canConfirm, loadFailure, loadMessageKey, courseProblems, type CourseRow, type SchoolCourseIn, daysSince, homeFor, lastGroup, parseRoute, percent, planView, rankProblem, routeHash, validSection, type SchoolPlan } from './api';
+import { ApiError, bandsFor, canConfirm, loadFailure, loadMessageKey, courseProblems, type CourseRow, type SchoolCourseIn, daysSince, homeFor, lastGroup, parseRoute, percent, planView, rankProblem, routeHash, setArea, validSection, type SchoolPlan } from './api';
 import { lookup } from './i18n';
 
 const ID = '0b5e8a52-3f0e-4c4b-9d1a-2f6d7e8a9b01';
@@ -11,8 +11,6 @@ describe('dashboard addresses', () => {
     expect(parseRoute(`#/class/${ID}`)).toEqual({ page: 'class', id: ID });
     expect(parseRoute(`#/student/${ID}?class=${CLASS}`)).toEqual({ page: 'student', id: ID, classId: CLASS });
     expect(parseRoute(`#/student/${ID}`)).toEqual({ page: 'student', id: ID, classId: null });
-    expect(parseRoute(`#/class/${CLASS}/forms`)).toEqual({ page: 'forms', id: CLASS });
-    expect(routeHash({ page: 'forms', id: CLASS })).toBe(`#/class/${CLASS}/forms`);
     for (const route of [parseRoute(`#/class/${ID}`), parseRoute(`#/student/${ID}?class=${CLASS}`)]) {
       expect(parseRoute(routeHash(route))).toEqual(route);
     }
@@ -36,9 +34,10 @@ describe('dashboard addresses', () => {
     expect(rankProblem(['a', 'a', 'c'])).toBe('repeated');
   });
 
-  it('falls back to the class list for anything else', () => {
-    for (const hash of ['', '#/', '#/class/not-an-id', `#/class/${ID}/x`, '#/admin', `#/student/${ID}?class=x`]) {
-      expect(parseRoute(hash)).toEqual({ page: 'classes' });
+  it('opens the class list first, and says so when an address is no page', () => {
+    for (const hash of ['', '#/', '#/classes']) expect(parseRoute(hash)).toEqual({ page: 'classes' });
+    for (const hash of ['#/class/not-an-id', `#/class/${ID}/x`, '#/administrator', '#/admin/nothing', `#/student/${ID}?class=x`]) {
+      expect(parseRoute(hash)).toEqual({ page: 'missing' });
     }
   });
 });
@@ -68,28 +67,34 @@ describe('dashboard text', () => {
       ...['high', 'medium', 'low'].map((c) => `confidence.${c}`),
       ...['strong', 'good', 'worth_a_look'].map((f) => `fit.${f}`),
       ...'RIASEC'.split('').map((code) => `interest.${code}`),
-      ...['school_form', 'otp', 'in_app', 'self'].map((m) => `student.consent.${m}`),
+      ...['parent_link', 'school_form', 'otp', 'in_app', 'self'].map((m) => `student.consent.${m}`),
     ];
     for (const key of keys) expect(lookup(key)).not.toBe(key);
   });
 });
 
-describe('consent forms', () => {
-  it('offers only the bands each form allows', () => {
-    expect(bandsFor('parent')).toEqual(['13-15', '16-17']);
-    expect(bandsFor('self')).toEqual(['18-19', '20-24', '25+']);
+describe('admin and teacher addresses', () => {
+  it('say whose side it is, and open with or without that part', () => {
+    try {
+      setArea('school_admin');
+      expect(routeHash({ page: 'school', part: 'invite' })).toBe('#/admin/school/invite');
+      setArea('teacher');
+      expect(routeHash({ page: 'classes' })).toBe('#/teacher/classes');
+      expect(routeHash({ page: 'results', id: ID })).toBe(`#/teacher/class/${ID}/results`);
+      setArea('researcher');
+      expect(routeHash({ page: 'research' })).toBe('#/research');
+    } finally {
+      setArea(null);
+    }
+    for (const side of ['admin', 'teacher']) {
+      expect(parseRoute(`#/${side}`)).toEqual({ page: 'classes' });
+      expect(parseRoute(`#/${side}/class/${ID}`)).toEqual({ page: 'class', id: ID });
+    }
+    expect(parseRoute('#/admin/school')).toEqual({ page: 'school' });
   });
 
-  it('asks for the last group of the password', () => {
-    expect(lastGroup('K7QP-M2XD-9RTV-H4NB-W8CA')).toBe('W8CA');
-  });
-
-  it('has words for every form kind and status', () => {
-    const keys = [
-      ...['parent', 'self'].map((k) => `forms.kind.${k}`),
-      ...['printed', 'recorded', 'claimed', 'expired'].map((s) => `forms.status.${s}`),
-    ];
-    for (const key of keys) expect(lookup(key)).not.toBe(key);
+  it('give no extra access: the account decides', () => {
+    expect(homeFor('teacher', parseRoute('#/admin/school'))).toEqual({ page: 'classes' });
   });
 });
 
@@ -97,6 +102,7 @@ describe('school setup', () => {
   it('has its own address', () => {
     expect(parseRoute('#/school')).toEqual({ page: 'school' });
     expect(routeHash({ page: 'school' })).toBe('#/school');
+    for (const part of ['invite', 'classes'] as const) expect(parseRoute(routeHash({ page: 'school', part }))).toEqual({ page: 'school', part });
   });
 
   it('accepts the section names the API accepts', () => {
@@ -108,8 +114,8 @@ describe('school setup', () => {
     const keys = [
       ...['teacher', 'counsellor', 'school_admin'].map((r) => `school.role.${r}`),
       ...['active', 'invited', 'locked', 'disabled'].map((s) => `school.status.${s}`),
-      ...['disable', 'resetPassword', 'resetTwoStep'].map((a) => `school.confirm.${a}`),
-      ...['classes', 'disable', 'enable', 'resetPassword', 'resetTwoStep'].map((a) => `school.done.${a}`),
+      ...['disable', 'resetPassword', 'resetTwoStep', 'remove'].map((a) => `school.confirm.${a}`),
+      ...['classes', 'disable', 'enable', 'resetPassword', 'resetTwoStep', 'remove'].map((a) => `school.done.${a}`),
     ];
     for (const key of keys) expect(lookup(key, { email: 'x' })).not.toBe(key);
   });
@@ -124,6 +130,8 @@ describe('school plan (D-13, FR-107, TC-LIC-03)', () => {
     expect(routeHash({ page: 'plan' })).toBe('#/plan');
     expect(homeFor('school_admin', { page: 'plan' })).toEqual({ page: 'plan' });
     expect(homeFor('teacher', { page: 'plan' })).toEqual({ page: 'classes' });
+    expect(homeFor('teacher', { page: 'school' })).toEqual({ page: 'classes' });
+    expect(homeFor('school_admin', { page: 'school' })).toEqual({ page: 'school' });
     expect(homeFor('counsellor', { page: 'plan' })).toEqual({ page: 'classes' });
   });
 
@@ -215,5 +223,24 @@ describe('dashboard load errors', () => {
       expect(failure).toEqual({ status: 'error', reason: 'other' });
       expect(loadMessageKey(failure, true)).toBe('dash.error');
     }
+  });
+});
+
+describe('consent forms', () => {
+  it('offers only the bands each form allows', () => {
+    expect(bandsFor('parent')).toEqual(['13-15', '16-17']);
+    expect(bandsFor('self')).toEqual(['18-19', '20-24', '25+']);
+  });
+
+  it('asks for the last group of the password', () => {
+    expect(lastGroup('K7QP-M2XD-9RTV-H4NB-W8CA')).toBe('W8CA');
+  });
+
+  it('has words for every form kind and status', () => {
+    const keys = [
+      ...['parent', 'self'].map((k) => `forms.kind.${k}`),
+      ...['printed', 'recorded', 'claimed', 'expired'].map((s) => `forms.status.${s}`),
+    ];
+    for (const key of keys) expect(lookup(key)).not.toBe(key);
   });
 });

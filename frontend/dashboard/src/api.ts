@@ -28,7 +28,7 @@ export function loadMessageKey(failure: LoadFailure, adminOnly: boolean): string
   return adminOnly ? 'dash.adminOnly' : 'dash.forbidden';
 }
 
-type Options = { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown; csrf?: string };
+type Options = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; csrf?: string };
 
 export async function api<T>(path: string, { method = 'GET', body, csrf }: Options = {}, fetcher: typeof fetch = fetch): Promise<T> {
   const headers: Record<string, string> = {};
@@ -154,7 +154,8 @@ export type ClassSummary = {
 export type RosterRow = {
   student_id: string;
   nickname: string;
-  form_serial: string | null;
+  name: string | null;
+  roll_number: string | null;
   started: boolean;
   week: number;
   top_path_id: string | null;
@@ -192,6 +193,8 @@ export type Flag = {
   id: string;
   student_id: string;
   nickname: string;
+  name: string | null;
+  roll_number: string | null;
   class_id: string;
   class_name: string;
   type: string;
@@ -209,6 +212,8 @@ export type ConsentForm = {
   recorded_by: string | null;
   claimed_at: string | null;
   nickname: string | null;
+  name: string | null;
+  roll_number: string | null;
   expires_at: string;
 };
 export type PrintedForms = { count: number; first: string; last: string; password: string; files: { name: string; content: string }[] };
@@ -217,15 +222,17 @@ export type RecordForm = { age_band: string; research_opt_in: boolean; teacher_v
 export type StaffRow = {
   id: string;
   email: string;
+  display_name: string | null;
   role: 'teacher' | 'counsellor' | 'school_admin';
   status: 'active' | 'invited' | 'locked' | 'disabled';
   two_step: boolean;
   classes: { id: string; name: string }[];
   is_you: boolean;
 };
-export type SchoolClass = { id: string; grade: number; section: string; name: string; code_expires_at: string; code_live: boolean };
+export type SchoolClass = { id: string; grade: number; section: string; name: string; code_expires_at: string; code_live: boolean; active: boolean; enrolled: number; teachers: string[] };
+export type SchoolSettings = { id: string; name: string; teachers_create_classes: boolean };
 export type NewCode = { class_id: string; class_code: string; expires_at: string };
-export type StaffChange = { class_ids?: string[]; disabled?: boolean; force_password_reset?: true; reset_two_step?: true };
+export type StaffChange = { class_ids?: string[]; display_name?: string | null; disabled?: boolean; force_password_reset?: true; reset_two_step?: true };
 
 /** GET /admin/plan (FR-107): the licence in force, else the one that ended last; all null when none. */
 export type SchoolPlan = {
@@ -279,6 +286,9 @@ export function courseProblems(c: SchoolCourseIn): Record<string, string> {
 
 export const school = {
   plan: () => api<SchoolPlan>('/admin/plan'),
+  settings: () => api<SchoolSettings>('/admin/school'),
+  saveSettings: (teachersCreate: boolean, csrf: string) =>
+    api<SchoolSettings>('/admin/school', { method: 'PATCH', body: { teachers_create_classes: teachersCreate }, csrf }),
   courses: () => api<SchoolCourse[]>('/admin/courses'),
   addCourse: (course: SchoolCourseIn, csrf: string) => api<SchoolCourse>('/admin/courses', { method: 'POST', body: course, csrf }),
   editCourse: (id: string, course: SchoolCourseIn, csrf: string) =>
@@ -289,9 +299,11 @@ export const school = {
     api<StaffRow>('/admin/staff', { method: 'POST', body: { email, role, class_ids: classIds }, csrf }),
   change: (staffId: string, change: StaffChange, csrf: string) =>
     api<StaffRow>(`/admin/staff/${encodeURIComponent(staffId)}`, { method: 'PATCH', body: change, csrf }),
+  /** Signs the person out for good and deletes their name, email and password; classes and students stay. */
+  remove: (staffId: string, csrf: string) => api<void>(`/admin/staff/${encodeURIComponent(staffId)}`, { method: 'DELETE', csrf }),
   classes: () => api<SchoolClass[]>('/admin/classes'),
-  addClass: (grade: number, section: string, csrf: string) =>
-    api<NewCode>('/admin/classes', { method: 'POST', body: { grade, section }, csrf }),
+  addClass: (grade: number, section: string, teacherIds: string[], csrf: string) =>
+    api<NewCode>('/admin/classes', { method: 'POST', body: { grade, section, teacher_ids: teacherIds }, csrf }),
   newCode: (classId: string, csrf: string) => api<NewCode>('/admin/codes:rotate', { method: 'POST', body: { class_id: classId }, csrf }),
 };
 
@@ -348,6 +360,140 @@ export const dash = {
   exportUrl: (classId: string) => `${API_URL}/v1/dash/classes/${encodeURIComponent(classId)}/export.csv`,
 };
 
+// ------------------------------------------------------------------------- running a class (FR-116 to FR-126)
+export const GAME_IDS = ['valley-explorer', 'apna-mela', 'naya-shehar'] as const;
+export type ClassPage = 'students' | 'progress' | 'results' | 'settings' | 'forms';
+export type Channel = 'sms' | 'email' | 'whatsapp';
+export type Relation = 'mother' | 'father' | 'guardian';
+export type ChannelState = { channel: Channel; configured: boolean; test_only: boolean };
+export type HubOptions = { can_create_class: boolean; display_name: string | null; channels: ChannelState[] };
+export type MessageState = { channel: Channel; status: string; error: string | null; at: string };
+export type ConsentStatus = 'approved' | 'pending' | 'rejected' | 'expired' | 'revoked' | 'not_asked';
+export type Enrolled = {
+  student_id: string;
+  name: string | null;
+  roll_number: string | null;
+  nickname: string;
+  joined_at: string;
+  consent: ConsentStatus;
+  consent_method: string | null;
+  request_id: string | null;
+  requested_at: string | null;
+  responded_at: string | null;
+  link_expires_at: string | null;
+  message: MessageState | null;
+  contact_relation: string | null;
+  email_hint: string | null;
+};
+export type Enrolment = { class_id: string; class_name: string; students: Enrolled[]; counts: Record<string, number> };
+export type GameState = { game_id: string; status: 'not_started' | 'in_progress' | 'skipped' | 'completed'; percent: number };
+export type ClassProgress = {
+  class_id: string;
+  class_name: string;
+  students: {
+    student_id: string;
+    name: string | null;
+    roll_number: string | null;
+    nickname: string;
+    class_name: string;
+    recorded: boolean;
+    games: GameState[];
+    overall_percent: number;
+    current_game: string | null;
+    updated_at: string | null;
+  }[];
+  totals: { game_id: string; name: string; completed: number; in_progress: number; skipped: number; not_started: number }[];
+  all_completed: number;
+  waiting_for_consent: number;
+};
+export type ClassSettings = {
+  id: string;
+  name: string;
+  school: string;
+  active: boolean;
+  auto_approve_results: boolean;
+  code_expires_at: string;
+  code_live: boolean;
+  code_viewable: boolean;
+  enrolled: number;
+  teachers: string[];
+};
+export type ClassCode = { class_id: string; class_code: string | null; expires_at: string; live: boolean };
+export type Ask = { student_ids: string[] | null; purpose: string; terms: string; days: number };
+export type Asked = { batch_id: string; asked: number; students: { student_id: string; result: 'asked' | 'has_consent' | 'pending' | 'no_email'; messages: Record<string, string> }[] };
+export type SendResult = { shared: boolean; reason: string | null; messages: Record<string, string> };
+export type History = {
+  requests: { id: string; purpose: string; status: ConsentStatus; requested_at: string; expires_at: string; responded_at: string | null; relation: string | null }[];
+  messages: (MessageState & { kind: string; attempts: number })[];
+};
+export type ResultRow = {
+  release_id: string;
+  student_id: string;
+  name: string | null;
+  roll_number: string | null;
+  nickname: string;
+  top_path: string;
+  confidence: 'high' | 'medium' | 'low';
+  created_at: string;
+  status: 'pending' | 'approved' | 'rejected';
+  mode: 'teacher' | 'automatic' | null;
+  decided_at: string | null;
+  reason: string | null;
+  shared_at: string | null;
+  link: 'none' | 'live' | 'ended';
+  link_expires_at: string | null;
+  views: number;
+  message: MessageState | null;
+  has_contact: boolean;
+};
+export type Review = ResultRow & {
+  title: string;
+  cards: { name: string; band: string; reasons: string[]; plan_b: string; notes: string[] }[];
+  /** What the family reads below the cards, already in words (guidance.py). */
+  sections: { title: string; items: { name: string; notes: string[] }[] }[];
+  evidence: string[];
+  games: GameState[];
+  problem: 'no_consent' | 'superseded' | 'games_incomplete' | null;
+};
+
+/** The name to show for a student: their name, or the nickname for someone who joined before names were asked. */
+export const who = (s: { name: string | null; nickname: string }): string => s.name ?? s.nickname;
+
+/** The API's rule for a parent's email (contacts.py), checked before sending; the key of the message, or null. */
+export function contactProblem(email: string): 'missing' | 'emailError' | null {
+  if (!email.trim()) return 'missing';
+  return emailProblem(email) ? 'emailError' : null;
+}
+
+const enc = encodeURIComponent;
+export const hub = {
+  options: () => api<HubOptions>('/dash/options'),
+  saveMe: (displayName: string | null, csrf: string) => api<HubOptions>('/dash/options', { method: 'PATCH', body: { display_name: displayName }, csrf }),
+  createClass: (grade: number, section: string, csrf: string) => api<ClassCode>('/dash/classes', { method: 'POST', body: { grade, section }, csrf }),
+  settings: (classId: string) => api<ClassSettings>(`/dash/classes/${enc(classId)}/settings`),
+  saveSettings: (classId: string, body: { active?: boolean; auto_approve_results?: boolean }, csrf: string) =>
+    api<ClassSettings>(`/dash/classes/${enc(classId)}/settings`, { method: 'PATCH', body, csrf }),
+  code: (classId: string) => api<ClassCode>(`/dash/classes/${enc(classId)}/code`),
+  rotateCode: (classId: string, csrf: string) => api<ClassCode>(`/dash/classes/${enc(classId)}/code:rotate`, { method: 'POST', csrf }),
+  students: (classId: string) => api<Enrolment>(`/dash/classes/${enc(classId)}/students`),
+  saveIdentity: (studentId: string, body: { name: string; roll_number: string }, csrf: string) =>
+    api<void>(`/dash/students/${enc(studentId)}/identity`, { method: 'PATCH', body, csrf }),
+  saveContact: (studentId: string, body: { relation: Relation; email: string }, csrf: string) =>
+    api<void>(`/dash/students/${enc(studentId)}/contact`, { method: 'PUT', body, csrf }),
+  progress: (classId: string) => api<ClassProgress>(`/dash/classes/${enc(classId)}/progress`),
+  template: () => api<{ purpose: string; terms: string; days: number }>('/dash/consent-template'),
+  ask: (classId: string, body: Ask, csrf: string) => api<Asked>(`/dash/classes/${enc(classId)}/consent-requests`, { method: 'POST', body, csrf }),
+  resendRequest: (id: string, csrf: string) => api<SendResult>(`/dash/consent-requests/${enc(id)}:resend`, { method: 'POST', body: {}, csrf }),
+  revokeRequest: (id: string, csrf: string) => api<void>(`/dash/consent-requests/${enc(id)}:revoke`, { method: 'POST', csrf }),
+  history: (studentId: string) => api<History>(`/dash/students/${enc(studentId)}/messages`),
+  results: (classId: string) => api<ResultRow[]>(`/dash/classes/${enc(classId)}/results`),
+  review: (id: string) => api<Review>(`/dash/results/${enc(id)}`),
+  approve: (id: string, csrf: string) => api<SendResult>(`/dash/results/${enc(id)}:approve`, { method: 'POST', body: {}, csrf }),
+  share: (id: string, csrf: string) => api<SendResult>(`/dash/results/${enc(id)}:share`, { method: 'POST', body: {}, csrf }),
+  reject: (id: string, reason: string | null, csrf: string) => api<void>(`/dash/results/${enc(id)}:reject`, { method: 'POST', body: { reason }, csrf }),
+  stopSharing: (id: string, csrf: string) => api<void>(`/dash/results/${enc(id)}:stop`, { method: 'POST', csrf }),
+};
+
 /** A blinded vignette for the counsellor panel (FR-79): no name, no gender. */
 export interface Vignette {
   id: string;
@@ -370,11 +516,14 @@ export const research = {
 };
 
 // ------------------------------------------------------------------------------------------- routes
+/** The pages of one class, in the order of the side menu. */
+export const CLASS_PAGES = ['class', 'students', 'progress', 'results', 'settings', 'forms'] as const;
+export type ClassRoute = { page: (typeof CLASS_PAGES)[number]; id: string };
 export type Route =
   | { page: 'classes' }
-  | { page: 'class'; id: string }
-  | { page: 'forms'; id: string }
-  | { page: 'school' }
+  | { page: 'missing' }
+  | ClassRoute
+  | { page: 'school'; part?: 'invite' | 'classes' }
   | { page: 'plan' }
   | { page: 'courses' }
   | { page: 'panel' }
@@ -383,26 +532,47 @@ export type Route =
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 
-/** The page for an address hash like #/class/<id>; anything else is the class list. */
-export function parseRoute(hash: string): Route {
+/** Who the address says it is for: #/admin/school, #/teacher/classes. Only a label: access is decided by the
+ * account (homeFor and the API), never by the address. */
+const AREAS: Record<string, string> = { school_admin: 'admin', teacher: 'teacher' };
+let area = '';
+
+/** Every link made after this names the signed-in person's side of the dashboard. */
+export function setArea(role: string | null): void {
+  area = (role && AREAS[role]) || '';
+}
+
+/** The page for an address hash like #/teacher/class/<id>; an address that is no page is `missing`. The
+ * admin or teacher part may be left out, so older links still open. */
+export function parseRoute(address: string): Route {
+  const hash = address.replace(/^#\/(?:admin|teacher)(?=\/|$)/, '#');
   const cls = new RegExp(`^#/class/(${UUID})$`).exec(hash);
   if (cls) return { page: 'class', id: cls[1] };
+  if (['', '#', '#/', '#/classes'].includes(hash)) return { page: 'classes' };
   if (hash === '#/school') return { page: 'school' };
+  if (hash === '#/school/invite') return { page: 'school', part: 'invite' };
+  if (hash === '#/school/classes') return { page: 'school', part: 'classes' };
   if (hash === '#/plan') return { page: 'plan' };
   if (hash === '#/courses') return { page: 'courses' };
   if (hash === '#/panel') return { page: 'panel' };
   if (hash === '#/research') return { page: 'research' };
-  const forms = new RegExp(`^#/class/(${UUID})/forms$`).exec(hash);
-  if (forms) return { page: 'forms', id: forms[1] };
+  const inside = new RegExp(`^#/class/(${UUID})/(students|progress|results|settings|forms)$`).exec(hash);
+  if (inside) return { page: inside[2] as ClassPage, id: inside[1] };
   const student = new RegExp(`^#/student/(${UUID})(?:[?]class=(${UUID}))?$`).exec(hash);
   if (student) return { page: 'student', id: student[1], classId: student[2] ?? null };
-  return { page: 'classes' };
+  return { page: 'missing' };
 }
 
 export function routeHash(route: Route): string {
+  const path = routePath(route);
+  return area ? `#/${area}${path.slice(1)}` : path;
+}
+
+function routePath(route: Route): string {
   if (route.page === 'class') return `#/class/${route.id}`;
-  if (route.page === 'forms') return `#/class/${route.id}/forms`;
-  if (route.page === 'school') return '#/school';
+  if (route.page === 'students' || route.page === 'progress' || route.page === 'results' || route.page === 'settings' || route.page === 'forms')
+    return `#/class/${route.id}/${route.page}`;
+  if (route.page === 'school') return route.part ? `#/school/${route.part}` : '#/school';
   if (route.page === 'plan') return '#/plan';
   if (route.page === 'courses') return '#/courses';
   if (route.page === 'panel') return '#/panel';
@@ -417,7 +587,7 @@ export function homeFor(role: string, route: Route): Route {
   if (role === 'researcher') return { page: 'research' };
   if (route.page === 'research') return { page: 'classes' };
   if (route.page === 'panel' && !PANEL_ROLES.includes(role)) return { page: 'classes' };
-  if ((route.page === 'plan' || route.page === 'courses') && role !== 'school_admin') return { page: 'classes' };
+  if ((route.page === 'school' || route.page === 'plan' || route.page === 'courses') && role !== 'school_admin') return { page: 'classes' };
   return route;
 }
 
@@ -437,23 +607,6 @@ export function daysSince(iso: string, now: Date = new Date()): number {
 /** Percentage, rounded, 0 when there is nobody. */
 export function percent(part: number, whole: number): number {
   return whole > 0 ? Math.round((100 * part) / whole) : 0;
-}
-
-/** The bands a form may take: Form A (parent) is for 13 to 17, Form C (adult student) for 18 and over. */
-export function bandsFor(kind: 'parent' | 'self'): readonly string[] {
-  return kind === 'parent' ? PARENT_BANDS : ADULT_BANDS;
-}
-
-/** A downloadable file from the base64 the API sends (an encrypted .xlsx). */
-export function fileUrl(content: string): string {
-  const bytes = Uint8Array.from(atob(content), (c) => c.charCodeAt(0));
-  const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-  return URL.createObjectURL(blob);
-}
-
-/** The password in groups as the API makes it (K7QP-M2XD-...); the last group is typed back to confirm. */
-export function lastGroup(password: string): string {
-  return password.split('-').pop() ?? '';
 }
 
 /** What the Plan page (D-13) says: the kind, seats used of seats, the end date and days left. */
@@ -482,4 +635,21 @@ export function planView(plan: SchoolPlan, now: Date = new Date()): PlanView {
     daysLeft,
     soon: plan.active && daysLeft <= SOON_DAYS,
   };
+}
+
+/** The bands a form may take: Form A (parent) is for 13 to 17, Form C (adult student) for 18 and over. */
+export function bandsFor(kind: 'parent' | 'self'): readonly string[] {
+  return kind === 'parent' ? PARENT_BANDS : ADULT_BANDS;
+}
+
+/** The password in groups as the API makes it (K7QP-M2XD-...); the last group is typed back to confirm. */
+export function lastGroup(password: string): string {
+  return password.split('-').pop() ?? '';
+}
+
+/** A downloadable file from the base64 the API sends (an encrypted .xlsx). */
+export function fileUrl(content: string): string {
+  const bytes = Uint8Array.from(atob(content), (c) => c.charCodeAt(0));
+  const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  return URL.createObjectURL(blob);
 }

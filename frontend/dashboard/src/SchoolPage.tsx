@@ -1,13 +1,14 @@
-// D-09 School and teachers (FR-80, FR-106): for a school admin, their own school only. Invite teachers,
-// counsellors and school admins (an email link, never a password), change who sees which classes, disable an
+// D-09 School and teachers (FR-80, FR-106): for a school admin, their own school only. Invite teachers
+// and school admins (an email link, never a password), change who sees which classes, disable or remove an
 // account, reset a password or two-step sign-in (each confirmed first), add classes and make new class codes
-// (each code shown once: only a hash is kept). The API enforces all of this; the page only offers it.
+// (the class page shows a code again). The API enforces all of this; the page only offers it.
 
 import { useState, type FormEvent } from 'react';
 
-import { ApiError, emailProblem, school, validSection, type NewCode, type SchoolClass, type StaffRow } from './api';
+import { ApiError, emailProblem, routeHash, school, validSection, type NewCode, type SchoolClass, type StaffRow } from './api';
 import { useI18n } from './i18n';
 import { Status, useLoad } from './load';
+import { Confirm, EmailPopup } from './Scene';
 import { useSession } from './session';
 
 type Action = 'disable' | 'enable' | 'resetPassword' | 'resetTwoStep';
@@ -25,22 +26,25 @@ export function useChange() {
   };
 }
 
-export function SchoolPage() {
+export function SchoolPage({ part }: { part?: 'invite' | 'classes' }) {
   const { t } = useI18n();
   const [staff, retryStaff] = useLoad(school.staff, 'school-staff');
   const [classes, retryClasses] = useLoad(school.classes, 'school-classes');
   return (
     <>
       <header className="head">
-        <h1 className="h1">{t('school.title')}</h1>
+        <h1 className="h1">{t(`school.nav.${part ?? 'staff'}`)}</h1>
       </header>
       {staff.status !== 'ok' || classes.status !== 'ok' ? (
         <Status state={staff.status !== 'ok' ? staff : classes} retry={() => { retryStaff(); retryClasses(); }} adminOnly />
+      ) : part === undefined ? (
+        <StaffSection rows={staff.data} classes={classes.data} onChanged={retryStaff} />
+      ) : part === 'invite' ? (
+        <InviteSection classes={classes.data} onInvited={retryStaff} />
       ) : (
         <>
-          <StaffSection rows={staff.data} classes={classes.data} onChanged={retryStaff} />
-          <InviteSection classes={classes.data} onInvited={retryStaff} />
-          <ClassesSection classes={classes.data} onChanged={retryClasses} />
+          <ClassesSection classes={classes.data} staff={staff.data} onChanged={() => { retryClasses(); retryStaff(); }} />
+          <TeacherClassesSwitch />
         </>
       )}
     </>
@@ -52,11 +56,28 @@ function StaffSection({ rows, classes, onChanged }: { rows: StaffRow[]; classes:
   const { t } = useI18n();
   const [editing, setEditing] = useState<StaffRow | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<StaffRow | null>(null);
+  const [failed, setFailed] = useState(false);
+  const change = useChange();
+
+  async function remove(person: StaffRow) {
+    const result = await change((csrf) => school.remove(person.id, csrf));
+    setRemoving(null);
+    setEditing(null);
+    setFailed(!('ok' in result));
+    setNotice('ok' in result ? t('school.done.remove', { email: person.email }) : null);
+    onChanged();
+  }
   return (
-    <section className="section" aria-labelledby="staff-title">
-      <h2 id="staff-title" className="h2">
-        {t('school.staffTitle')}
-      </h2>
+    <section className="section" aria-label={t('school.staffTitle')}>
+      {removing ? (
+        <Confirm text={t('school.confirm.remove', { email: removing.email })} yes={t('school.removeYes')} onYes={() => remove(removing)} onNo={() => setRemoving(null)} />
+      ) : null}
+      {failed ? (
+        <p className="field-error" role="alert">
+          {t('hub.failed')}
+        </p>
+      ) : null}
       {notice ? (
         <p className="card notice" role="status">
           {notice}
@@ -95,6 +116,7 @@ function StaffSection({ rows, classes, onChanged }: { rows: StaffRow[]; classes:
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td>
+                    {r.display_name ? `${r.display_name}, ` : ''}
                     {r.email} {r.is_you ? <span className="muted">{t('school.you')}</span> : null}
                   </td>
                   <td>{t(`school.role.${r.role}`)}</td>
@@ -114,7 +136,21 @@ function StaffSection({ rows, classes, onChanged }: { rows: StaffRow[]; classes:
                       aria-label={t('school.editLabel', { email: r.email })}
                     >
                       {t('school.edit')}
-                    </button>
+                    </button>{' '}
+                    {r.is_you ? null : (
+                      <button
+                        type="button"
+                        className="btn danger small-btn"
+                        onClick={() => {
+                          setNotice(null);
+                          setFailed(false);
+                          setRemoving(r);
+                        }}
+                        aria-label={t('school.removeLabel', { email: r.email })}
+                      >
+                        {t('school.remove')}
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -148,6 +184,7 @@ function EditPanel({ person, classes, onClose, onDone }: { person: StaffRow; cla
   const { t } = useI18n();
   const change = useChange();
   const [chosen, setChosen] = useState(person.classes.map((c) => c.id));
+  const [name, setName] = useState(person.display_name ?? '');
   const [confirming, setConfirming] = useState<Action | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -157,6 +194,7 @@ function EditPanel({ person, classes, onClose, onDone }: { person: StaffRow; cla
     setError(null);
     const result = await change((csrf) => school.change(person.id, body, csrf));
     setBusy(false);
+    setConfirming(null);
     if ('ok' in result) onDone(message);
     else setError(t('dash.error'));
   }
@@ -174,9 +212,11 @@ function EditPanel({ person, classes, onClose, onDone }: { person: StaffRow; cla
         className="form"
         onSubmit={(e: FormEvent) => {
           e.preventDefault();
-          void run({ class_ids: chosen }, t('school.done.classes'));
+          void run({ class_ids: chosen, display_name: name.trim() || null }, t('school.done.classes'));
         }}
       >
+        <label htmlFor="edit-name">{t('school.displayName')}</label>
+        <input id="edit-name" autoComplete="off" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
         <ClassChecks classes={classes} chosen={chosen} onChange={setChosen} legend={t('school.classesFor')} />
         <div className="actions">
           <button className="btn primary" type="submit" disabled={busy} aria-busy={busy}>
@@ -190,18 +230,12 @@ function EditPanel({ person, classes, onClose, onDone }: { person: StaffRow; cla
 
       {person.is_you ? <p className="muted small">{t('school.selfNote')}</p> : null}
       {confirming ? (
-        <div className="notice card" role="alertdialog" aria-labelledby="confirm-text">
-          <p id="confirm-text">{t(`school.confirm.${confirming === 'enable' ? 'disable' : confirming}`, { email: person.email })}</p>
-          <div className="actions">
-            <button className="btn primary" type="button" disabled={busy} onClick={() => void run(bodyFor(confirming), t(`school.done.${confirming}`))}>
-              {t('school.confirm.yes')}
-            </button>
-            <button className="btn secondary" type="button" onClick={() => setConfirming(null)}>
-              {t('school.confirm.no')}
-            </button>
-          </div>
-        </div>
-      ) : (
+        <Confirm
+          text={t(`school.confirm.${confirming === 'enable' ? 'disable' : confirming}`, { email: person.email })}
+          onYes={() => run(bodyFor(confirming), t(`school.done.${confirming}`))}
+          onNo={() => setConfirming(null)}
+        />
+      ) : null}
         <div className="actions">
           {actions.map((a) =>
             a === 'enable' ? (
@@ -215,7 +249,6 @@ function EditPanel({ person, classes, onClose, onDone }: { person: StaffRow; cla
             ),
           )}
         </div>
-      )}
       {error ? (
         <p className="field-error" role="alert">
           {error}
@@ -229,15 +262,21 @@ function InviteSection({ classes, onInvited }: { classes: SchoolClass[]; onInvit
   const { t } = useI18n();
   const change = useChange();
   const [email, setEmail] = useState('');
+  const [popup, setPopup] = useState<string | null>(null);
   const [role, setRole] = useState<StaffRow['role']>('teacher');
   const [chosen, setChosen] = useState<string[]>([]);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
+  function refuse(text: string) {
+    setMessage({ ok: false, text });
+    setPopup(text);
+  }
+
   async function send(e: FormEvent) {
     e.preventDefault();
     const problem = emailProblem(email, { newAccount: true });
-    if (problem) return setMessage({ ok: false, text: t(problem === 'disposable' ? 'school.invite.disposableError' : 'school.invite.emailError') });
+    if (problem) return refuse(t(problem === 'disposable' ? 'school.invite.disposableError' : 'school.invite.emailError'));
     setBusy(true);
     const result = await change((csrf) => school.invite(email.trim(), role, chosen, csrf));
     setBusy(false);
@@ -256,15 +295,14 @@ function InviteSection({ classes, onInvited }: { classes: SchoolClass[]; onInvit
             : code
               ? t('school.invite.emailError')
               : t('dash.error');
-      setMessage({ ok: false, text });
+      if (code || result.error === 'email_taken') refuse(text);
+      else setMessage({ ok: false, text });
     }
   }
 
   return (
-    <section className="card section" aria-labelledby="invite-title">
-      <h2 id="invite-title" className="h2">
-        {t('school.invite.title')}
-      </h2>
+    <section className="card section" aria-label={t('school.invite.title')}>
+      <EmailPopup text={popup} onClose={() => setPopup(null)} />
       <p className="muted">{t('school.invite.help')}</p>
       <form className="form" onSubmit={send} noValidate>
         <label htmlFor="invite-email">{t('school.invite.email')}</label>
@@ -292,13 +330,45 @@ function InviteSection({ classes, onInvited }: { classes: SchoolClass[]; onInvit
 }
 
 // ------------------------------------------------------------------------------------------ classes
-function ClassesSection({ classes, onChanged }: { classes: SchoolClass[]; onChanged: () => void }) {
+/** FR-120: whether teachers may add their own classes. */
+function TeacherClassesSwitch() {
+  const { t } = useI18n();
+  const change = useChange();
+  const [state, retry] = useLoad(school.settings, 'school-settings');
+  const [failed, setFailed] = useState(false);
+  if (state.status !== 'ok') return <Status state={state} retry={retry} adminOnly />;
+  return (
+    <section className="card section form" aria-label={t('school.teachersCreate')}>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={state.data.teachers_create_classes}
+          onChange={(e) =>
+            void change((csrf) => school.saveSettings(e.target.checked, csrf)).then((r) => {
+              setFailed(!('ok' in r));
+              retry();
+            })
+          }
+        />
+        {t('school.teachersCreate')}
+      </label>
+      {failed ? (
+        <p className="field-error" role="alert">
+          {t('dash.error')}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+function ClassesSection({ classes, staff, onChanged }: { classes: SchoolClass[]; staff: StaffRow[]; onChanged: () => void }) {
   const { t } = useI18n();
   const change = useChange();
   const [code, setCode] = useState<(NewCode & { name: string }) | null>(null);
   const [confirming, setConfirming] = useState<SchoolClass | null>(null);
   const [grade, setGrade] = useState('9');
   const [section, setSection] = useState('');
+  const [teachers, setTeachers] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB');
@@ -319,9 +389,10 @@ function ClassesSection({ classes, onChanged }: { classes: SchoolClass[]; onChan
     if (!validSection(section)) return setError(t('school.add.sectionError'));
     setBusy(true);
     setError(null);
-    const result = await change((csrf) => school.addClass(Number(grade), section.trim(), csrf));
+    const result = await change((csrf) => school.addClass(Number(grade), section.trim(), teachers, csrf));
     setBusy(false);
     if ('ok' in result) {
+      setTeachers([]);
       setCode({ ...result.ok, name: `${grade}-${section.trim().toUpperCase()}` });
       setSection('');
       onChanged();
@@ -329,10 +400,7 @@ function ClassesSection({ classes, onChanged }: { classes: SchoolClass[]; onChan
   }
 
   return (
-    <section className="section" aria-labelledby="classes-title">
-      <h2 id="classes-title" className="h2">
-        {t('school.classesTitle')}
-      </h2>
+    <section className="section" aria-label={t('school.classesTitle')}>
       {code ? (
         <div className="card notice printed" role="status">
           <p>
@@ -349,19 +417,7 @@ function ClassesSection({ classes, onChanged }: { classes: SchoolClass[]; onChan
           </button>
         </div>
       ) : null}
-      {confirming ? (
-        <div className="card notice" role="alertdialog" aria-labelledby="rotate-text">
-          <p id="rotate-text">{t('school.confirmNewCode', { name: confirming.name })}</p>
-          <div className="actions">
-            <button className="btn primary" type="button" disabled={busy} onClick={() => void rotate(confirming)}>
-              {t('school.confirm.yes')}
-            </button>
-            <button className="btn secondary" type="button" onClick={() => setConfirming(null)}>
-              {t('school.confirm.no')}
-            </button>
-          </div>
-        </div>
-      ) : null}
+      {confirming ? <Confirm text={t('school.confirmNewCode', { name: confirming.name })} onYes={() => rotate(confirming)} onNo={() => setConfirming(null)} /> : null}
       <div className="card table-card">
         <div className="table-scroll">
           <table className="tbl">
@@ -370,6 +426,8 @@ function ClassesSection({ classes, onChanged }: { classes: SchoolClass[]; onChan
               <tr>
                 <th scope="col">{t('school.colClass')}</th>
                 <th scope="col">{t('school.colCode')}</th>
+                <th scope="col">{t('school.colTeachers')}</th>
+                <th scope="col">{t('school.colEnrolled')}</th>
                 <th scope="col">
                   <span className="sr-only">{t('school.newCode')}</span>
                 </th>
@@ -379,9 +437,13 @@ function ClassesSection({ classes, onChanged }: { classes: SchoolClass[]; onChan
               {classes.map((c) => (
                 <tr key={c.id}>
                   <td>
-                    <b>{c.name}</b>
+                    <a className="nickname" href={routeHash({ page: 'settings', id: c.id })} aria-label={t('school.openClass', { name: c.name })}>
+                      <b>{c.name}</b>
+                    </a>
                   </td>
-                  <td>{c.code_live ? t('school.codeUntil', { date: date(c.code_expires_at) }) : <span className="chip warn">{t('school.codeExpired')}</span>}</td>
+                  <td>{c.code_live ? t('school.codeUntil', { date: date(c.code_expires_at) }) : <span className="chip warn">{t(c.active ? 'school.codeExpired' : 'hub.settings.inactive')}</span>}</td>
+                  <td className="wrap">{c.teachers.join(', ') || t('school.noClasses')}</td>
+                  <td>{c.enrolled}</td>
                   <td>
                     <button
                       type="button"
@@ -419,6 +481,23 @@ function ClassesSection({ classes, onChanged }: { classes: SchoolClass[]; onChan
           <label htmlFor="add-section">{t('school.add.section')}</label>
           <input id="add-section" maxLength={8} value={section} onChange={(e) => setSection(e.target.value)} aria-describedby="section-help" />
         </div>
+        {staff.some((p) => p.role === 'teacher') ? (
+          <fieldset className="checks full">
+            <legend>{t('school.add.teachers')}</legend>
+            {staff
+              .filter((p) => p.role === 'teacher' && p.status !== 'disabled')
+              .map((p) => (
+                <label key={p.id} className="check">
+                  <input
+                    type="checkbox"
+                    checked={teachers.includes(p.id)}
+                    onChange={(e) => setTeachers(e.target.checked ? [...teachers, p.id] : teachers.filter((id) => id !== p.id))}
+                  />
+                  {p.display_name ?? p.email}
+                </label>
+              ))}
+          </fieldset>
+        ) : null}
         <button className="btn primary" type="submit" disabled={busy} aria-busy={busy}>
           {t('school.add.submit')}
         </button>

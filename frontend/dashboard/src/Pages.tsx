@@ -5,92 +5,33 @@
 
 import { useState, type ReactNode } from 'react';
 
-import logo from '../../../design/brand/logo/svg/branch-light.svg';
 import {
   ApiError,
   canConfirm,
   dash,
   daysSince,
-  PANEL_ROLES,
   percent,
   routeHash,
+  who,
   type ClassSummary,
   type CourseRow,
   type Flag,
   type RosterRow,
+  type Route,
   type StudentSummary,
 } from './api';
+import { MyClassTools } from './ClassHub';
 import { useI18n } from './i18n';
 import { Status, useLoad } from './load';
+import { Nav } from './Nav';
+import { Confirm } from './Scene';
 import { useSession } from './session';
 
 // ----------------------------------------------------------------------------------------- shell
-export function Shell({ active, children }: { active: 'classes' | 'school' | 'plan' | 'courses' | 'panel' | 'research'; children: ReactNode }) {
-  const { t } = useI18n();
-  const { me, signOut } = useSession();
+export function Shell({ route, children }: { route: Route; children: ReactNode }) {
   return (
     <div className="layout">
-      <nav className="side" aria-label={t('nav.label')}>
-        <div className="brand">
-          <img src={logo} alt="" aria-hidden="true" width={26} height={26} />
-          <span className="brand-word">rahyaab</span>
-        </div>
-        {me.role === 'researcher' ? (
-          <a className="nav on" href={routeHash({ page: 'research' })} aria-current="page">
-            {t('nav.research')}
-          </a>
-        ) : (
-          <a
-            className={active === 'classes' ? 'nav on' : 'nav'}
-            href={routeHash({ page: 'classes' })}
-            aria-current={active === 'classes' ? 'page' : undefined}
-          >
-            {t('nav.classes')}
-          </a>
-        )}
-        {PANEL_ROLES.includes(me.role) ? (
-          <a
-            className={active === 'panel' ? 'nav on' : 'nav'}
-            href={routeHash({ page: 'panel' })}
-            aria-current={active === 'panel' ? 'page' : undefined}
-          >
-            {t('nav.panel')}
-          </a>
-        ) : null}
-        {me.role === 'school_admin' ? (
-          <a
-            className={active === 'school' ? 'nav on' : 'nav'}
-            href={routeHash({ page: 'school' })}
-            aria-current={active === 'school' ? 'page' : undefined}
-          >
-            {t('nav.school')}
-          </a>
-        ) : null}
-        {me.role === 'school_admin' ? (
-          <a
-            className={active === 'plan' ? 'nav on' : 'nav'}
-            href={routeHash({ page: 'plan' })}
-            aria-current={active === 'plan' ? 'page' : undefined}
-          >
-            {t('nav.plan')}
-          </a>
-        ) : null}
-        {me.role === 'school_admin' ? (
-          <a
-            className={active === 'courses' ? 'nav on' : 'nav'}
-            href={routeHash({ page: 'courses' })}
-            aria-current={active === 'courses' ? 'page' : undefined}
-          >
-            {t('nav.courses')}
-          </a>
-        ) : null}
-        <div className="side-foot">
-          <p className="muted small">{t('auth.signedInAs', { email: me.email })}</p>
-          <button type="button" className="btn secondary" onClick={signOut}>
-            {t('auth.signOut')}
-          </button>
-        </div>
-      </nav>
+      <Nav route={route} />
       <main className="main">{children}</main>
     </div>
   );
@@ -117,6 +58,7 @@ export function ClassesPage() {
         </section>
       )}
       <FlagsTable onHandled={retryClasses} />
+      <MyClassTools onCreated={retryClasses} />
     </>
   );
 }
@@ -190,10 +132,9 @@ function Courses({ studentId, nickname }: { studentId: string; nickname: string 
   const [courses, retry] = useLoad(() => dash.courses(studentId), `courses:${studentId}`);
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [asking, setAsking] = useState<CourseRow | null>(null);
 
   async function confirm(c: CourseRow) {
-    const status = t(`courses.status.${c.status}`);
-    if (!window.confirm(t('courses.confirmAsk', { course: c.title, name: nickname, status }))) return;
     setBusy(c.course_id);
     setFailed(false);
     try {
@@ -204,12 +145,20 @@ function Courses({ studentId, nickname }: { studentId: string; nickname: string 
       else setFailed(true);
     }
     setBusy(null);
+    setAsking(null);
   }
 
   return (
     <section className="card section">
       <h2 className="h2">{t('courses.title')}</h2>
       <p className="muted small no-print">{t('courses.why')}</p>
+      {asking ? (
+        <Confirm
+          text={t('courses.confirmAsk', { course: asking.title, name: nickname, status: t(`courses.status.${asking.status}`) })}
+          onYes={() => confirm(asking)}
+          onNo={() => setAsking(null)}
+        />
+      ) : null}
       {courses.status !== 'ok' ? (
         <Status state={courses} retry={retry} />
       ) : courses.data.length === 0 ? (
@@ -234,7 +183,7 @@ function Courses({ studentId, nickname }: { studentId: string; nickname: string 
                   className="btn secondary no-print"
                   disabled={busy !== null}
                   aria-label={t('courses.confirmLabel', { course: c.title, status: t(`courses.status.${c.status}`) })}
-                  onClick={() => void confirm(c)}
+                  onClick={() => setAsking(c)}
                 >
                   {t('courses.confirm')}
                 </button>
@@ -310,7 +259,7 @@ function FlagsTable({ onHandled }: { onHandled: () => void }) {
                       </td>
                       <td>
                         <a className="nickname" href={routeHash({ page: 'student', id: f.student_id, classId: f.class_id })}>
-                          {f.nickname}
+                          {who(f)}
                         </a>
                       </td>
                       <td>{f.class_name}</td>
@@ -321,7 +270,7 @@ function FlagsTable({ onHandled }: { onHandled: () => void }) {
                           type="button"
                           className="btn secondary small-btn"
                           onClick={() => void handle(f)}
-                          aria-label={t('dash.handledLabel', { flag: t(`flags.${f.type}.label`), nickname: f.nickname })}
+                          aria-label={t('dash.handledLabel', { flag: t(`flags.${f.type}.label`), nickname: who(f) })}
                         >
                           {t('dash.handled')}
                         </button>
@@ -359,18 +308,12 @@ export function RosterPage({ classId }: { classId: string }) {
   }
   return (
     <>
-      <a className="link back" href={routeHash({ page: 'classes' })}>
-        {t('dash.back')}
-      </a>
       <header className="head">
         <div>
           <p className="muted">{cls.school}</p>
           <h1 className="h1">{t('roster.title', { name: cls.name })}</h1>
         </div>
         <div className="actions">
-          <a className="btn secondary" href={routeHash({ page: 'forms', id: classId })}>
-            {t('roster.forms')}
-          </a>
           <a className="btn secondary" href={dash.exportUrl(classId)}>
             {t('roster.export')}
           </a>
@@ -420,8 +363,8 @@ function RosterTable({ rows, classId }: { rows: RosterRow[]; classId: string }) 
           <caption className="sr-only">{t('roster.tableCaption')}</caption>
           <thead>
             <tr>
+              <th scope="col">{t('hub.col.roll')}</th>
               <th scope="col">{t('roster.colStudent')}</th>
-              <th scope="col">{t('roster.colForm')}</th>
               <th scope="col">{t('roster.colProgress')}</th>
               <th scope="col">{t('roster.colPath')}</th>
               <th scope="col">{t('roster.colConfidence')}</th>
@@ -431,16 +374,16 @@ function RosterTable({ rows, classId }: { rows: RosterRow[]; classId: string }) 
           <tbody>
             {rows.map((row) => (
               <tr key={row.student_id}>
+                <td>{row.roll_number ?? '—'}</td>
                 <td>
                   <a
                     className="nickname"
                     href={routeHash({ page: 'student', id: row.student_id, classId })}
-                    aria-label={t('roster.open', { nickname: row.nickname })}
+                    aria-label={t('roster.open', { nickname: who(row) })}
                   >
-                    {row.nickname}
+                    {who(row)}
                   </a>
                 </td>
-                <td>{row.form_serial ?? '—'}</td>
                 <td>{row.started ? t('roster.week', { n: row.week, total: 4 }) : t('roster.notStarted')}</td>
                 <td>{row.top_path ?? t('roster.none')}</td>
                 <td>{row.confidence ? t(`confidence.${row.confidence}`) : t('roster.none')}</td>
@@ -479,12 +422,12 @@ export function StudentPage({ studentId, classId }: { studentId: string; classId
           <p className="muted">
             {s.school} · {t('roster.title', { name: s.class_name })}
           </p>
-          <h1 className="h1 nickname">{row.nickname}</h1>
+          <h1 className="h1 nickname">{who(row)}</h1>
           <p className="muted">
             {[
+              row.roll_number ? t('student.roll', { roll: row.roll_number }) : null,
               row.started ? t('roster.week', { n: row.week, total: 4 }) : t('roster.notStarted'),
               s.recommendation ? t('student.ready') : null,
-              row.form_serial ? t('student.form', { serial: row.form_serial }) : null,
               s.consent_method ? t(`student.consent.${s.consent_method}`) : null,
             ]
               .filter(Boolean)
@@ -497,8 +440,8 @@ export function StudentPage({ studentId, classId }: { studentId: string; classId
           </button>
         </div>
       </header>
-      <RelinkCode studentId={studentId} nickname={row.nickname} />
-      <Courses studentId={studentId} nickname={row.nickname} />
+      <RelinkCode studentId={studentId} nickname={who(row)} />
+      <Courses studentId={studentId} nickname={who(row)} />
 
       <section className="card section">
         <h2 className="h2">

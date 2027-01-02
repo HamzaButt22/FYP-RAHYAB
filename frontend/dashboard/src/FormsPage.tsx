@@ -12,6 +12,7 @@ import {
   fileUrl,
   lastGroup,
   routeHash,
+  who,
   type ConsentForm,
   type PrintedForms,
 } from './api';
@@ -147,7 +148,7 @@ function FormsTable({ forms, onRecord }: { forms: ConsentForm[]; onRecord: (form
                     ? t('forms.recordedOn', { date: new Date(f.recorded_at).toLocaleDateString('en-GB'), who: f.recorded_by })
                     : '—'}
                 </td>
-                <td>{f.status === 'claimed' ? (f.nickname ?? t('forms.hidden')) : '—'}</td>
+                <td>{f.status === 'claimed' ? (f.nickname ? who({ name: f.name, nickname: f.nickname }) : t('forms.hidden')) : '—'}</td>
               </tr>
             ))}
           </tbody>
