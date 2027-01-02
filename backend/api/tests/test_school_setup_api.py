@@ -16,6 +16,7 @@ from sqlalchemy import Engine
 from support import API_URL, MASTER_KEY_FILE, PEPPER, SIGNING_KEY, World
 from test_dashboard_api import School
 
+from rahyaab_api import contacts
 from rahyaab_api import staff_auth as sa
 from rahyaab_api.main import create_app
 from rahyaab_api.settings import Settings
@@ -136,6 +137,26 @@ def test_tc_adm_04_inviting_a_teacher_sends_an_invite_and_sets_classes(
     assert again.status_code == 409 and again.json()["code"] == "email_taken"
 
 
+def test_tc_adm_03b_a_parents_email_cannot_be_invited_as_staff(client: TestClient, school: School) -> None:
+    _, csrf = as_head(school)
+    class_id, _ = school.world.add_class()
+    student, address = uuid.uuid4(), email()
+    school.sql(
+        "INSERT INTO student (id, class_id, nickname, grade, age_band) VALUES (:s, :c, 'Taken', 9, '13-15')",
+        s=student,
+        c=class_id,
+    )
+    school.sql(
+        "INSERT INTO guardian_contact (student_id, relation, email_encrypted, email_hash) "
+        "VALUES (:s, 'mother', '\\x00', :h)",
+        s=student,
+        h=contacts.email_hash(address, PEPPER),
+    )
+    r = client.post(STAFF, json={"email": address, "role": "teacher"}, headers=csrf)
+    assert r.status_code == 409 and r.json()["code"] == "email_taken"
+    assert school.sql("SELECT count(*) FROM email_outbox WHERE to_address = :e", e=address)[0][0] == 0
+
+
 def test_tc_adm_04_school_admins_cannot_create_team_accounts_or_use_other_classes(
     client: TestClient, school: School
 ) -> None:
@@ -221,6 +242,70 @@ def test_tc_adm_05_nobody_can_disable_or_reset_themselves_or_touch_team_accounts
     platform = school.add_staff("admin", school=False)
     assert client.patch(f"{STAFF}/{platform}", json={"disabled": True}, headers=csrf).status_code == 404
     assert client.patch(f"{STAFF}/{uuid.uuid4()}", json={"disabled": True}, headers=csrf).status_code == 404
+
+
+def test_tc_adm_07_removing_a_teacher_ends_everything_but_the_class(
+    client: TestClient, school: School
+) -> None:
+    class_id, code = school.world.add_class()
+    student = school.join(class_id, code)
+    head, csrf = as_head(school)
+    address = email()
+    invited = client.post(
+        STAFF, json={"email": address, "role": "teacher", "class_ids": [str(class_id)]}, headers=csrf
+    ).json()
+    url = f"{STAFF}/{invited['id']}"
+    client.patch(url, json={"display_name": "Ms Testwala"}, headers=csrf)
+    school.as_staff(uuid.UUID(invited["id"]))
+    signed_in = dict(client.cookies)
+    assert client.get("/v1/dash/classes").status_code == 200
+
+    csrf = {"X-CSRF-Token": school.as_staff(head)}
+    assert client.delete(url).status_code == 403  # no CSRF
+    assert client.delete(url, headers=csrf).status_code == 204
+    assert client.delete(url, headers=csrf).status_code == 404  # already gone
+    assert client.patch(url, json={"disabled": False}, headers=csrf).status_code == 404
+    assert invited["id"] not in {r["id"] for r in client.get(STAFF).json()}
+    row = school.sql(
+        "SELECT email, display_name, password_hash, mfa_secret_encrypted, removed_at IS NOT NULL, "
+        "disabled_at IS NOT NULL, (SELECT count(*) FROM staff_class sc WHERE sc.staff_id = u.id) "
+        "FROM staff_user u WHERE id = :i",
+        i=invited["id"],
+    )[0]
+    assert tuple(row) == (
+        f"removed+{invited['id']}@removed.invalid",
+        None,
+        sa.NO_PASSWORD,
+        None,
+        True,
+        True,
+        0,
+    )
+    assert school.sql("SELECT count(*) FROM student WHERE id = :s", s=student["student_id"])[0][0] == 1
+    assert school.audits(head, "staff.remove") == [f"staff:{invited['id']}"]
+    again = client.post(STAFF, json={"email": address, "role": "teacher"}, headers=csrf)
+    assert again.status_code == 201  # the same email can be invited again
+    client.cookies.clear()
+    for name, value in signed_in.items():
+        client.cookies.set(name, value, domain="testserver.local")
+    assert client.get("/v1/dash/classes").status_code == 401  # signed out
+
+
+def test_tc_adm_07_nobody_removes_themselves_or_people_of_another_school(
+    client: TestClient, school: School
+) -> None:
+    head, csrf = as_head(school)
+    own = client.delete(f"{STAFF}/{head}", headers=csrf)
+    assert own.status_code == 409 and own.json()["code"] == "not_on_yourself"
+    platform = school.add_staff("admin", school=False)
+    other = World(school.admin)
+    try:
+        for staff_id in (platform, other.staff_id, uuid.uuid4()):
+            assert client.delete(f"{STAFF}/{staff_id}", headers=csrf).status_code == 404
+        school.as_staff(school.add_staff("teacher"))
+        assert client.delete(f"{STAFF}/{head}", headers=csrf).status_code == 403
+    finally:
+        other.cleanup()
 
 
 # ------------------------------------------------------------------------------------------- classes
