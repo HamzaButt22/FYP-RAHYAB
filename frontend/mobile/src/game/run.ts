@@ -171,7 +171,13 @@ export function createRun(o: RunOptions): Run {
     };
     if (itemId !== undefined) event.item_id = itemId;
     if (data !== undefined) event.data = data;
-    o.sink.add(event);
+    try {
+      o.sink.add(event);
+    } catch (error) {
+      // A full or busy phone must not crash the game or trap the student in it; what was lost is counted.
+      log.dropped.push(`${type} could not be stored`);
+      console.error('event could not be stored', error);
+    }
   };
 
   const begin = () => {
@@ -201,7 +207,11 @@ export function createRun(o: RunOptions): Run {
     save(state: JsonValue) {
       if (!live('save')) return;
       if (refuse(savedProblems(state))) return;
-      o.store.save(saveKey, state);
+      try {
+        o.store.save(saveKey, state);
+      } catch (error) {
+        console.error('place could not be saved', error); // the next save tries again
+      }
     },
     finish(result: GameResult) {
       if (!live('finish')) return;
