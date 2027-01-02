@@ -51,6 +51,16 @@ export default function RelinkScreen() {
   const ref = useRef<TextInputHandle>(null);
 
   async function bring() {
+    try {
+      await bringNow();
+    } catch {
+      // the phone's own storage failed: say so, and let the student press again
+      setBusy(false);
+      setNotice(t('onboarding.join.errors.failed'));
+    }
+  }
+
+  async function bringNow() {
     if (busy) return;
     setNotice(null);
     const problem = claimCodeProblem(code);

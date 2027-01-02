@@ -1,16 +1,15 @@
-// S-04 Family OK slip (FR-05, FR-05a, FR-100; redesigned 14 Nov 2026 for the school consent path).
-//
-// The family signs a numbered paper form; the teacher records it and the slip carries a claim code such
-// as AB23-CD45. Entering it here binds the consent to this student (POST /v1/consents:claim). "Later"
-// is always allowed: the student can look around, but nothing they play is saved until consent exists.
-// Reached right after joining, and later from the Home banner.
-// A student who joined on their own (no class, FR-03) has no slip: they send their family a link instead
-// (P-02, RFC-0004), and check here when the family has said OK.
+// S-04 Family OK (FR-05). Until the family says OK the games and results stay locked (app/_layout.tsx) and the student
+// can look around. Reached right after joining, and later from the Home banner. Three ways to the same OK:
+// - a class student: the school emails the parent or guardian a form. The student types nothing; this screen checks
+//   for the answer by itself;
+// - a family without email: the school's numbered paper form, whose slip carries a claim code such as AB23-CD45
+//   (FR-05a, POST /v1/consents:claim);
+// - a student who joined on their own (no class, FR-03): they send their family a link (P-02, RFC-0004).
 
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Share, StyleSheet, View } from 'react-native';
-import { FileSignature, Send } from 'lucide-react-native';
+import { FileSignature, Lock, MailOpen, School, Send } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/AppText';
@@ -24,6 +23,7 @@ import { Screen } from '@/components/Screen';
 import { TextInputBox, type TextInputHandle } from '@/components/TextInputBox';
 import { checkFamilyOk, claimSlip, makeFamilyLink } from '@/join/joinApi';
 import { claimCodeProblem, formatClaimCode } from '@/join/rules';
+import { useFamilyOk } from '@/join/useFamilyOk';
 import { useAppState } from '@/state/AppState';
 import { invalidateAccessToken } from '@/state/session';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -40,10 +40,18 @@ const MESSAGES = {
   not_accepted: 'consent.errors.notAccepted',
 } as const;
 
+const STEPS = [
+  { icon: School, text: 'consent.step1' },
+  { icon: MailOpen, text: 'consent.step2' },
+  { icon: Lock, text: 'consent.step3' },
+] as const;
+
 export default function ConsentScreen() {
   const { profiles, session } = useAppState();
+  const [slip, setSlip] = useState(false);
   const alone = profiles.find((p) => p.studentId === session?.studentId)?.alone === true;
-  return alone ? <FamilyLinkConsent /> : <SlipConsent />;
+  if (alone) return <FamilyLinkConsent />;
+  return slip ? <SlipConsent onBack={() => setSlip(false)} /> : <SchoolEmailConsent onSlip={() => setSlip(true)} />;
 }
 
 /** Leaves S-04: back to where the student came from, or on to Home at the end of onboarding. */
@@ -70,6 +78,73 @@ function useSignedOut() {
     invalidateAccessToken();
     await lock();
   };
+}
+
+function SchoolEmailConsent({ onSlip }: { onSlip: () => void }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const { session, onboardingDone, consentGranted } = useAppState();
+  const signedOut = useSignedOut();
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  useFamilyOk();
+
+  const leave = useLeave();
+
+  // Approved, here or found by useFamilyOk: move on by itself, once.
+  const granted = session?.consentState === 'granted';
+  const moved = useRef(false);
+  const go = useRef(leave);
+  useEffect(() => {
+    go.current = leave;
+  });
+  useEffect(() => {
+    if (!granted || moved.current) return;
+    moved.current = true;
+    void go.current().catch(() => undefined);
+  }, [granted]);
+
+  async function check() {
+    if (busy) return;
+    setNotice(null);
+    setBusy(true);
+    try {
+      const result = await checkFamilyOk();
+      if (result === 'granted') await consentGranted();
+      else if (result === 'signed_out') await signedOut();
+      else if (result === 'waiting') setNotice(t('consent.notYet'));
+      else setNotice(t(result === 'offline' ? 'consent.offline' : 'onboarding.join.errors.failed'));
+    } catch {
+      setNotice(t('onboarding.join.errors.failed')); // the phone's own storage failed: the student can press again
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Screen
+      footer={
+        <View style={styles.footer}>
+          {notice ? <Notice text={notice} /> : null}
+          <Button label={busy ? t('consent.checking') : t('consent.check')} onPress={() => void check()} busy={busy} />
+          <Button kind="text" label={t('consent.slip.open')} onPress={onSlip} disabled={busy} />
+          <Button kind="text" label={t('consent.later')} onPress={() => void leave().catch(() => undefined)} disabled={busy} />
+        </View>
+      }
+    >
+      <Header title={t('consent.header')} onBack={onboardingDone ? backOrHome : undefined} help={t('consent.help')} />
+      <AppText variant="displayL" accessibilityRole="header">
+        {t('consent.title')}
+      </AppText>
+      <ReadableText id="consent" variant="bodyL" text={t('consent.body')} />
+      {STEPS.map(({ icon: Icon, text }) => (
+        <View key={text} style={[styles.step, { backgroundColor: colors.sunken }]}>
+          <Icon color={colors.secondaryText} size={26} accessibilityElementsHidden importantForAccessibility="no" />
+          <AppText style={styles.grow}>{t(text)}</AppText>
+        </View>
+      ))}
+    </Screen>
+  );
 }
 
 function FamilyLinkConsent() {
@@ -99,7 +174,7 @@ function FamilyLinkConsent() {
         setNotice(t('consent.link.tooMany'));
         return;
       case 'offline':
-        setNotice(t('consent.errors.offline'));
+        setNotice(t('consent.offline'));
         return;
       case 'failed':
         setNotice(t('onboarding.join.errors.failed'));
@@ -117,7 +192,7 @@ function FamilyLinkConsent() {
       await leave();
     } else if (result === 'waiting') setNotice(t('consent.link.waiting'));
     else if (result === 'signed_out') await signedOut();
-    else setNotice(t(result === 'offline' ? 'consent.errors.offline' : 'onboarding.join.errors.failed'));
+    else setNotice(t(result === 'offline' ? 'consent.offline' : 'onboarding.join.errors.failed'));
   }
 
   return (
@@ -152,10 +227,11 @@ function FamilyLinkConsent() {
   );
 }
 
-function SlipConsent() {
+/** FR-05a: the paper form stays for a family without email. */
+function SlipConsent({ onBack }: { onBack: () => void }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { onboardingDone, consentGranted } = useAppState();
+  const { consentGranted } = useAppState();
   const signedOut = useSignedOut();
   const leave = useLeave();
 
@@ -177,7 +253,7 @@ function SlipConsent() {
       return;
     }
     setBusy(true);
-    const outcome = await claimSlip(code);
+    const outcome = await claimSlip(code).catch(() => ({ kind: 'failed' }) as const); // the phone's own storage failed
     setBusy(false);
     switch (outcome.kind) {
       case 'granted':
@@ -205,7 +281,7 @@ function SlipConsent() {
         setNotice(t('onboarding.join.errors.tooMany', { minutes: outcome.minutes }));
         return;
       case 'offline':
-        setNotice(t('consent.errors.offline'));
+        setNotice(t('consent.offline'));
         return;
       case 'failed':
         setNotice(t('onboarding.join.errors.failed'));
@@ -219,23 +295,23 @@ function SlipConsent() {
       footer={
         <View style={styles.footer}>
           {notice ? <Notice text={notice} /> : null}
-          <Button label={busy ? t('consent.checking') : t('consent.submit')} onPress={claim} busy={busy} />
-          <Button kind="text" label={t('consent.later')} onPress={leave} disabled={busy} />
+          <Button label={busy ? t('consent.checking') : t('consent.submit')} onPress={() => void claim()} busy={busy} />
+          <Button kind="text" label={t('consent.slip.back')} onPress={onBack} disabled={busy} />
         </View>
       }
     >
       <Header
         title={t('consent.header')}
-        onBack={onboardingDone ? backOrHome : undefined}
-        help={t('consent.help')}
+        onBack={onBack}
+        help={t('consent.slip.help')}
       />
       <AppText variant="displayL" accessibilityRole="header">
-        {t('consent.title')}
+        {t('consent.slip.title')}
       </AppText>
       <View style={[styles.how, { backgroundColor: colors.sunken }]}>
         <FileSignature color={colors.secondaryText} size={28} accessibilityElementsHidden importantForAccessibility="no" />
         <View style={styles.howText}>
-          <ReadableText id="consent" text={t('consent.body')} />
+          <ReadableText id="consent-slip" text={t('consent.slip.body')} />
         </View>
       </View>
 
@@ -263,7 +339,7 @@ function SlipConsent() {
           accessibilityLabel={t('consent.codeLabel')}
           accessibilityHint={t('consent.codeHint')}
           returnKeyType="done"
-          onSubmitEditing={claim}
+          onSubmitEditing={() => void claim()}
         />
       </Field>
 
@@ -278,4 +354,6 @@ const styles = StyleSheet.create({
   footer: { gap: space[1] },
   how: { flexDirection: 'row', gap: space[3], padding: space[4], borderRadius: radius.lg, alignItems: 'flex-start' },
   howText: { flex: 1 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[4], borderRadius: radius.lg },
+  grow: { flex: 1 },
 });

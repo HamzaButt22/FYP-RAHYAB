@@ -17,6 +17,8 @@ import {
   parseMark,
   saveWithCheckIn,
   withClass,
+  calledName,
+  needsIdentity,
 } from './profile.ts';
 
 const en = JSON.parse(readFileSync(new URL('../i18n/locales/en.json', import.meta.url), 'utf8'));
@@ -117,4 +119,26 @@ test('TC-EDGE-10 when a check-in is due, saving confirms the class even if nothi
   assert.deepEqual(saveWithCheckIn({}, 9, false), {});
   assert.deepEqual(saveWithCheckIn({ grade: 10 }, 10, true), { grade: 10 });
   for (const key of ['checkInTitle', 'checkInBody', 'checkInAction']) assert.ok(has(`home.${key}`), key);
+});
+
+test('TC-ENR-12 the app greets with the nickname, else the first name, never the automatic label', () => {
+  assert.equal(calledName({ nickname: 'Kite_10', name: 'Test Student' }), 'Kite_10');
+  assert.equal(calledName({ nickname: 'Student 12', name: 'Test Student' }), 'Test');
+  assert.equal(calledName({ nickname: 'Student 12', name: null }), 'Student 12');
+});
+
+test('TC-ENR-13 only a class student with no name or roll number is asked for them', () => {
+  const p = { class_name: '9-A', name: null, roll_number: null } as unknown as Parameters<typeof needsIdentity>[0];
+  assert.equal(needsIdentity(p), true);
+  assert.equal(needsIdentity({ ...p!, name: 'Test Student', roll_number: '7' }), false);
+  assert.equal(needsIdentity({ ...p!, class_name: null }), false);
+  assert.equal(needsIdentity(null), false);
+});
+
+test('a class 11-12 student can give or clear the Matric group from before; others never send one', () => {
+  const eleven = { grade: 11, board: 'FBISE', current_group: 'pre_medical', previous_group: null, situation: null, marks: null };
+  assert.deepEqual(changedFields(eleven, { ...eleven, previous_group: 'matric_science_bio' }), { previous_group: 'matric_science_bio' });
+  assert.deepEqual(changedFields({ ...eleven, previous_group: 'matric_science_bio' }, eleven), { previous_group: null });
+  assert.deepEqual(changedFields({ ...eleven, previous_group: 'matric_science_bio' }, { ...eleven, grade: 10 }), { grade: 10 });
+  for (const key of ['previousGroupLabel', 'previousGroupHint']) assert.ok(has(`profile.${key}`), key);
 });

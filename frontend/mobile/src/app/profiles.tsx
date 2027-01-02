@@ -1,5 +1,5 @@
-// S-19 "Who's playing?" (FR-07, ADR-0011): the students who share this phone, each opened with their own
-// 4-digit PIN. Ten wrong tries lock a profile; only a teacher's re-link code (S-29, FR-12) opens it again.
+// S-19 "Who's playing?" (FR-07, ADR-0011): the students who have signed in on this phone, by name and roll number,
+// each opened with their own 4-digit PIN. A student who signed out is here too: no re-link code is needed. Ten wrong tries lock a profile; only a teacher's re-link code (S-29, FR-12) opens it again.
 
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -12,7 +12,7 @@ import { PinPad } from '@/components/PinPad';
 import { Screen } from '@/components/Screen';
 import { cachedProfile } from '@/profile/profileApi';
 import { useAppState } from '@/state/AppState';
-import { PIN_LENGTH } from '@/state/pin';
+import { cardOf } from '@/state/profiles';
 import { getKv } from '@/sync/runtime';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space, touchMin } from '@/theme/tokens';
@@ -22,45 +22,36 @@ export default function ProfilesScreen() {
   const { colors } = useTheme();
   const { profiles, pins, unlock } = useAppState();
   const [chosen, setChosen] = useState<string | null>(profiles.length === 1 ? profiles[0].studentId : null);
-  const [pin, setPin] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  const [names, setNames] = useState<Record<string, string>>({});
+  const [cards, setCards] = useState<Record<string, { name: string; roll: string | null }>>({});
 
-  // Profiles from before shared phones have no nickname in the list yet; the saved profile has it.
+  // Profiles from before names were asked have none in the list; the saved profile may have it.
   useEffect(() => {
     void getKv()
-      .then((kv) =>
-        setNames(
-          Object.fromEntries(
-            profiles.map((p) => [p.studentId, p.nickname || cachedProfile(kv, p.studentId)?.nickname || t('profiles.unnamed')]),
-          ),
-        ),
-      )
+      .then((kv) => setCards(Object.fromEntries(profiles.map((p) => [p.studentId, cardOf(p, cachedProfile(kv, p.studentId))]))))
       .catch(() => undefined);
-  }, [profiles, t]);
+  }, [profiles]);
 
-  const nameOf = (id: string) => names[id] ?? t('profiles.unnamed');
+  const nameOf = (id: string) => cards[id]?.name || t('profiles.unnamed');
   const status = chosen ? pins[chosen] : undefined;
 
   const choose = (id: string) => {
     setChosen(id);
-    setPin('');
     setMessage('');
   };
 
   const open = async (id: string, typed: string) => {
     setBusy(true);
-    const result = await unlock(id, typed);
+    const result = await unlock(id, typed).catch(() => null);
+    if (!result) {
+      setBusy(false);
+      setMessage(t('crash.title'));
+      return;
+    }
     if (result.ok) return; // the navigation follows the new state (index.tsx)
     setBusy(false);
-    setPin('');
     setMessage(result.locked ? t('profiles.locked') : t('profiles.wrong', { count: result.triesLeft }));
-  };
-
-  const type = (next: string) => {
-    setPin(next);
-    if (chosen && next.length === PIN_LENGTH) void open(chosen, next);
   };
 
   return (
@@ -72,13 +63,14 @@ export default function ProfilesScreen() {
         {profiles.map((p) => {
           const on = p.studentId === chosen;
           const name = nameOf(p.studentId);
+          const roll = cards[p.studentId]?.roll ? t('profiles.roll', { roll: cards[p.studentId].roll }) : null;
           return (
             <Pressable
               key={p.studentId}
               onPress={() => choose(p.studentId)}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
-              accessibilityLabel={pins[p.studentId] === 'locked' ? `${name}, ${t('profiles.lockedBadge')}` : name}
+              accessibilityLabel={[name, roll, pins[p.studentId] === 'locked' ? t('profiles.lockedBadge') : null].filter(Boolean).join(', ')}
               style={[
                 styles.chip,
                 { borderColor: on ? colors.accent : colors.border, backgroundColor: on ? colors.sunken : colors.surface },
@@ -89,12 +81,19 @@ export default function ProfilesScreen() {
                   {name.charAt(0).toUpperCase()}
                 </AppText>
               </View>
-              <AppText variant="title">{name}</AppText>
-              {pins[p.studentId] === 'locked' ? (
-                <AppText variant="caption" color="muted">
-                  {t('profiles.lockedBadge')}
-                </AppText>
-              ) : null}
+              <View style={styles.who}>
+                <AppText variant="title">{name}</AppText>
+                {roll ? (
+                  <AppText variant="label" color="muted">
+                    {roll}
+                  </AppText>
+                ) : null}
+                {pins[p.studentId] === 'locked' ? (
+                  <AppText variant="caption" color="muted">
+                    {t('profiles.lockedBadge')}
+                  </AppText>
+                ) : null}
+              </View>
             </Pressable>
           );
         })}
@@ -105,7 +104,7 @@ export default function ProfilesScreen() {
           <AppText variant="bodyL" align="center">
             {t('profiles.enterPin', { name: nameOf(chosen) })}
           </AppText>
-          <PinPad value={pin} onChange={type} disabled={busy} />
+          <PinPad key={chosen} onDone={(pin) => void open(chosen, pin)} disabled={busy} />
         </>
       ) : null}
       {chosen && status === 'none' ? (
@@ -129,7 +128,8 @@ export default function ProfilesScreen() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] },
+  row: { gap: space[3] },
+  who: { flex: 1 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
     minHeight: touchMin,
     paddingVertical: space[2],
     paddingHorizontal: space[3],
-    borderRadius: radius.pill,
+    borderRadius: radius.lg,
     borderWidth: 2,
   },
   avatar: { width: 36, height: 36, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },

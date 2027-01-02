@@ -15,7 +15,7 @@ import {
   sha256Hex,
   type PinState,
 } from './pin.ts';
-import { localPrefixes, needsChooser, removeProfile, upsertProfile, type Registry } from './profiles.ts';
+import { cardOf, localPrefixes, needsChooser, removeProfile, upsertProfile, type Registry } from './profiles.ts';
 
 const en = JSON.parse(readFileSync(new URL('../i18n/locales/en.json', import.meta.url), 'utf8'));
 
@@ -70,6 +70,13 @@ test('FR-07 profiles: adding makes the new one active; removing the active one l
   assert.deepEqual(removeProfile({ active: 'b', list: [A, B] }, 'a'), { active: 'b', list: [B] });
 });
 
+test('a student who signed out is listed by name and roll number', () => {
+  const saved = { nickname: 'Kite_10', name: 'Ali Raza', roll_number: '7' };
+  assert.deepEqual(cardOf({ ...A, name: 'Sana Khan', roll: '12' }, saved), { name: 'Sana Khan', roll: '12' });
+  assert.deepEqual(cardOf(A, saved), { name: 'Ali Raza', roll: '7' });
+  assert.deepEqual(cardOf(A, null), { name: 'Kite_10', roll: null });
+});
+
 test('TC-ONB-08 the "Who\'s playing?" screen shows with two profiles, or one with a PIN', () => {
   const one = { active: 'a', list: [A] };
   const two = { active: 'a', list: [A, B] };
@@ -83,15 +90,15 @@ test("TC-ONB-13 signing out removes every local key of that profile and nobody e
   const mine = localPrefixes('a', 'scope-a');
   const keys = ['progress:a', 'module:a:w1', 'journal:a', 'profile:a', 'settings:a', 'pin:a', 'pinFails:a',
     'valley:scope-a:x', 'mela:scope-a:day', 'shehar:scope-a:save', 'course_inputs:a', 'course_prefs:a', 'labs:a',
-    'checks:a', 'my_courses:a', 'school_courses:a', 'values:a', 'puzzles:a', 'blueprint_seen:a',
-    'progress:b', 'mela:scope-b:day', 'settings:phone', 'labs:b', 'values:b', 'puzzles:b'];
+    'checks:a', 'my_courses:a', 'school_courses:a', 'values:a', 'puzzles:a', 'blueprint_seen:a', 'howto_seen:a:apna-mela',
+    'progress:b', 'mela:scope-b:day', 'settings:phone', 'labs:b', 'values:b', 'puzzles:b', 'howto_seen:b:apna-mela'];
   const gone = keys.filter((k) => mine.some((p) => k.startsWith(p)));
-  assert.deepEqual(gone, keys.slice(0, 19));
+  assert.deepEqual(gone, keys.slice(0, 20));
 });
 
 test('FR-07 every PIN and profile message has an English label', () => {
   for (const k of ['title', 'enterPin', 'wrong', 'locked', 'forgot', 'add', 'setTitle', 'setBody', 'confirm',
-    'mismatch', 'set', 'switch', 'signOut', 'signOutBody', 'signOutOffline', 'needPinFirst', 'change']) {
+    'mismatch', 'set', 'switch', 'signOut', 'signOutHint', 'removeBody', 'removeOffline', 'needPinFirst', 'needPinToReturn', 'change']) {
     assert.equal(typeof en.profiles?.[k], 'string', k);
   }
 });

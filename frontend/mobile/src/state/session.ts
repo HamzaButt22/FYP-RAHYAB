@@ -44,7 +44,17 @@ async function writeRegistry(next: Registry): Promise<Registry> {
 
 /** The profiles on this phone. The first call after an update moves the old single sign-in into the list. */
 export async function loadRegistry(): Promise<Registry> {
-  if (registry) return registry;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (registry) return registry;
+    const read = await readRegistry();
+    if (read) return read;
+  }
+  // The Keystore did not answer. Start as an empty phone, but write nothing: one bad read must never sign
+  // the students out, and the next start reads the list again.
+  return EMPTY;
+}
+
+async function readRegistry(): Promise<Registry | null> {
   try {
     const raw = await SecureStore.getItemAsync(REGISTRY);
     if (raw) {
@@ -68,23 +78,24 @@ export async function loadRegistry(): Promise<Registry> {
     await Promise.all(Object.values(LEGACY).map((key) => SecureStore.deleteItemAsync(key)));
     return next;
   } catch {
-    // A phone restored from a backup cannot decrypt these values (the Keystore key stayed behind).
-    return writeRegistry(EMPTY).catch(() => EMPTY);
+    return null;
   }
 }
 
 /** A new sign-in from joining: the profile is added (or updated) and becomes the one playing. */
-export async function saveTokens(pair: TokenPair, nickname?: string, alone?: boolean): Promise<Session> {
+export async function saveTokens(pair: TokenPair, who: Partial<Pick<ProfileEntry, 'nickname' | 'name' | 'roll' | 'alone'>> = {}): Promise<Session> {
   await SecureStore.setItemAsync(tokenKey(pair.student_id), pair.refresh_token);
   const reg = await loadRegistry();
   const old = reg.list.find((p) => p.studentId === pair.student_id);
   await writeRegistry(
     upsertProfile(reg, {
       studentId: pair.student_id,
-      nickname: nickname ?? old?.nickname ?? '',
+      nickname: who.nickname ?? old?.nickname ?? '',
+      name: who.name ?? old?.name,
+      roll: who.roll ?? old?.roll,
+      alone: who.alone ?? old?.alone,
       consentState: pair.consent_state,
       onboarded: old?.onboarded ?? false,
-      alone: alone ?? old?.alone,
     }),
   );
   access = { token: pair.access_token, expiresAt: expiry(pair), studentId: pair.student_id };
@@ -157,7 +168,8 @@ export async function getAccessToken(): Promise<AccessResult> {
   if (!studentId) return { ok: false, reason: 'signed_out' };
   if (access && access.studentId === studentId && access.expiresAt > Date.now()) return { ok: true, token: access.token };
   if (refreshing?.studentId !== studentId) {
-    const result = refresh(studentId).finally(() => {
+    // A phone error (secure store or device key) is a failed try, never a crash: the sign-in is kept.
+    const result = refresh(studentId).catch((): AccessResult => ({ ok: false, reason: 'offline' })).finally(() => {
       if (refreshing?.result === result) refreshing = null;
     });
     refreshing = { studentId, result };
@@ -179,8 +191,9 @@ async function refresh(studentId: string): Promise<AccessResult> {
     }
     return { ok: true, token: result.data.access_token };
   }
-  if (result.kind === 'offline' || result.status >= 500 || result.status === 429) {
-    // Keep the old refresh token: the server allows one retry with it after a lost response (ADR-0011).
+  if (result.kind === 'offline' || result.status !== 401) {
+    // No answer, or an answer that says nothing about this sign-in (server fault, too many tries, wrong
+    // address). Keep the old refresh token: the server allows one retry with it after a lost response (ADR-0011).
     return { ok: false, reason: 'offline' };
   }
   await forgetProfile(studentId); // 401: revoked, expired or signed by another key; the student joins again
