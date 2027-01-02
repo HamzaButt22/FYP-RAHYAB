@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Rahyaab API
-  version: 1.7.0-draft
+  version: 1.9.0-draft
   summary: Pseudonymous accounts, consent, telemetry, scoring, library, sharing, dashboard and admin for Rahyaab.
   description: |
     Contract for the Rahyaab backend (FastAPI). It is the source of truth for client code generation
@@ -12,10 +12,13 @@ info:
     - List endpoints use cursor pagination (`cursor`, `limit` ≤ 100).
     - Every request may send `X-Request-Id`; the server echoes it.
     - English only (ADR-0016, 1.4.0-draft): no `lang` parameters; the server sends codes and the clients word them in English.
-    - Student data is pseudonymous. No endpoint accepts a student's name, phone, email or photo.
+    - Student data is keyed by random ids. Since 1.8.0-draft a class student gives a name and a roll number (FR-116;
+      the name is stored encrypted) so the teacher can recognise them, and staff may record a parent's
+      email from the school's records (FR-122; encrypted, and no endpoint returns it). No endpoint asks a student
+      for a phone number, an email or a photo, and individual students still give a nickname only.
     - CORS: only the dashboard origin is allowed (exact allowlist, credentials on); the app and parent pages need none (SECURITY.md §5.1).
     - Access rule: a wrong **role** gets `403`; an object of **another tenant** (school, class or student) gets `404`, so its existence is not revealed.
-    - Parent pages (`/p`, `/c`) are authorised by the 128-bit capability token in the path; it is never sent in a query string.
+    - Parent pages (`/p`, `/c`) are authorised by the 131-bit capability token in the path; it is never sent in a query string. A report link a school sent (FR-125) also needs a one-time code sent to the email on record (FR-122).
   license:
     name: Proprietary (FYP, Riphah International University)
     identifier: LicenseRef-Rahyaab
@@ -99,7 +102,7 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
         '403':
-          description: The school has no active licence or no free seat (`school_access_inactive`), or an admin blocked this phone (`device_blocked`)
+          description: The school has no active licence or no free seat (`school_access_inactive`), the class is switched off (`class_inactive`), or an admin blocked this phone (`device_blocked`)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -377,6 +380,34 @@ paths:
         '422': { $ref: '#/components/responses/Unprocessable' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /auth/staff/password-reset:check:
+    post:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [auth]
+      operationId: checkStaffPasswordReset
+      summary: Is this reset or invite link still good? Asked when it is opened; does not use it up
+      description: Limited to 30 per hour per IP.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token]
+              properties:
+                token: { type: string, pattern: '^[0-9A-Za-z]{22}$' }
+      responses:
+        '204': { description: The link can be used once to choose a password }
+        '400':
+          description: '`reset_link_invalid`: expired, used or unknown token (one generic answer)'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /auth/staff/password-reset:confirm:
     post:
       tags: [auth]
@@ -501,16 +532,16 @@ paths:
               schema: { $ref: '#/components/schemas/Consent' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
-  /c/{token}/otp:
+  /p/{token}/otp:
     post:
       x-status: planned  # in the contract, not built yet (test_api_inventory.py)
-      tags: [consent]
-      operationId: requestParentOtp
-      summary: Parent enters a phone number and receives an SMS code (not built; the family link replaced it, 10 Dec 2026)
+      tags: [parent]
+      operationId: sendReportCode
+      summary: Email a one-time code to the address the school has on record (FR-122)
       description: |
-        Caps against SMS-pumping and abuse: 3 codes per link per day, 3 per phone number per day and
-        20 per IP per hour. The response is the same whether or not an SMS was sent. The phone number is
-        stored encrypted in `guardian_contact` only after consent is granted.
+        Only for links a school sent. An HTML form post; the page shows a hint of the address ("a…@example.pk") and
+        never asks for one. Limits: 30 seconds between codes, 5 an
+        hour and 10 a day per link, 20 an hour per IP. A new code stops the older ones.
       security: []
       servers:
         - url: https://rahyaab.pk
@@ -519,28 +550,27 @@ paths:
       requestBody:
         required: true
         content:
-          application/json:
+          application/x-www-form-urlencoded:
             schema:
               type: object
-              additionalProperties: false
-              required: [phone, relation, attests_guardian]
+              required: [channel]
               properties:
-                phone: { type: string, pattern: '^\+923[0-9]{9}$', description: Pakistani mobile in E.164 }
-                relation: { type: string, enum: [mother, father, guardian] }
-                attests_guardian: { type: boolean, const: true, description: '"I am this student''s parent or legal guardian"' }
+                channel: { type: string, enum: [email] }
       responses:
-        '202': { description: 'If the link is valid, a code was sent' }
-        '410': { description: Link expired or revoked }
-        '422': { $ref: '#/components/responses/Unprocessable' }
-        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '200': { description: HTML page to type the code }
+        '410': { description: 'Link unknown, expired, used or revoked' }
+        '422': { description: That channel is not available (HTML page) }
+        '429': { description: Too many requests (HTML page) }
 
-  /c/{token}/otp/verify:
+  /p/{token}/otp/verify:
     post:
       x-status: planned  # in the contract, not built yet (test_api_inventory.py)
-      tags: [consent]
-      operationId: verifyParentOtp
-      summary: Parent confirms or refuses consent with the SMS code (not built; see answerConsentPage)
-      description: At most 5 attempts per code; codes expire after 10 minutes and are single use.
+      tags: [parent]
+      operationId: checkReportCode
+      summary: Check the one-time code and open the page for 30 minutes
+      description: |
+        Six digits, 10 minutes, one use, 5 tries. A right code sets an HttpOnly, SameSite=Strict cookie for this one
+        link and redirects to the page. Codes and passes are stored only as hashes.
       security: []
       servers:
         - url: https://rahyaab.pk
@@ -549,25 +579,70 @@ paths:
       requestBody:
         required: true
         content:
-          application/json:
+          application/x-www-form-urlencoded:
             schema:
               type: object
-              additionalProperties: false
-              required: [otp, decision, notice_version]
+              required: [code]
               properties:
-                otp: { type: string, pattern: '^[0-9]{6}$' }
-                decision: { type: string, enum: [grant, refuse, withdraw] }
-                research_opt_in: { type: boolean, default: false }
-                notice_version: { type: string }
+                code: { type: string, pattern: '^[0-9]{6}$' }
       responses:
-        '201':
-          description: Consent stored (method = otp)
+        '303': { description: The code was right; back to the page }
+        '410': { description: 'Link unknown, expired, used or revoked' }
+        '422': { description: 'Wrong, old or locked code; one message for all (HTML page)' }
+        '429': { description: Too many requests (HTML page) }
+
+  /auth/student/class-code:
+    post:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [auth]
+      operationId: lookUpClassCode
+      summary: Look Up Class Code
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/CodeLookup'}}
+      responses:
+        '200':
+          description: OK
           content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Consent' }
-        '400': { description: Wrong or expired code (one generic message) }
-        '410': { description: Link expired or revoked }
-        '429': { $ref: '#/components/responses/TooManyRequests' }
+            application/json: {schema: {$ref: '#/components/schemas/ClassFound'}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /me/games:
+    get:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [games]
+      operationId: myGames
+      summary: My Games
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/GamesOut'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+    put:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [games]
+      operationId: saveMyGames
+      summary: Save My Games
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/GamesIn'}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/GamesOut'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
 
   /me/profile:
     get:
@@ -752,7 +827,7 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
         '409':
-          description: '`insufficient_evidence`: more play is needed (FR-51). `errors[0].code` says why: `too_few_weeks` (fewer than 4 weeks completed, FR-52), `low_coverage`, `uncertain_interests`, `no_clear_pattern` or `inconsistent_choices` (repeated pairs answered differently too often; scoring.json confidence.interim_rules)'
+          description: '`games_incomplete` (FR-119): every game must be completed, with its answers on the server; the title is the message to show and `errors[]` has one entry per game with `in_progress`, `skipped`, `not_started` or `waiting_for_upload`. `insufficient_evidence`: more play is needed (FR-51). `errors[0].code` says why: `too_few_weeks` (fewer than 4 weeks completed, FR-52), `low_coverage`, `uncertain_interests`, `no_clear_pattern` or `inconsistent_choices` (repeated pairs answered differently too often; scoring.json confidence.interim_rules)'
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -1109,10 +1184,13 @@ paths:
       operationId: viewConsentPage
       summary: Family OK page (P-02)
       description: |
-        For a student with no class. Shows the notice and asks the parent or guardian; after an OK it offers
+        A school's consent request (FR-121). The form opens at once, with no code: the student's name, roll number,
+        class and school, the purpose and terms, and what is kept.
+
+        For a student with no class (individual sign-up): shows the notice and asks the parent or guardian; after an OK it offers
         to take it back (FR-70). Opening the page never records anything, so a link preview changes nothing.
         Unknown, expired, used or revoked links all get the same 410 page; the same rate limits as /p/{token}.
-        404 when the `individual_signup` switch is off.
+        A family link is not active (410) when the `individual_signup` switch is off.
       security: []
       servers:
         - url: https://rahyaab.pk
@@ -1124,14 +1202,17 @@ paths:
           content:
             text/html:
               schema: { type: string }
-        '404': { description: Individual sign-up is switched off }
         '410': { description: Link expired or revoked }
     post:
       tags: [parent]
       operationId: answerConsentPage
       summary: The family's answer on P-02
       description: |
-        A plain HTML form post (no script, no cookies). `yes` needs `relation` (mother, father, guardian) and
+        For a school's request: `yes` or `no`, both with `relation` and `guardian=yes`. `yes` stores consents of
+        type `parent` and `teacher_visibility` with `method=parent_link`; the relation goes to the audit log only.
+        The answer works once and cannot be changed; asking again is a new request.
+
+        For individual sign-up: a plain HTML form post (no script, no cookies). `yes` needs `relation` (mother, father, guardian) and
         `guardian=yes` ("I am this student's parent or legal guardian"); it stores a consent with
         `method=parent_link`, `notice_version=parent-link-2026-12`; the relation goes to the audit log only.
         `no` stores nothing. `withdraw` (after an OK) sets `withdrawn_at` on the student's consents and
@@ -1159,7 +1240,6 @@ paths:
           content:
             text/html:
               schema: { type: string }
-        '404': { description: Individual sign-up is switched off }
         '410': { description: 'Link expired, used or revoked' }
         '422': { description: The form needs fixing (HTML page) }
         '429': { description: Too many requests (HTML page) }
@@ -1182,6 +1262,38 @@ paths:
           content:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/ClassSummary' } }
+
+    post:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [dashboard]
+      operationId: createOwnClass
+      summary: A teacher makes a class and is assigned to it (FR-120)
+      description: >-
+        For school admins, and for teachers when the school's `teachers_create_classes` is on (otherwise 403). The
+        code can be read again with GET /dash/classes/{classId}/code. Audit-logged; 20 a day per person.
+      security:
+        - staffSession: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OwnClassIn' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClassCodeOut' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: '`class_exists`'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /dash/classes/{classId}/roster:
     get:
@@ -1220,7 +1332,7 @@ paths:
       operationId: exportRoster
       summary: CSV export (UTF-8 BOM), logged in the audit log (FR-77)
       description: >-
-        Columns: Nickname, Form number, Started, Weeks done, Top path, How sure, Open flags. Cells that a
+        Columns: Name, Roll number, Nickname, Form number, Started, Weeks done, Top path, How sure, Open flags. Cells that a
         spreadsheet could run as a formula are prefixed with an apostrophe. No guardian contact.
       security:
         - staffSession: []
@@ -1518,6 +1630,473 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  /dash/options:
+    get:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [dashboard]
+      operationId: options
+      summary: Options
+      security:
+      - {staffSession: []}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/DashOptions'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+    patch:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [dashboard]
+      operationId: changeMe
+      summary: The name students see when they type the class code (never the email)
+      security:
+      - {staffSession: [], csrfToken: []}
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/DashOptionsIn'}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/DashOptions'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /dash/classes/{classId}/settings:
+    get:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [dashboard]
+      operationId: classSettings
+      summary: Class Settings
+      security:
+      - {staffSession: []}
+      parameters:
+      - {in: path, name: classId, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ClassSettings'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+    patch:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [dashboard]
+      operationId: changeClassSettings
+      summary: Change Class Settings
+      security:
+      - {staffSession: [], csrfToken: []}
+      parameters:
+      - {in: path, name: classId, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/ClassSettingsIn'}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ClassSettings'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /dash/classes/{classId}/code:
+    get:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [dashboard]
+      operationId: classCode
+      summary: Class Code
+      security:
+      - {staffSession: []}
+      parameters:
+      - {in: path, name: classId, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ClassCodeOut'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /dash/classes/{classId}/code:rotate:
+    post:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [dashboard]
+      operationId: rotateCodeOfClass
+      summary: Rotate Class Code
+      security:
+      - {staffSession: [], csrfToken: []}
+      parameters:
+      - {in: path, name: classId, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ClassCodeOut'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /dash/classes/{classId}/students:
+    get:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [dashboard]
+      operationId: enrolledStudents
+      summary: Enrolled Students
+      security:
+      - {staffSession: []}
+      parameters:
+      - {in: path, name: classId, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Enrolment'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /dash/students/{studentId}/identity:
+    patch:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [dashboard]
+      operationId: correctIdentity
+      summary: Correct Identity
+      security:
+      - {staffSession: [], csrfToken: []}
+      parameters:
+      - {in: path, name: studentId, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/IdentityIn'}}
+      responses:
+        '204':
+          description: Done
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /dash/students/{studentId}/contact:
+    put:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [dashboard]
+      operationId: saveContact
+      summary: Save Contact
+      security:
+      - {staffSession: [], csrfToken: []}
+      parameters:
+      - {in: path, name: studentId, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/ContactIn'}}
+      responses:
+        '204':
+          description: Done
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /dash/classes/{classId}/progress:
+    get:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [dashboard]
+      operationId: classProgress
+      summary: Class Progress
+      security:
+      - {staffSession: []}
+      parameters:
+      - {in: path, name: classId, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ClassProgress'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /dash/consent-template:
+    get:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [dashboard]
+      operationId: consentTemplate
+      summary: Consent Template
+      security:
+      - {staffSession: []}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ConsentTemplate'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /dash/classes/{classId}/consent-requests:
+    post:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [dashboard]
+      operationId: askFamilies
+      summary: Ask Families
+      security:
+      - {staffSession: [], csrfToken: []}
+      parameters:
+      - {in: path, name: classId, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/AskIn'}}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/AskOut'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /dash/consent-requests/{requestId}:resend:
+    post:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [dashboard]
+      operationId: resendRequest
+      summary: Resend Request
+      security:
+      - {staffSession: [], csrfToken: []}
+      parameters:
+      - {in: path, name: requestId, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/ParentSendIn'}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ParentSendOut'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: Not possible in its current state (`code` says why)
+          content:
+            application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /dash/consent-requests/{requestId}:revoke:
+    post:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [dashboard]
+      operationId: revokeRequest
+      summary: A waiting request stops
+      description: 'A waiting request stops. An approved one: the family told the school it takes its OK back, so the consent is withdrawn exactly as the family link does it (sharing stops, the data is deleted 30 days later).'
+      security:
+      - {staffSession: [], csrfToken: []}
+      parameters:
+      - {in: path, name: requestId, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204':
+          description: Done
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: Not possible in its current state (`code` says why)
+          content:
+            application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /dash/students/{studentId}/messages:
+    get:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [dashboard]
+      operationId: messageHistory
+      summary: Message History
+      security:
+      - {staffSession: []}
+      parameters:
+      - {in: path, name: studentId, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/MessageHistory'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /dash/classes/{classId}/results:
+    get:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [dashboard]
+      operationId: classResults
+      summary: Each student's newest result
+      security:
+      - {staffSession: []}
+      parameters:
+      - {in: path, name: classId, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ResultRow'}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /dash/results/{releaseId}:
+    get:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [dashboard]
+      operationId: reviewResult
+      summary: Review Result
+      security:
+      - {staffSession: []}
+      parameters:
+      - {in: path, name: releaseId, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ResultReview'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /dash/results/{releaseId}:approve:
+    post:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [dashboard]
+      operationId: approveResult
+      summary: Approves, makes the private link and queues the message, in one step
+      security:
+      - {staffSession: [], csrfToken: []}
+      parameters:
+      - {in: path, name: releaseId, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/ParentSendIn'}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ParentSendOut'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: Not possible in its current state (`code` says why)
+          content:
+            application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /dash/results/{releaseId}:share:
+    post:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [dashboard]
+      operationId: shareResult
+      summary: Sends an approved result again, with a fresh link (after a failed message, or a contact added
+      description: Sends an approved result again, with a fresh link (after a failed message, or a contact added later).
+      security:
+      - {staffSession: [], csrfToken: []}
+      parameters:
+      - {in: path, name: releaseId, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/ParentSendIn'}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ParentSendOut'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: Not possible in its current state (`code` says why)
+          content:
+            application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /dash/results/{releaseId}:reject:
+    post:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [dashboard]
+      operationId: rejectResult
+      summary: Keeps the result from the parent
+      description: Keeps the result from the parent. The student still sees their own result; the reason is for staff.
+      security:
+      - {staffSession: [], csrfToken: []}
+      parameters:
+      - {in: path, name: releaseId, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/RejectIn'}}
+      responses:
+        '204':
+          description: Done
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: Not possible in its current state (`code` says why)
+          content:
+            application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /dash/results/{releaseId}:stop:
+    post:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [dashboard]
+      operationId: stopSharing
+      summary: The parent's link stops working at once
+      security:
+      - {staffSession: [], csrfToken: []}
+      parameters:
+      - {in: path, name: releaseId, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204':
+          description: Done
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
   /dash/flags:
     get:
       tags: [dashboard]
@@ -1671,6 +2250,7 @@ paths:
               additionalProperties: false
               properties:
                 class_ids: { type: array, maxItems: 40, items: { type: string, format: uuid } }
+                display_name: { type: [string, 'null'], maxLength: 60, description: What students see when they type the class code }
                 disabled: { type: boolean }
                 force_password_reset: { type: boolean, const: true }
                 reset_two_step: { type: boolean, const: true }
@@ -1689,6 +2269,33 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
         '422': { $ref: '#/components/responses/Unprocessable' }
+
+    delete:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [admin]
+      operationId: removeStaff
+      summary: Remove someone from the school for good
+      description: >-
+        A school admin, for their own school (another school answers 404); a platform admin, for the school named by
+        `school_id`; anyone else 403. The person is signed out and taken off every class, and their name, email,
+        password and authenticator are deleted. Classes, students and results stay, and the same email can be
+        invited again. Nobody can remove themselves (409 `not_on_yourself`). Audit-logged.
+      security:
+        - staffSession: []
+          csrfToken: []
+      parameters:
+        - { in: path, name: staffId, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: school_id, schema: { type: string, format: uuid }, description: Platform admins only }
+      responses:
+        '204': { description: Removed }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`not_on_yourself`'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
 
   /admin/schools:
     post:
@@ -1712,7 +2319,7 @@ paths:
     get:
       tags: [admin]
       operationId: listClasses
-      summary: Classes of the school and whether their code still works (codes are never shown again)
+      summary: Classes of the school, their teachers, and whether their code still works
       description: >-
         A school admin, for their own school (another school answers 404); a platform admin, for the school named by `school_id`; anyone else 403.
       security:
@@ -1732,7 +2339,7 @@ paths:
     post:
       tags: [admin]
       operationId: createClass
-      summary: Add a class; its code is shown once (`Cache-Control` no-store)
+      summary: Add a class, with its teachers if they are known (`Cache-Control` no-store)
       description: >-
         A school admin, for their own school (another school answers 404); a platform admin, for the school named by `school_id`; anyone else 403. The section is 1 to 8 letters or digits and is stored in capitals; a class that already exists
         answers 409 `class_exists`. Audit-logged.
@@ -1751,9 +2358,10 @@ paths:
                 school_id: { type: string, format: uuid, description: Platform admins only }
                 grade: { type: integer, minimum: 8, maximum: 12 }
                 section: { type: string, pattern: '^[A-Za-z0-9]{1,8}$' }
+                teacher_ids: { type: array, maxItems: 10, items: { type: string, format: uuid }, description: Staff of this school }
       responses:
         '201':
-          description: Created; the class code is shown once
+          description: Created; the class page shows the code again (getClassCode)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/NewClassCode' }
@@ -1797,6 +2405,48 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+
+  /admin/school:
+    get:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [admin]
+      operationId: schoolSettings
+      summary: School Settings
+      security:
+      - {staffSession: []}
+      parameters:
+      - {in: query, name: school_id, required: false, schema: {type: [string, 'null'], format: uuid}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/SchoolSettings'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+    patch:
+      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
+      tags: [admin]
+      operationId: changeSchool
+      summary: Change School
+      security:
+      - {staffSession: [], csrfToken: []}
+      parameters:
+      - {in: query, name: school_id, required: false, schema: {type: [string, 'null'], format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/SchoolSettingsIn'}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/SchoolSettings'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
 
   /admin/plan:
     get:
@@ -2246,8 +2896,8 @@ components:
 
     ClassMode:
       type: string
-      enum: [matric, inter, university, alevel]
-      description: 'Class 8 → matric; 9–10 → inter, with a current-group fit check; 11–12 → university, with a current-stream fit check (FR-50, FR-99). Class 8–10 with the situation o_a_level or the group o_level → alevel: the A Level bundles, no fit check (FR-104)'
+      enum: [matric, inter, university, alevel, explore, continue, summary]
+      description: 'Class 8 → explore (interest areas); 9 → matric (subject groups); 10 → inter (streams), both with a current-group fit check; 11 → continue (the current stream first), with a current-stream fit check; 12 → summary (interest areas), no fit check (docs/CLASS_WISE_RECOMMENDATIONS.md, FR-50, FR-99). university: only on results stored before January 2027. Class 8–10 with the situation o_a_level or the group o_level → alevel: the A Level bundles, no fit check (FR-104)'
 
     DeviceInfo:
       type: object
@@ -2263,14 +2913,16 @@ components:
     JoinRequest:
       type: object
       additionalProperties: false
-      required: [class_code, grade, birth_year, birth_month, nickname, lang, device]
+      required: [class_code, name, roll_number, grade, birth_year, birth_month, lang, device]
       properties:
-        class_code: { type: string, pattern: '^[A-Z]{3}-[A-Z0-9]{3}$', examples: ['RYB-4K2'] }
+        class_code: { type: string, pattern: '^([A-Z0-9]{8}|[A-Z]{3}-[A-Z0-9]{3})$', examples: ['ASW2REDW'], description: 'One code for the whole class. Codes from before January 2027 (AAA-XXX) still work until they expire or are replaced' }
+        name: { type: string, minLength: 2, maxLength: 60, description: 'The student''s name as the school knows it (FR-116); stored encrypted, shown to their school and parent only' }
+        roll_number: { type: string, pattern: '^[A-Z0-9][A-Z0-9/-]{0,11}$', description: 'Unique within the class (422 `roll_number: taken`); capitals, no spaces, leading zeros dropped' }
         grade: { type: integer, minimum: 8, maximum: 12 }
         birth_year: { type: integer, minimum: 1950, description: 'With birth_month, used only to compute the age band (FR-100), then discarded. The server compares with today''s date (no fixed maximum); under 13 gets the neutral stop (422 age_out_of_range, same code as other out-of-range ages)' }
         birth_month: { type: integer, minimum: 1, maximum: 12 }
         claim_code: { type: string, pattern: '^[A-Z0-9]{4}-[A-Z0-9]{4}$', description: 'From a signed paper consent slip (FR-05a); optional' }
-        nickname: { type: string, minLength: 2, maxLength: 20, pattern: '^[\p{L}\p{M}\p{N}_ ]+$', description: 'Letters in any script (vowel marks allowed), numbers, _ and spaces; zero-width and bidi characters are stripped first' }
+        nickname: { type: string, minLength: 2, maxLength: 20, pattern: '^[\p{L}\p{M}\p{N}_ ]+$', description: 'Optional: without one the class list says "Student <roll number>". Letters in any script (vowel marks allowed), numbers, _ and spaces; zero-width and bidi characters are stripped first' }
         lang: { type: string, enum: [en], description: 'English only (ADR-0016)' }
         device: { $ref: '#/components/schemas/DeviceInfo' }
 
@@ -2313,9 +2965,15 @@ components:
       properties:
         student_id: { type: string, format: uuid }
         nickname: { type: string }
+        name: { type: [string, 'null'], description: Null for students from before January 2027 until they add it }
+        roll_number: { type: [string, 'null'] }
+        class_name: { type: [string, 'null'], examples: ['9-A'] }
+        school: { type: [string, 'null'] }
+        teachers: { type: array, items: { type: string }, description: Display names of the class's teachers }
         grade: { type: integer, minimum: 8, maximum: 12 }
         board: { type: string, enum: [FBISE, PUNJAB, SINDH, KPK, BALOCHISTAN, AJK, CAMBRIDGE, OTHER] }
         current_group: { type: [string, 'null'] }
+        previous_group: { type: [string, 'null'], description: 'Class 11-12: the Matric group from before, from the academic history; null when not known' }
         district: { type: [string, 'null'] }
         marks: { type: [object, 'null'], additionalProperties: { type: number, minimum: 0, maximum: 100 } }
         class_id: { type: [string, 'null'], format: uuid }
@@ -2333,9 +2991,12 @@ components:
       type: object
       additionalProperties: false
       properties:
+        name: { type: string, minLength: 2, maxLength: 60, description: 'Only while it is missing (older profiles); after that 422 `ask_teacher`' }
+        roll_number: { type: string, description: 'Same rule as name; 422 `taken` if a classmate has it' }
         nickname: { type: string, minLength: 2, maxLength: 20, pattern: '^[\p{L}\p{M}\p{N}_ ]+$', description: 'Letters in any script (vowel marks allowed), numbers, _ and spaces; zero-width and bidi characters are stripped first' }
         board: { type: string }
         current_group: { type: string }
+        previous_group: { type: [string, 'null'], description: 'Class 11-12 only (else 422 `not_for_your_class`): a Matric group id; null takes it back' }
         district: { type: string }
         marks: { type: object, additionalProperties: { type: number, minimum: 0, maximum: 100 } }
         grade:
@@ -2420,17 +3081,94 @@ components:
       description: One of the top 3 (FR-46, FR-53). No numeric fit is sent (FR-54); reasons are codes the app words in English.
       required: [stream_id, fit_band, reasons, doors, plan_b]
       properties:
-        stream_id: { type: string }
+        stream_id: { type: string, description: 'A path id (streams.json) or an interest area id (stages.json)' }
+        kind: { $ref: '#/components/schemas/StageKind' }
+        academic: { $ref: '#/components/schemas/Academic' }
+        continuity: { $ref: '#/components/schemas/Continuity' }
         fit_band: { type: string, enum: [strong, good, worth_a_look] }
         reasons: { type: array, minItems: 2, maxItems: 3, items: { $ref: '#/components/schemas/Reason' } }
         doors: { type: array, items: { $ref: '#/components/schemas/Door' } }
-        plan_b: { type: array, minItems: 1, items: { type: string, description: stream id } }
+        plan_b: { type: array, description: 'Empty for an interest area and for the current stream', items: { type: string, description: stream id } }
+
+    StageKind:
+      type: string
+      enum: [area, group, stream, field]
+
+    Academic:
+      type: object
+      description: How a suggestion sits with what the student studies now. Apart from the interest fit, and never guessed.
+      required: [state, code]
+      properties:
+        state: { type: string, enum: [current, open, verify, change_needed, not_practical] }
+        code: { type: string, enum: [explore, ask_school, current_group, group_change, entry_met, entry_check, science_expected, needs_biology, group_unknown, o_level, current_stream, in_stream, alongside, stream_unknown, interest_only] }
+
+    Continuity:
+      type: object
+      description: What following a suggestion would change. `verified` is false when no official rule backs it.
+      required: [code, verified]
+      properties:
+        code: { type: string, enum: [same_path, next_step, no_change, group_change, repeat_year, stream_change] }
+        verified: { type: boolean }
+
+    StageItem:
+      type: object
+      required: [stream_id, kind, fit_band, reasons, academic]
+      properties:
+        stream_id: { type: string }
+        kind: { $ref: '#/components/schemas/StageKind' }
+        fit_band: { type: string, enum: [strong, good, worth_a_look] }
+        reasons: { type: array, items: { $ref: '#/components/schemas/Reason' } }
+        academic: { $ref: '#/components/schemas/Academic' }
+        continuity: { $ref: '#/components/schemas/Continuity' }
+
+    Guidance:
+      type: object
+      description: What the student's class is shown besides the three cards (docs/CLASS_WISE_RECOMMENDATIONS.md). Empty lists are not shown.
+      required: [stage, grade, related, courses, alternatives, progress, missing]
+      properties:
+        stage: { type: string, enum: [explore, subjects, stream, continue, summary] }
+        grade: { type: integer, minimum: 8, maximum: 12 }
+        related: { type: array, items: { $ref: '#/components/schemas/StageItem' } }
+        courses:
+          type: array
+          items:
+            type: object
+            required: [topic, level, area, courses]
+            properties:
+              topic: { type: string, description: 'Topic id in stages.json' }
+              level: { type: string, enum: [beginner, intermediate] }
+              area: { type: string }
+              courses:
+                type: array
+                items:
+                  type: object
+                  required: [id, when]
+                  properties:
+                    id: { type: string, description: 'Course id in courses.json' }
+                    when: { type: string, enum: [now, later] }
+        alternatives: { type: array, items: { $ref: '#/components/schemas/StageItem' } }
+        progress:
+          description: Since earlier classes. null without an earlier result or Matric group.
+          oneOf:
+            - type: object
+              required: [from_grade, previous_group, suggested, chosen, match, interests_before, interests_new]
+              properties:
+                from_grade: { type: [integer, 'null'] }
+                previous_group: { type: [string, 'null'] }
+                suggested: { type: array, items: { type: string } }
+                chosen: { type: [string, 'null'], description: 'What the student said they study. Never filled from a suggestion' }
+                match: { type: string, enum: [suggested, different, unknown] }
+                interests_before: { type: array, items: { type: string, enum: [R, I, A, S, E, C] } }
+                interests_new: { type: array, items: { type: string, enum: [R, I, A, S, E, C] } }
+            - type: 'null'
+        missing: { type: array, items: { type: string, enum: [board, current_group, previous_group] } }
 
     Reason:
       type: object
       required: [code]
       properties:
-        code: { type: string, enum: [interest_match, ability_support, keeps_doors_open, path_strength] }
+        code: { type: string, enum: [interest_match, ability_support, marks_support, keeps_doors_open, path_strength, joins] }
+        areas: { type: array, items: { type: string }, description: 'joins: the two interest areas a mixed field brings together' }
         types: { type: array, items: { type: string, enum: [R, I, A, S, E, C] } }
         doors: { type: array, items: { type: string } }
 
@@ -2472,8 +3210,11 @@ components:
           type: array
           maxItems: 2
           items: { type: string, enum: [R, I, A, S, E, C] }
+        guidance:
+          description: null on results stored before January 2027
+          oneOf: [{ $ref: '#/components/schemas/Guidance' }, { type: 'null' }]
         current_fit:
-          description: 'null for class 8, or when the group or stream is not known (FR-99, screen S-10c)'
+          description: 'null for class 8 and 12, or when the group or stream is not known (FR-99, screen S-10c)'
           oneOf: [{ $ref: '#/components/schemas/CurrentFit' }, { type: 'null' }]
         situation:
           description: 'The "My situation" choice this result used, shown as a short note on Results (FR-104)'
@@ -2669,6 +3410,8 @@ components:
       properties:
         student_id: { type: string, format: uuid }
         nickname: { type: string }
+        name: { type: [string, 'null'], description: Null for students from before January 2027 }
+        roll_number: { type: [string, 'null'] }
         form_serial: { type: [string, 'null'], description: "The consent-form number, to match the school's paper register" }
         started: { type: boolean }
         week: { type: integer, minimum: 0, maximum: 4, description: The highest week finished (0 = none yet) }
@@ -2708,6 +3451,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         email: { type: string }
+        display_name: { type: [string, 'null'] }
         role: { type: string, enum: [teacher, counsellor, school_admin] }
         status: { type: string, enum: [active, invited, locked, disabled] }
         two_step: { type: boolean, description: Whether an authenticator app is set up }
@@ -2729,6 +3473,9 @@ components:
         name: { type: string, example: 9-B }
         code_expires_at: { type: string, format: date-time }
         code_live: { type: boolean }
+        active: { type: boolean, description: Switched off means nobody can join }
+        enrolled: { type: integer }
+        teachers: { type: array, items: { type: string } }
 
     NewClassCode:
       type: object
@@ -2831,6 +3578,8 @@ components:
         recorded_by: { type: [string, 'null'], description: The staff member's email }
         claimed_at: { type: [string, 'null'], format: date-time }
         nickname: { type: [string, 'null'], description: Only when claimed and the teacher box was ticked }
+        name: { type: [string, 'null'], description: As nickname }
+        roll_number: { type: [string, 'null'], description: As nickname }
         expires_at: { type: string, format: date-time }
 
     Flag:
@@ -2839,6 +3588,8 @@ components:
         id: { type: string, format: uuid }
         student_id: { type: string, format: uuid }
         nickname: { type: string }
+        name: { type: [string, 'null'], description: Null for students from before January 2027 }
+        roll_number: { type: [string, 'null'] }
         class_id: { type: string, format: uuid }
         class_name: { type: string }
         type: { type: string, enum: [not_started, stalled, mixed_signals, low_confidence, quality, route_question, help_requested, age_mismatch] }
@@ -2852,3 +3603,398 @@ components:
         action: { type: string }
         object: { type: string }
         at: { type: string, format: date-time }
+
+    # Class hub, games, digital consent and results for parents (FR-116 to FR-126)
+    CodeLookup:
+      type: object
+      additionalProperties: false
+      required: [class_code]
+      properties:
+        class_code: {type: string, pattern: '^([A-Z0-9]{8}|[A-Z]{3}-[A-Z0-9]{3})$'}
+
+    ClassFound:
+      type: object
+      required: [school, class_name, grade, teachers]
+      properties:
+        school: {type: string}
+        class_name: {type: string}
+        grade: {type: integer}
+        teachers: {items: {type: string}, type: array}
+
+    GamesOut:
+      type: object
+      required: [games, overall_percent, recorded, eligible, unfinished, skipped]
+      properties:
+        games: {items: {$ref: '#/components/schemas/GameOut'}, type: array}
+        overall_percent: {type: integer}
+        recorded: {type: boolean}
+        eligible: {type: boolean}
+        unfinished: {items: {type: string}, type: array}
+        skipped: {items: {type: string}, type: array}
+
+    GamesIn:
+      type: object
+      additionalProperties: false
+      required: [games]
+      properties:
+        games: {items: {$ref: '#/components/schemas/GameIn'}, type: array, maxItems: 3, minItems: 1}
+
+    DashOptions:
+      type: object
+      required: [can_create_class, display_name, channels]
+      properties:
+        can_create_class: {type: boolean}
+        display_name: {type: [string, 'null']}
+        channels: {items: {$ref: '#/components/schemas/ChannelState'}, type: array}
+
+    DashOptionsIn:
+      type: object
+      additionalProperties: false
+      properties:
+        display_name: {type: [string, 'null'], maxLength: 200}
+
+    ClassSettings:
+      type: object
+      required: [id, name, school, active, auto_approve_results, code_expires_at, code_live, code_viewable, enrolled, teachers]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        school: {type: string}
+        active: {type: boolean}
+        auto_approve_results: {type: boolean}
+        code_expires_at: {type: string, format: date-time}
+        code_live: {type: boolean}
+        code_viewable: {type: boolean}
+        enrolled: {type: integer}
+        teachers: {items: {type: string}, type: array}
+
+    ClassSettingsIn:
+      type: object
+      additionalProperties: false
+      properties:
+        active: {type: [boolean, 'null']}
+        auto_approve_results: {type: [boolean, 'null']}
+
+    ClassCodeOut:
+      type: object
+      required: [class_id, class_code, expires_at, live]
+      properties:
+        class_id: {type: string, format: uuid}
+        class_code: {type: [string, 'null']}
+        expires_at: {type: string, format: date-time}
+        live: {type: boolean}
+
+    Enrolment:
+      type: object
+      required: [class_id, class_name, students, counts]
+      properties:
+        class_id: {type: string, format: uuid}
+        class_name: {type: string}
+        students: {items: {$ref: '#/components/schemas/EnrolledStudent'}, type: array}
+        counts: {additionalProperties: {type: integer}, type: object}
+
+    IdentityIn:
+      type: object
+      additionalProperties: false
+      properties:
+        name: {type: [string, 'null'], maxLength: 200}
+        roll_number: {type: [string, 'null'], maxLength: 40}
+
+    ContactIn:
+      type: object
+      additionalProperties: false
+      required: [relation, email]
+      properties:
+        relation: {type: string, enum: [mother, father, guardian]}
+        email: {type: string, maxLength: 254, description: 'Empty: `required`; not an address: `format`'}
+
+    ClassProgress:
+      type: object
+      required: [class_id, class_name, students, totals, all_completed, waiting_for_consent]
+      properties:
+        class_id: {type: string, format: uuid}
+        class_name: {type: string}
+        students: {items: {$ref: '#/components/schemas/StudentProgress'}, type: array}
+        totals: {items: {$ref: '#/components/schemas/GameTotals'}, type: array}
+        all_completed: {type: integer}
+        waiting_for_consent: {type: integer}
+
+    ConsentTemplate:
+      type: object
+      required: [purpose, terms, days]
+      properties:
+        purpose: {type: string}
+        terms: {type: string}
+        days: {type: integer}
+
+    AskIn:
+      type: object
+      additionalProperties: false
+      required: [purpose, terms]
+      properties:
+        student_ids: {items: {type: string, format: uuid}, type: [array, 'null'], maxItems: 200, minItems: 1}
+        purpose: {type: string, maxLength: 200, minLength: 3}
+        terms: {type: string, maxLength: 4000, minLength: 20}
+        days: {type: integer, maximum: 30.0, minimum: 1.0, default: 7}
+        channels: {items: {type: string, enum: [email]}, type: [array, 'null'], maxItems: 1, minItems: 1}
+        replace: {type: boolean, default: false}
+
+    AskOut:
+      type: object
+      required: [batch_id, asked, students]
+      properties:
+        batch_id: {type: string, format: uuid}
+        asked: {type: integer}
+        students: {items: {$ref: '#/components/schemas/AskedOut'}, type: array}
+
+    ParentSendIn:
+      type: object
+      additionalProperties: false
+      properties:
+        channels: {items: {type: string, enum: [email]}, type: [array, 'null'], maxItems: 1, minItems: 1}
+
+    ParentSendOut:
+      type: object
+      required: [shared, reason, messages]
+      properties:
+        shared: {type: boolean}
+        reason: {type: [string, 'null']}
+        messages: {additionalProperties: {type: string}, type: object}
+
+    MessageHistory:
+      type: object
+      required: [requests, messages]
+      properties:
+        requests: {items: {$ref: '#/components/schemas/PastRequest'}, type: array}
+        messages: {items: {$ref: '#/components/schemas/PastMessage'}, type: array}
+
+    ResultRow:
+      type: object
+      required: [release_id, student_id, name, roll_number, nickname, top_path, confidence, created_at, status, mode, decided_at, reason, shared_at, link, link_expires_at, views, message, has_contact]
+      properties:
+        release_id: {type: string, format: uuid}
+        student_id: {type: string, format: uuid}
+        name: {type: [string, 'null']}
+        roll_number: {type: [string, 'null']}
+        nickname: {type: string}
+        top_path: {type: string}
+        confidence: {type: string}
+        created_at: {type: string, format: date-time}
+        status: {type: string, enum: [pending, approved, rejected]}
+        mode: {type: [string, 'null'], enum: [teacher, automatic, null]}
+        decided_at: {type: [string, 'null'], format: date-time}
+        reason: {type: [string, 'null']}
+        shared_at: {type: [string, 'null'], format: date-time}
+        link: {type: string, enum: [none, live, ended]}
+        link_expires_at: {type: [string, 'null'], format: date-time}
+        views: {type: integer}
+        message: {anyOf: [{$ref: '#/components/schemas/MessageState'}, {type: 'null'}]}
+        has_contact: {type: boolean}
+
+    ResultReview:
+      type: object
+      required: [release_id, student_id, name, roll_number, nickname, top_path, confidence, created_at, status, mode, decided_at, reason, shared_at, link, link_expires_at, views, message, has_contact, title, cards, sections, evidence, games, problem]
+      properties:
+        release_id: {type: string, format: uuid}
+        student_id: {type: string, format: uuid}
+        name: {type: [string, 'null']}
+        roll_number: {type: [string, 'null']}
+        nickname: {type: string}
+        top_path: {type: string}
+        confidence: {type: string}
+        created_at: {type: string, format: date-time}
+        status: {type: string, enum: [pending, approved, rejected]}
+        mode: {type: [string, 'null'], enum: [teacher, automatic, null]}
+        decided_at: {type: [string, 'null'], format: date-time}
+        reason: {type: [string, 'null']}
+        shared_at: {type: [string, 'null'], format: date-time}
+        link: {type: string, enum: [none, live, ended]}
+        link_expires_at: {type: [string, 'null'], format: date-time}
+        views: {type: integer}
+        message: {anyOf: [{$ref: '#/components/schemas/MessageState'}, {type: 'null'}]}
+        has_contact: {type: boolean}
+        title: {type: string}
+        cards: {items: {$ref: '#/components/schemas/ReviewCard'}, type: array}
+        sections: {items: {$ref: '#/components/schemas/ReviewSection'}, type: array}
+        evidence: {items: {type: string}, type: array}
+        games: {items: {$ref: '#/components/schemas/GameProgress'}, type: array}
+        problem: {type: [string, 'null'], enum: [no_consent, superseded, games_incomplete, null]}
+
+    RejectIn:
+      type: object
+      additionalProperties: false
+      properties:
+        reason: {type: [string, 'null'], maxLength: 200}
+
+    SchoolSettings:
+      type: object
+      required: [id, name, teachers_create_classes]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        teachers_create_classes: {type: boolean}
+
+    SchoolSettingsIn:
+      type: object
+      additionalProperties: false
+      required: [teachers_create_classes]
+      properties:
+        teachers_create_classes: {type: boolean}
+
+    GameOut:
+      type: object
+      required: [game_id, name, status, done_units, total_units, percent, evidence_received]
+      properties:
+        game_id: {type: string}
+        name: {type: string}
+        status: {type: string, enum: [not_started, in_progress, completed, skipped]}
+        done_units: {type: integer}
+        total_units: {type: integer}
+        percent: {type: integer}
+        evidence_received: {type: boolean}
+
+    GameIn:
+      type: object
+      additionalProperties: false
+      required: [game_id, status, done_units, total_units]
+      properties:
+        game_id: {type: string, enum: [valley-explorer, apna-mela, naya-shehar]}
+        status: {type: string, enum: [not_started, in_progress, completed, skipped]}
+        done_units: {type: integer, maximum: 500.0, minimum: 0.0}
+        total_units: {type: integer, maximum: 500.0, minimum: 1.0}
+        attempt_from: {type: [string, 'null'], format: uuid}
+
+    ChannelState:
+      type: object
+      required: [channel, configured, test_only]
+      properties:
+        channel: {type: string, description: 'email; older messages may say sms or whatsapp'}
+        configured: {type: boolean}
+        test_only: {type: boolean}
+
+    EnrolledStudent:
+      type: object
+      required: [student_id, name, roll_number, nickname, joined_at, consent, consent_method, request_id, requested_at, responded_at, link_expires_at, message, contact_relation, email_hint]
+      properties:
+        student_id: {type: string, format: uuid}
+        name: {type: [string, 'null']}
+        roll_number: {type: [string, 'null']}
+        nickname: {type: string}
+        joined_at: {type: string, format: date-time}
+        consent: {type: string, enum: [approved, pending, rejected, expired, revoked, not_asked]}
+        consent_method: {type: [string, 'null']}
+        request_id: {type: [string, 'null'], format: uuid}
+        requested_at: {type: [string, 'null'], format: date-time}
+        responded_at: {type: [string, 'null'], format: date-time}
+        link_expires_at: {type: [string, 'null'], format: date-time}
+        message: {anyOf: [{$ref: '#/components/schemas/MessageState'}, {type: 'null'}]}
+        contact_relation: {type: [string, 'null']}
+        email_hint: {type: [string, 'null']}
+
+    StudentProgress:
+      type: object
+      required: [student_id, name, roll_number, nickname, class_name, recorded, games, overall_percent, current_game, updated_at]
+      properties:
+        student_id: {type: string, format: uuid}
+        name: {type: [string, 'null']}
+        roll_number: {type: [string, 'null']}
+        nickname: {type: string}
+        class_name: {type: string}
+        recorded: {type: boolean}
+        games: {items: {$ref: '#/components/schemas/GameProgress'}, type: array}
+        overall_percent: {type: integer}
+        current_game: {type: [string, 'null']}
+        updated_at: {type: [string, 'null'], format: date-time}
+
+    GameTotals:
+      type: object
+      required: [game_id, name, completed, in_progress, skipped, not_started]
+      properties:
+        game_id: {type: string}
+        name: {type: string}
+        completed: {type: integer}
+        in_progress: {type: integer}
+        skipped: {type: integer}
+        not_started: {type: integer}
+
+    AskedOut:
+      type: object
+      required: [student_id, request_id, result, messages]
+      properties:
+        student_id: {type: string, format: uuid}
+        request_id: {type: [string, 'null'], format: uuid}
+        result: {type: string, enum: [asked, has_consent, pending, no_email]}
+        messages: {additionalProperties: {type: string}, type: object}
+
+    PastRequest:
+      type: object
+      required: [id, purpose, status, requested_at, expires_at, responded_at, relation]
+      properties:
+        id: {type: string, format: uuid}
+        purpose: {type: string}
+        status: {type: string}
+        requested_at: {type: string, format: date-time}
+        expires_at: {type: string, format: date-time}
+        responded_at: {type: [string, 'null'], format: date-time}
+        relation: {type: [string, 'null']}
+
+    PastMessage:
+      type: object
+      required: [channel, status, error, at, kind, attempts]
+      properties:
+        channel: {type: string, description: 'email; older messages may say sms or whatsapp'}
+        status: {type: string}
+        error: {type: [string, 'null']}
+        at: {type: string, format: date-time}
+        kind: {type: string}
+        attempts: {type: integer}
+
+    MessageState:
+      type: object
+      required: [channel, status, error, at]
+      properties:
+        channel: {type: string, description: 'email; older messages may say sms or whatsapp'}
+        status: {type: string}
+        error: {type: [string, 'null']}
+        at: {type: string, format: date-time}
+
+    ReviewCard:
+      type: object
+      required: [name, band, reasons, plan_b, notes]
+      properties:
+        name: {type: string}
+        band: {type: string}
+        reasons: {items: {type: string}, type: array}
+        plan_b: {type: string}
+        notes: {items: {type: string}, type: array}
+
+    ReviewSection:
+      type: object
+      description: What the family reads below the cards
+      required: [title, items]
+      properties:
+        title: {type: string}
+        items:
+          type: array
+          items:
+            type: object
+            required: [name, notes]
+            properties:
+              name: {type: string}
+              notes: {items: {type: string}, type: array}
+
+    GameProgress:
+      type: object
+      required: [game_id, status, percent]
+      properties:
+        game_id: {type: string}
+        status: {type: string, enum: [not_started, in_progress, completed, skipped]}
+        percent: {type: integer}
+
+    OwnClassIn:
+      type: object
+      additionalProperties: false
+      required: [grade, section]
+      properties:
+        grade: { type: integer, minimum: 8, maximum: 12 }
+        section: { type: string, pattern: '^[A-Za-z0-9]{1,8}$' }
