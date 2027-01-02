@@ -88,6 +88,8 @@ export const staffAuth = {
     api<void>('/auth/staff/mfa', { method: 'POST', body: { mfa_challenge_id: challenge, code } }),
   logout: (csrf: string) => api<void>('/auth/staff/logout', { method: 'POST', csrf }),
   requestReset: (email: string) => api<{ message_key: string }>('/auth/staff/password-reset', { method: 'POST', body: { email } }),
+  /** Is the link still good? Asked when it is opened; does not use it up. */
+  checkReset: (token: string) => api<void>('/auth/staff/password-reset:check', { method: 'POST', body: { token } }),
   confirmReset: (token: string, newPassword: string) =>
     api<void>('/auth/staff/password-reset:confirm', { method: 'POST', body: { token, new_password: newPassword } }),
 };

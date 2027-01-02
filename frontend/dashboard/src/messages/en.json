@@ -1,4 +1,13 @@
 {
+  "emailPopup": {
+    "title": "Check the email address",
+    "ok": "OK"
+  },
+  "crash": {
+    "title": "Something went wrong on this page",
+    "body": "Nothing you saved is lost. Load the page again. If it keeps happening, tell your Rahyaab contact.",
+    "reload": "Load again"
+  },
   "nav": {
     "label": "Dashboard",
     "classes": "Classes",
@@ -6,16 +15,19 @@
     "panel": "Panel labelling",
     "research": "Research export",
     "plan": "Plan",
-    "courses": "Courses for students"
+    "courses": "Courses for students",
+    "pickClass": "Choose a class",
+    "schoolPages": "School pages"
   },
   "roster": {
+    "colForm": "Form number",
+    "forms": "Consent forms",
     "title": "Class {{name}}",
     "export": "Download the list",
     "started": "Started the game",
     "ready": "Results ready",
     "chat": "Worth a chat",
     "colStudent": "Student",
-    "colForm": "Form number",
     "colProgress": "Progress",
     "colPath": "Best-fit path",
     "colConfidence": "How sure",
@@ -24,11 +36,10 @@
     "notStarted": "Not started",
     "none": "Not yet",
     "tableCaption": "Students in this class, with their progress and best-fit path",
-    "notShown": "{{n}} more students are not shown: their family has not ticked the teacher box on the consent form, or the form is not back yet.",
-    "empty": "No students to show yet. A student appears here after joining with a signed consent form that has the teacher box ticked.",
+    "notShown": "{{n}} more students are not shown: their family has not said yes yet, or left the teacher box on the paper form empty. See Students and consent form.",
+    "empty": "No students to show yet. A student appears here after joining and after their family says yes.",
     "open": "Open {{nickname}}",
-    "notShownOne": "1 more student is not shown: their family has not ticked the teacher box on the consent form, or the form is not back yet.",
-    "forms": "Consent forms"
+    "notShownOne": "1 more student is not shown: their family has not said yes yet, or left the teacher box on the paper form empty. See Students and consent form."
   },
   "auth": {
     "staff": "Staff",
@@ -47,11 +58,13 @@
       "title": "Set up two-step sign-in",
       "intro": "You do this once. After that, you only type a code from your phone.",
       "step1": "Install an authenticator app on your phone, such as Google Authenticator or Microsoft Authenticator.",
-      "step2": "In the app, add an account and choose “Enter a setup key”. Name it Rahyaab and type this key:",
+      "step2": "In the app, tap + and choose “Scan a QR code”. Point your phone at the code here:",
+      "qrLabel": "QR code for your authenticator app",
+      "cantScan": "Can't scan it? Choose “Enter a setup key” in the app and type this key:",
       "keyLabel": "Setup key",
       "step3": "The app now shows a 6-digit code that changes every 30 seconds. Type it below.",
-      "keepSafe": "Don't share this key or a photo of it.",
-      "show": "Show my setup key"
+      "keepSafe": "Don't share this code or key, or a photo of them.",
+      "show": "Show my QR code"
     },
     "code": {
       "title": "Enter your 6-digit code",
@@ -96,7 +109,7 @@
       "common": "That password is too easy to guess. Try a short sentence instead.",
       "contains_email": "Don't use your email name in your password.",
       "mismatch": "The two passwords are not the same.",
-      "email": "Type your full email, like name@school.edu.pk.",
+      "email": "This email address is not valid. Type your full email, like name@school.edu.pk.",
       "code": "Type the 6 digits from your app."
     }
   },
@@ -168,17 +181,18 @@
     },
     "age_mismatch": {
       "label": "Check age",
-      "action": "The age they typed differs from the register. Check the form."
+      "action": "The age they typed differs from the register. Check with the student."
     }
   },
   "student": {
-    "print": "Print summary",
     "form": "Form {{serial}}",
+    "print": "Print summary",
     "ready": "Results ready",
     "consent": {
+      "parent_link": "Consent: parent, by email link",
+      "otp": "Consent: parent, by email link and code",
       "school_form": "Consent: school form",
-      "otp": "Consent: parent by phone",
-      "in_app": "Consent: in the app",
+      "in_app": "Consent: in the app (older record)",
       "self": "Consent: adult student"
     },
     "topPaths": "Top paths",
@@ -188,11 +202,12 @@
     "logged": "This view is logged. Use it to start a conversation, never to decide for the student.",
     "relink": {
       "make": "Make a re-link code",
-      "why": "For a new phone, or a forgotten PIN on a shared phone. The old sign-in stops working when the code is used.",
+      "why": "Only for a new phone, a forgotten PIN, or if the student was removed from the phone. The old sign-in stops when the code is used.",
       "title": "Re-link code for {{name}}",
       "help": "Give it to the student only. It works once, until {{time}}. Making a new code cancels this one.",
       "hide": "Hide the code"
-    }
+    },
+    "roll": "Roll number {{roll}}"
   },
   "interest": {
     "R": "Hands-on work",
@@ -201,69 +216,6 @@
     "S": "Helping people",
     "E": "Leading others",
     "C": "Organising"
-  },
-  "forms": {
-    "title": "Consent forms · Class {{name}}",
-    "intro": "Each paper form has a number. When a signed form comes back, record it here. The student can then join with the code on their slip.",
-    "back": "Back to class {{name}}",
-    "waiting": "Waiting to come back",
-    "recordedCount": "Recorded",
-    "claimedCount": "Student joined",
-    "none": "No forms printed for this class yet. Print some below.",
-    "caption": "The consent forms printed for this class and what happened to each",
-    "colForm": "Form number",
-    "colType": "Form",
-    "colStatus": "Status",
-    "colBand": "Age band",
-    "colResearch": "Research box",
-    "colTeacher": "Teacher box",
-    "colRecorded": "Recorded",
-    "colStudent": "Student",
-    "kind": {
-      "parent": "Form A (parent)",
-      "self": "Form C (adult)"
-    },
-    "status": {
-      "printed": "Waiting",
-      "recorded": "Recorded",
-      "claimed": "Student joined",
-      "expired": "Expired"
-    },
-    "yes": "Yes",
-    "no": "No",
-    "hidden": "Not shown (no teacher box)",
-    "recordedOn": "{{date}} by {{who}}",
-    "record": "Record",
-    "recordLabel": "Record form {{serial}}",
-    "recordTitle": "Record form {{serial}}",
-    "recordHelp": "Copy these from the signed form. Take the age band from the school's admission register, not from the form or the student.",
-    "band": "Age band (from the admission register)",
-    "chooseBand": "Choose a band",
-    "researchBox": "The research box is ticked",
-    "teacherBox": "The teacher box is ticked",
-    "teacherBoxHelp": "Without this tick, the student never appears on your dashboard.",
-    "save": "Save",
-    "cancel": "Cancel",
-    "saved": "Form {{serial}} is recorded. The student can now join with the code on their slip.",
-    "already": "This form is already recorded.",
-    "bandRequired": "Choose the age band from the admission register.",
-    "bandWrong": "That age band does not fit this form. Form A is for ages 13 to 17, Form C for 18 and over.",
-    "print": {
-      "title": "Print new forms",
-      "help": "You get two files, locked with one password: the slips to print (each with a form number and a one-time code), and the class register to keep at school.",
-      "count": "How many forms",
-      "kind": "Which form",
-      "submit": "Make the files",
-      "countError": "Choose 1 to 60 forms.",
-      "done": "{{count}} forms, {{first}} to {{last}}.",
-      "password": "Password for both files",
-      "passwordHelp": "Write it down now. It is shown only once. If it is lost, your Rahyaab admin can give it again.",
-      "download": "Download {{name}}",
-      "confirm": "Type the last group of the password to show you wrote it down",
-      "confirmWrong": "That is not the last group. Check what you wrote down.",
-      "confirmed": "Thank you. Print the slips, then delete the slips file. Keep the register at school.",
-      "hide": "I wrote it down, hide the password"
-    }
   },
   "school": {
     "title": "School and teachers",
@@ -294,7 +246,7 @@
     "editLabel": "Change {{email}}",
     "editTitle": "Change {{email}}",
     "classesFor": "Classes this person can see",
-    "save": "Save classes",
+    "save": "Save",
     "close": "Close",
     "disable": "Disable",
     "enable": "Enable",
@@ -305,16 +257,18 @@
       "resetPassword": "Reset the password of {{email}}? Their old password stops working now and they get an email with a link.",
       "resetTwoStep": "Reset two-step sign-in for {{email}}? Do this only after you have checked, in person or by phone, that they lost their phone.",
       "yes": "Yes, do it",
-      "no": "No, go back"
+      "no": "No, go back",
+      "remove": "Remove {{email}} from your school? They are signed out now and can no longer sign in. Their name and email are deleted. Classes, students and results stay. This cannot be undone, but you can invite them again."
     },
     "done": {
-      "classes": "Classes saved.",
+      "classes": "Saved.",
       "disable": "Disabled. They are signed out.",
       "enable": "Enabled. They can sign in again.",
       "resetPassword": "Done. They will get an email to choose a new password.",
-      "resetTwoStep": "Done. At their next sign-in they set up their authenticator app again."
+      "resetTwoStep": "Done. At their next sign-in they set up their authenticator app again.",
+      "remove": "{{email}} was removed."
     },
-    "selfNote": "You cannot disable or reset your own account. Ask another school admin.",
+    "selfNote": "You cannot disable, reset or remove your own account. Ask another school admin.",
     "invite": {
       "title": "Invite someone",
       "help": "They get an email with a link to choose their password. Nobody, not even you, sees or sets it.",
@@ -323,8 +277,8 @@
       "classes": "Classes they can see",
       "submit": "Send invite",
       "sent": "Invite sent to {{email}}. The link works for 72 hours.",
-      "taken": "Someone already has an account with that email.",
-      "emailError": "Type a full email, like name@school.edu.pk.",
+      "taken": "Someone else already uses that email. Each person needs their own email.",
+      "emailError": "This email address is not valid. Type a full email, like name@school.edu.pk.",
       "disposableError": "That is a short-term email. Use their school or work email, like name@school.edu.pk."
     },
     "classesTitle": "Classes",
@@ -343,14 +297,28 @@
       "sectionHelp": "Letters or numbers, up to 8, like B or Blue.",
       "submit": "Add class",
       "exists": "That class already exists.",
-      "sectionError": "Use 1 to 8 letters or numbers."
+      "sectionError": "Use 1 to 8 letters or numbers.",
+      "teachers": "Teachers of this class (you can change this later)"
     },
     "code": {
       "title": "Class code for {{name}}",
-      "help": "Write it on the board or give it to the students now. It is shown only once; if it is lost, make a new code.",
+      "help": "Share this one code with the whole class. You can see it again on the class page, under Code and settings.",
       "until": "Works until {{date}}.",
-      "hide": "I wrote it down, hide the code"
-    }
+      "hide": "Hide the code"
+    },
+    "displayName": "Name students see (never the email)",
+    "colTeachers": "Teachers",
+    "colEnrolled": "Students",
+    "openClass": "Open class {{name}}: code and settings",
+    "teachersCreate": "Teachers may add their own classes",
+    "nav": {
+      "staff": "Teachers and staff",
+      "invite": "Invite someone",
+      "classes": "Classes and codes"
+    },
+    "remove": "Remove",
+    "removeLabel": "Remove {{email}}",
+    "removeYes": "Yes, remove"
   },
   "panel": {
     "title": "Panel labelling",
@@ -494,5 +462,297 @@
       "not_allowed": "Pick your own school's classes."
     },
     "editShort": "Change"
+  },
+  "forms": {
+    "title": "Consent forms · Class {{name}}",
+    "intro": "Each paper form has a number. When a signed form comes back, record it here. The student can then join with the code on their slip.",
+    "back": "Back to class {{name}}",
+    "waiting": "Waiting to come back",
+    "recordedCount": "Recorded",
+    "claimedCount": "Student joined",
+    "none": "No forms printed for this class yet. Print some below.",
+    "caption": "The consent forms printed for this class and what happened to each",
+    "colForm": "Form number",
+    "colType": "Form",
+    "colStatus": "Status",
+    "colBand": "Age band",
+    "colResearch": "Research box",
+    "colTeacher": "Teacher box",
+    "colRecorded": "Recorded",
+    "colStudent": "Student",
+    "kind": {
+      "parent": "Form A (parent)",
+      "self": "Form C (adult)"
+    },
+    "status": {
+      "printed": "Waiting",
+      "recorded": "Recorded",
+      "claimed": "Student joined",
+      "expired": "Expired"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "hidden": "Not shown (no teacher box)",
+    "recordedOn": "{{date}} by {{who}}",
+    "record": "Record",
+    "recordLabel": "Record form {{serial}}",
+    "recordTitle": "Record form {{serial}}",
+    "recordHelp": "Copy these from the signed form. Take the age band from the school's admission register, not from the form or the student.",
+    "band": "Age band (from the admission register)",
+    "chooseBand": "Choose a band",
+    "researchBox": "The research box is ticked",
+    "teacherBox": "The teacher box is ticked",
+    "teacherBoxHelp": "Without this tick, the student never appears on your dashboard.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saved": "Form {{serial}} is recorded. The student can now join with the code on their slip.",
+    "already": "This form is already recorded.",
+    "bandRequired": "Choose the age band from the admission register.",
+    "bandWrong": "That age band does not fit this form. Form A is for ages 13 to 17, Form C for 18 and over.",
+    "print": {
+      "title": "Print new forms",
+      "help": "You get two files, locked with one password: the slips to print (each with a form number and a one-time code), and the class register to keep at school.",
+      "count": "How many forms",
+      "kind": "Which form",
+      "submit": "Make the files",
+      "countError": "Choose 1 to 60 forms.",
+      "done": "{{count}} forms, {{first}} to {{last}}.",
+      "password": "Password for both files",
+      "passwordHelp": "Write it down now. It is shown only once. If it is lost, your Rahyaab admin can give it again.",
+      "download": "Download {{name}}",
+      "confirm": "Type the last group of the password to show you wrote it down",
+      "confirmWrong": "That is not the last group. Check what you wrote down.",
+      "confirmed": "Thank you. Print the slips, then delete the slips file. Keep the register at school.",
+      "hide": "I wrote it down, hide the password"
+    }
+  },
+  "hub": {
+    "nav": {
+      "label": "Pages of this class",
+      "class": "Class list",
+      "students": "Students and consent form",
+      "progress": "Game progress",
+      "results": "Results",
+      "settings": "Code and settings",
+      "forms": "Paper forms"
+    },
+    "tooMany": "That is a lot of messages in a short time. Please try again later.",
+    "col": {
+      "roll": "Roll number",
+      "name": "Student name",
+      "class": "Class",
+      "consent": "Consent",
+      "asked": "Asked on",
+      "answered": "Answered on",
+      "message": "Last message",
+      "contact": "Parent's email",
+      "actions": "Actions",
+      "game": "Game {{n}}: {{name}}",
+      "overall": "All games",
+      "now": "Playing now",
+      "path": "Best fit",
+      "approval": "Status",
+      "decided": "Decided on",
+      "shared": "Shared on",
+      "link": "Parent's link"
+    },
+    "consent": {
+      "approved": "Approved",
+      "pending": "Waiting",
+      "rejected": "Rejected",
+      "expired": "Expired",
+      "revoked": "Taken back or stopped",
+      "not_asked": "Not asked yet"
+    },
+    "channel": {
+      "email": "Email",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp"
+    },
+    "message": {
+      "queued": "{{channel}}: being sent",
+      "sent": "{{channel}}: sent",
+      "failed": "{{channel}}: not delivered",
+      "not_configured": "{{channel}}: not set up, not sent",
+      "dev_log": "{{channel}}: test only, not sent",
+      "cancelled": "{{channel}}: cancelled"
+    },
+    "kind": {
+      "consent_request": "Request for an OK",
+      "result_ready": "Result link",
+      "otp": "One-time code"
+    },
+    "channels": {
+      "none": "Email is not set up yet, so parents will not receive anything. Ask your Rahyaab contact to set it up.",
+      "test": "Test mode: parents do not receive emails. Read them in Mailpit on this computer: http://localhost:8025"
+    },
+    "game": {
+      "valley-explorer": "Valley Explorer",
+      "apna-mela": "Apna Mela",
+      "naya-shehar": "Naya Shehar"
+    },
+    "status": {
+      "not_started": "Not started",
+      "in_progress": "In progress",
+      "skipped": "Skipped",
+      "completed": "Completed"
+    },
+    "students": {
+      "title": "Students and consent form",
+      "askAll": "Send the form to all",
+      "counts": "How many families are at each step",
+      "caption": "Students who joined with the class code, and whether their family has said OK",
+      "empty": "Nobody has joined yet. Share the class code, under Code and settings.",
+      "noContact": "Email missing",
+      "addContact": "Add email",
+      "changeContact": "Change email",
+      "ask": "Send form",
+      "sendAgain": "Send again",
+      "stop": "Stop",
+      "takeBack": "Family took it back",
+      "fixName": "Fix name",
+      "history": "History",
+      "sentAgain": "A new link is on its way for {{name}}. The old link no longer works.",
+      "stopAsk": "Stop the request for {{name}}? The parent's link stops working.",
+      "stopDone": "The request for {{name}} is stopped.",
+      "takeBackAsk": "Has the family of {{name}} told you they take their OK back? Sharing stops now and the saved data is deleted in 30 days. You can ask again later.",
+      "takeBackDone": "Saved. {{name}} no longer has a family OK."
+    },
+    "ask": {
+      "titleAll": "Send the consent form to every family in this class",
+      "titleOne": "Send the consent form to the family of {{name}}",
+      "help": "Each parent gets an email with their own private link. The form opens at once: they read it and choose Approve or Reject.",
+      "purpose": "What it is for",
+      "terms": "What they agree to",
+      "days": "The link works for",
+      "preview": "Preview",
+      "hidePreview": "Hide preview",
+      "previewFacts": "The parent also sees: student name, roll number, class and school.",
+      "previewFixed": "Below this, the page always says what data is kept and how to take the OK back. You cannot change that part.",
+      "send": "Send",
+      "short": "Write what it is for, and at least one full sentence about what they agree to.",
+      "done": "Forms sent: {{n}}.",
+      "result": {
+        "pending": "Skipped, already asked and waiting.",
+        "has_consent": "Skipped, the family has already said OK."
+      },
+      "noEmail": "The form was not sent. The parent's email address is missing for {{name}}. Add it, then send the form.",
+      "noEmailOne": "1 form was not sent, because the parent's email address is missing. Look for \"Email missing\" in the list and add it.",
+      "noEmailMany": "{{n}} forms were not sent, because the parent's email address is missing. Look for \"Email missing\" in the list and add it."
+    },
+    "contact": {
+      "title": "Parent's email for {{name}}",
+      "help": "Use the school's own records, not the student. We store it encrypted and show only a small part of it here.",
+      "relation": "This person is the student's",
+      "mother": "Mother",
+      "father": "Father",
+      "guardian": "Guardian",
+      "email": "Parent's email",
+      "save": "Save email",
+      "saved": "Email saved for {{name}}.",
+      "missing": "The email address is missing. Type the parent's email.",
+      "emailError": "This email address is not valid. Type a full email, like name@example.com.",
+      "taken": "Someone else already uses that email. Each parent needs their own email."
+    },
+    "identity": {
+      "title": "Name and roll number of {{name}}",
+      "save": "Save",
+      "saved": "Saved.",
+      "missing": "Type both the name and the roll number.",
+      "taken": "Another student in this class has that roll number.",
+      "invalid": "Use letters for the name, and letters, numbers, - or / for the roll number."
+    },
+    "history": {
+      "title": "Requests and messages for {{name}}",
+      "requests": "Requests",
+      "messages": "Messages",
+      "none": "None yet",
+      "answered": "answered {{date}} by {{relation}}",
+      "tries": "{{n}} tries"
+    },
+    "progress": {
+      "title": "Game progress",
+      "overview": "How many students completed each game",
+      "split": "Playing: {{playing}}. Skipped: {{skipped}}. Not started: {{notStarted}}.",
+      "all": "Completed all three",
+      "waiting": "{{n}} more joined but their family has not said OK yet. Their progress stays on their phone.",
+      "empty": "No progress to show yet.",
+      "caption": "Each student's progress in the three games",
+      "oldApp": "Needs the new app"
+    },
+    "results": {
+      "title": "Results",
+      "help": "Each result is worked out from the student's games. Read it, then share it with the parent. They get a private link and open it with a one-time code.",
+      "empty": "No results yet. A student gets one after completing all three games.",
+      "caption": "Each student's newest result and whether it went to the parent",
+      "pending": "Not shared yet",
+      "unsent": "Not sent yet",
+      "rejected": "Not shared",
+      "approved": {
+        "teacher": "Shared",
+        "automatic": "Shared automatically"
+      },
+      "link": {
+        "none": "Not made",
+        "ended": "Ended"
+      },
+      "until": "Until {{date}}, opened {{n}} times",
+      "review": "See result",
+      "reviewTitle": "{{name}}, roll number {{roll}}",
+      "planB": "Plan B: {{paths}}",
+      "evidence": "What this is based on",
+      "reason": "If you don't share it: why? (only staff see this)",
+      "reasonWas": "Reason: {{reason}}",
+      "approve": "Share with parent",
+      "shareAsk": "Send {{name}}'s result to their parent now? They get a new private link, and any older link stops working.",
+      "reject": "Don't share",
+      "sendAgain": "Send a new link",
+      "stop": "Stop the parent's link",
+      "approveDone": "Shared. The link for {{name}}'s parent is on its way.",
+      "shareDone": "A new link for {{name}}'s parent is on its way.",
+      "rejectDone": "The result of {{name}} will not go to the parent.",
+      "stopDone": "The link for {{name}}'s parent no longer works.",
+      "noContact": "Not sent: the parent's email address is missing for {{name}}. Add it under Students and consent form, then share again.",
+      "notSent": "Not sent: email is not set up. Share {{name}}'s result again once it is.",
+      "problem": {
+        "no_consent": "The family's OK is missing, so this cannot be shared.",
+        "superseded": "There is a newer result. Review that one.",
+        "games_incomplete": "Not all games are completed right now, so this cannot be shared."
+      }
+    },
+    "settings": {
+      "title": "Code and settings",
+      "codeTitle": "Class code",
+      "codeHelp": "One code for the whole class. Students type it with their name and roll number.",
+      "show": "Show the code",
+      "copy": "Copy",
+      "copied": "Copied.",
+      "copyFailed": "Could not copy. Select the code and copy it.",
+      "oldCode": "This code was made before codes could be shown again. Make a new one.",
+      "newCodeDone": "New code made. The old one no longer works.",
+      "inactive": "Switched off",
+      "switches": "Settings",
+      "active": "Students can join with the code",
+      "auto": "Share results automatically",
+      "autoHelp": "When a student has completed all three games and has a result, the parent gets the link at once. You don't need to do anything.",
+      "saved": "Saved.",
+      "teachers": "Teachers: {{names}}"
+    },
+    "mine": {
+      "label": "Your name and classes",
+      "name": "Your name, as students see it",
+      "save": "Save",
+      "nameHelp": "Students see it when they type the class code, so they know they are in the right class.",
+      "nameSaved": "Name saved.",
+      "nameError": "Use 2 to 60 letters.",
+      "edit": "Edit",
+      "cancel": "Cancel"
+    },
+    "failed": "That did not work, and nothing was changed. Please try again."
+  },
+  "missing": {
+    "title": "We can't find that page",
+    "body": "The address may be old or mistyped. Nothing is lost.",
+    "home": "Go to your classes"
   }
 }
