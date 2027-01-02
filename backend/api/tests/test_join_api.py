@@ -210,8 +210,8 @@ def test_seats_are_used_only_by_consent(api: TestClient, world: World) -> None: 
 def test_device_limit_is_10_per_15_minutes(api: TestClient, world: World) -> None:  # TC-ONB-04 (a)
     _, code = world.add_class()
     body = world.body(code)
-    for _ in range(10):
-        assert api.post(URL, json={**body, "nickname": f"Kid_{secrets.token_hex(3)}"}).status_code == 201
+    for roll in range(10):
+        assert api.post(URL, json={**body, "nickname": None, "roll_number": str(roll)}).status_code == 201
     r = api.post(URL, json={**body, "nickname": f"Kid_{secrets.token_hex(3)}"})
     assert r.status_code == 429
     assert int(r.headers["Retry-After"]) > 0  # the wait is shown

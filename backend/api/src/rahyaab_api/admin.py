@@ -88,7 +88,7 @@ from cryptography.exceptions import InvalidTag
 from sqlalchemy import Connection, create_engine, text
 
 from rahyaab_api import register, staff_admin
-from rahyaab_api.codes import MIN_PEPPER, code_hash, new_claim_code, new_class_code
+from rahyaab_api.codes import MIN_PEPPER, code_hash, new_claim_code, new_class_code, seal_class_code
 from rahyaab_api.ratelimit import digest
 
 ACTOR = "admin-cli"
@@ -169,25 +169,43 @@ def add_class(
     section: str,
     days: int = DEFAULT_CODE_DAYS,
     actor: str = ACTOR,
+    master_key: bytes | None = None,
+    created_by: UUID | None = None,
 ) -> tuple[UUID, str]:
-    """Creates a class and returns (class id, class code). The code is never shown again."""
+    """Creates a class and returns (class id, class code). With the master key (the dashboard has it)
+    staff can see the code again later; without it (this command) the code is shown once."""
     if not 1 <= days <= 365:
         raise AdminError("--days must be 1 to 365")
     class_id = uuid4()
     code = _insert_unique(
         conn,
-        "INSERT INTO school_class (id, school_id, grade, section, code_hash, code_expires_at) "
-        "VALUES (:id, :s, :g, :sec, :h, now() + make_interval(days => :days))",
-        {"id": class_id, "s": school_id, "g": grade, "sec": section, "days": days},
+        "INSERT INTO school_class (id, school_id, grade, section, code_hash, code_expires_at, created_by) "
+        "VALUES (:id, :s, :g, :sec, :h, now() + make_interval(days => :days), :by)",
+        {"id": class_id, "s": school_id, "g": grade, "sec": section, "days": days, "by": created_by},
         new_class_code,
         pepper,
     )
+    _keep_code(conn, class_id, code, master_key)
     _audit(conn, "class.add", f"class:{class_id}", actor)
     return class_id, code
 
 
+def _keep_code(conn: Connection, class_id: UUID, code: str, master_key: bytes | None) -> None:
+    """The sealed copy staff can view; emptied when the code changes and there is no key to seal the
+    new one."""
+    conn.execute(
+        text("UPDATE school_class SET code_sealed = :c WHERE id = :id"),
+        {"id": class_id, "c": seal_class_code(code, master_key, class_id) if master_key else None},
+    )
+
+
 def rotate_class_code(
-    conn: Connection, pepper: str, class_id: UUID, days: int = DEFAULT_CODE_DAYS, actor: str = ACTOR
+    conn: Connection,
+    pepper: str,
+    class_id: UUID,
+    days: int = DEFAULT_CODE_DAYS,
+    actor: str = ACTOR,
+    master_key: bytes | None = None,
 ) -> str:
     """A new code for the class. The old code stops working at once; students who joined stay (FR-80)."""
     if not 1 <= days <= 365:
@@ -201,6 +219,7 @@ def rotate_class_code(
         new_class_code,
         pepper,
     )
+    _keep_code(conn, class_id, code, master_key)
     _audit(conn, "class.code_rotated", f"class:{class_id}", actor)
     return code
 
@@ -443,12 +462,14 @@ def _remove(files: list[Path]) -> None:
 
 # ----------------------------------------------------------------------------------------- students
 def list_students(conn: Connection, class_id: UUID) -> list[dict[str, object]]:
-    """The class list: nickname, consent-form number (how the teacher knows who is who), consent state."""
+    """The class list: nickname, roll number, consent-form number, consent state. No names: this
+    command has no master key, and the dashboard shows them."""
     _require_class(conn, class_id)
     rows = conn.execute(
         text(
             """
-            SELECT st.id, st.nickname, st.created_at::date AS joined, st.last_active_at::date AS seen,
+            SELECT st.id, st.nickname, st.roll_number, st.created_at::date AS joined,
+            st.last_active_at::date AS seen,
                    (SELECT cs.form_serial FROM consent co JOIN consent_slip cs ON cs.id = co.slip_id
                     WHERE co.student_id = st.id AND co.type IN ('parent', 'self')
                     ORDER BY co.id LIMIT 1) AS form,

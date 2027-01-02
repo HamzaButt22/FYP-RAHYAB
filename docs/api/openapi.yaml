@@ -593,7 +593,6 @@ paths:
 
   /auth/student/class-code:
     post:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [auth]
       operationId: lookUpClassCode
       summary: Look Up Class Code

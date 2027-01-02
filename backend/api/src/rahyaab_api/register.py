@@ -224,13 +224,27 @@ def register_workbook(school: str, class_name: str, serials: list[str], kind: st
 
 
 def class_list_workbook(class_name: str, rows: list[dict[str, object]]) -> Workbook:
-    """The class list (nickname, form number, family OK) to match against the register by form number."""
+    """The class list (roll number, nickname, form number, family OK) to match against the
+    register by form number."""
     wb = Workbook()
     ws = wb.active
     ws.title = "Class list"
-    _header(ws, ["Nickname", "Form number", "Family OK", "Joined", "Last seen"], [24, 14, 12, 12, 12])
+    _header(
+        ws,
+        ["Roll number", "Nickname", "Form number", "Family OK", "Joined", "Last seen"],
+        [14, 24, 14, 12, 12, 12],
+    )
     for r in rows:
-        ws.append([safe(r["nickname"]), safe(r["form"] or ""), r["consent"], r["joined"], r["seen"]])
+        ws.append(
+            [
+                safe(r["roll_number"] or ""),
+                safe(r["nickname"]),
+                safe(r["form"] or ""),
+                r["consent"],
+                r["joined"],
+                r["seen"],
+            ]
+        )
     ws.protection.sheet = True
     _guide(
         wb,

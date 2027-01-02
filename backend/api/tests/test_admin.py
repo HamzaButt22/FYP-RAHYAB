@@ -27,7 +27,7 @@ def run(engine: Engine, fn, *args, **kwargs):  # type: ignore[no-untyped-def]
 def test_a_new_class_code_works_and_only_it_does(api: TestClient, world: World) -> None:
     class_id, code = run(world.admin, admin.add_class, PEPPER, world.school_id, 9, "Z1")
     world.class_ids.append(class_id)
-    assert re.fullmatch(r"[A-HJ-NP-Z]{3}-[A-HJ-NP-Z2-9]{3}", code)
+    assert re.fullmatch(r"[A-HJ-NP-Z2-9]{8}", code)
     assert api.post(URL, json=world.body(code)).status_code == 201
     assert api.post(URL, json=world.body("RYB-4K2")).status_code == 404  # well formed, but not issued here
 

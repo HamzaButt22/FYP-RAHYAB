@@ -53,7 +53,8 @@ class Alone:
 
     def join(self, api: TestClient, **overrides: Any) -> dict[str, Any]:
         body = self.world.body("unused", **overrides)
-        del body["class_code"]
+        for field in ("class_code", "name", "roll_number"):
+            del body[field]
         r = api.post(INDIVIDUAL, json=body)
         assert r.status_code == 201, r.text
         data: dict[str, Any] = r.json()
@@ -111,7 +112,8 @@ def test_tc_ind_01_a_student_joins_on_their_own_with_consent_pending(
 
 def test_tc_ind_01_under_13_stops_and_nothing_is_stored(api: TestClient, world: World) -> None:
     body = world.body("unused", birth_year=2016, nickname="Too_Young_Ind")
-    del body["class_code"]
+    for field in ("class_code", "name", "roll_number"):
+        del body[field]
     r = api.post(INDIVIDUAL, json=body)
     assert r.status_code == 422
     assert r.json()["errors"][0]["message_key"] == "errors.birth_year.age_out_of_range"
@@ -140,7 +142,8 @@ def test_tc_ind_01_the_switch_off_hides_the_whole_path(admin: Engine, world: Wor
     with TestClient(app) as off:
         assert off.get(FEATURES).json() == {"individual_signup": False}
         body = world.body("unused", nickname="Switched_Off")
-        del body["class_code"]
+        for field in ("class_code", "name", "roll_number"):
+            del body[field]
         assert off.post(INDIVIDUAL, json=body).status_code == 404
         assert off.get("/c/" + "A" * 22).status_code == 404
     app.state.engine.dispose()
