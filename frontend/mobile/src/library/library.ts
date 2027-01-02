@@ -85,11 +85,21 @@ export interface StreamsData {
 export const LEVELS: readonly Level[] = ['8', '9-10', '11-12'];
 const TYPES: readonly InterestType[] = ['R', 'I', 'A', 'S', 'E', 'C'];
 
-/** The level whose choices a student in this class is making next (class 8 chooses a Matric group). */
+/** The fields after class 12 are not shown to a class 11-12 student: class 12 is the last stage, with no
+ * university guidance (docs/CLASS_WISE_RECOMMENDATIONS.md). Younger students, or an unknown class, see them. */
+export const showsFields = (grade: number | null | undefined): boolean => !(typeof grade === 'number' && grade >= 11);
+
+export const levelsFor = (grade: number | null | undefined): readonly Level[] =>
+  showsFields(grade) ? LEVELS : LEVELS.filter((l) => l !== '11-12');
+
+/** The level Explore opens on: class 8 chooses a Matric group next; for everyone else the Intermediate streams. */
 export function levelForGrade(grade: number | null | undefined): Level {
-  if (grade !== null && grade !== undefined && grade >= 11) return '11-12';
-  if (grade === 8) return '8';
-  return '9-10';
+  return grade === 8 ? '8' : '9-10';
+}
+
+/** The path ids a page may name or open: all of them, or without the fields after class 12. */
+export function withoutFields(data: StreamsData, ids: readonly string[]): string[] {
+  return ids.filter((id) => findPath(data, id)?.level !== '11-12');
 }
 
 export function pathsAt(data: StreamsData, level: Level): LibraryPath[] {

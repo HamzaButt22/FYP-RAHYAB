@@ -6,20 +6,25 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { canonicalPair, isRiasec } from '../game/picks.ts';
-import { InsufficientEvidence, planB, recommend, scoreAbilities, type Answer, type ScoringData, type StreamsData } from './scorer.ts';
+import type { CoursesData } from '../library/courses.ts';
+import { guide, type StagesData } from './stages.ts';
+import { InsufficientEvidence, planB, scoreAbilities, type Answer, type ScoringData, type StreamsData } from './scorer.ts';
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const STREAMS: StreamsData = read('../library/streams.json');
 const SCORING: ScoringData = read('./scoring.json');
+const STAGES: StagesData = read('./stages.json');
+const COURSES: CoursesData = read('../library/courses.json');
 
 type Case = {
   choices: [string, string][];
   puzzles: Answer[];
+  previous_group: string | null;
   context: { grade: number; board: string | null; current_group: string | null; weeks_played: number; marks: Record<string, number> | null; situation: string | null };
-  expected: { ability: Record<string, number>; insufficient?: string; mode?: string; confidence?: string; ranked?: ({ fit: number } & Record<string, unknown>)[] };
+  expected: { ability: Record<string, number>; insufficient?: string; mode?: string; confidence?: string; ranked?: ({ fit: number } & Record<string, unknown>)[]; guidance?: unknown };
 };
 const golden = read('./golden.json') as {
-  meta: { streams: string; scoring: string };
+  meta: { streams: string; scoring: string; stages: string; courses: string };
   cases: Case[];
 };
 
@@ -34,16 +39,18 @@ function choicesOf(raw: [string, string][]) {
 test('TC-SCORE-02 the golden profiles were made from the frameworks the app carries', () => {
   assert.equal(golden.meta.streams, STREAMS.version);
   assert.equal(golden.meta.scoring, SCORING.version);
+  assert.equal(golden.meta.stages, STAGES.version);
+  assert.equal(golden.meta.courses, COURSES.version);
   assert.equal(golden.cases.length, 200);
 });
 
-test('TC-SCORE-02 TypeScript and Python give the same top 3, bands, reasons, doors and Plan B (T-PAR-03)', () => {
+test('TC-SCORE-02 TypeScript and Python give the same cards, related interests, courses and other directions (T-PAR-03)', () => {
   for (const [i, c] of golden.cases.entries()) {
     const ability = scoreAbilities(c.puzzles);
     assert.deepEqual(ability, c.expected.ability, `case ${i}: ability`);
     let got;
     try {
-      got = recommend(choicesOf(c.choices), c.context, ability, STREAMS, SCORING);
+      got = guide(choicesOf(c.choices), c.context, ability, STREAMS, SCORING, STAGES, COURSES, c.previous_group);
     } catch (e) {
       if (!(e instanceof InsufficientEvidence)) throw e;
       assert.equal(e.reason, c.expected.insufficient, `case ${i}: need more play`);
@@ -58,6 +65,7 @@ test('TC-SCORE-02 TypeScript and Python give the same top 3, bands, reasons, doo
       want.map(({ fit: _, ...card }) => card),
       `case ${i}: cards`
     );
+    assert.deepEqual(got.guidance, c.expected.guidance, `case ${i}: guidance`);
     got.ranked.forEach((card, k) => assert.ok(Math.abs(card.fit - want[k].fit) <= 1e-4, `case ${i}: fit ${k}`));
   }
 });

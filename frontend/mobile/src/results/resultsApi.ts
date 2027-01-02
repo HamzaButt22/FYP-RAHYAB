@@ -7,7 +7,7 @@ import { ACTIVE_PLAN, loadProgress } from '../game/progress';
 import { chosenValues, loadValuePicks, type WorkValuesData } from '../game/values';
 import { scoredWeeksDone } from '../game/weekLoop';
 import workValues from '../game/work_values.json';
-import { STREAMS } from '../library/data';
+import { COURSES, STAGES, STREAMS } from '../library/data';
 import { cachedProfile } from '../profile/profileApi';
 import { getAccessToken } from '../state/session';
 import { getKv, syncNow } from '../sync/runtime';
@@ -33,12 +33,13 @@ export async function computeResult(studentId: string, consented: boolean): Prom
         marks: (profile.marks as Record<string, number> | null) ?? null,
         situation: profile.situation ?? null,
       },
+      previousGroup: profile.previous_group ?? null,
       choices: loadJournal(kv, studentId).choices,
       answers: loadAnswers(kv, studentId),
       weeks: scoredWeeksDone(ACTIVE_PLAN, loadProgress(kv, studentId)),
       values: chosenValues(loadValuePicks(kv, studentId), workValues as unknown as WorkValuesData),
     };
-    return localResult(inputs, STREAMS as unknown as StreamsData, scoring as unknown as ScoringData);
+    return localResult(inputs, STREAMS as unknown as StreamsData, scoring as unknown as ScoringData, STAGES, COURSES);
   } catch {
     return state;
   }

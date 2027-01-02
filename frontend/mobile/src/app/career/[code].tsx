@@ -3,6 +3,7 @@
 // courses to try for those paths (FR-110), and O*NET's credit line. Bundled data (careers.json), so it works offline; the app never calls O*NET.
 
 import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -13,7 +14,10 @@ import { ListenButton } from '@/components/ListenButton';
 import { Screen } from '@/components/Screen';
 import { joinList } from '@/i18n/joinList';
 import { CAREERS, STREAMS } from '@/library/data';
-import { findCareer, pathName } from '@/library/library';
+import { findCareer, pathName, showsFields, withoutFields } from '@/library/library';
+import { cachedProfile } from '@/profile/profileApi';
+import { useAppState } from '@/state/AppState';
+import { getKv } from '@/sync/runtime';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 
@@ -25,6 +29,19 @@ export default function CareerScreen() {
   const { colors } = useTheme();
   const { code } = useLocalSearchParams<{ code: string }>();
   const career = findCareer(CAREERS, String(code ?? ''));
+  const { session } = useAppState();
+  const studentId = session?.studentId ?? '';
+  // A class 11-12 student is not shown the fields after class 12; until the class is known, nobody is.
+  const [fields, setFields] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void getKv()
+      .then((kv) => live && setFields(showsFields(cachedProfile(kv, studentId)?.grade)))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [studentId]);
 
   if (!career) {
     return (
@@ -35,6 +52,7 @@ export default function CareerScreen() {
     );
   }
 
+  const paths = fields ? career.paths : withoutFields(STREAMS, career.paths);
   const suits = t('career.typesLabel', {
     types: joinList(career.types.map((x) => tx(`results.type.${x}`)), t('results.and')),
   });
@@ -46,18 +64,19 @@ export default function CareerScreen() {
         <AppText variant="title" accessibilityRole="header" style={styles.grow}>
           {career.name}
         </AppText>
-        <ListenButton id={`career:${career.code}`} text={`${career.name}. ${suits} ${career.description}`} />
+        <ListenButton auto id={`career:${career.code}`} text={`${career.name}. ${suits} ${career.description}`} />
       </View>
       <AppText variant="caption" color="muted">{t('career.onetTitle', { title: career.title })}</AppText>
       <AppText color="secondaryText">{suits}</AppText>
       <AppText>{career.description}</AppText>
 
+      {paths.length ? (
       <View style={styles.section}>
         <AppText variant="label" color="secondaryText" accessibilityRole="header">
           {t('career.routeTitle')}
         </AppText>
         <AppText>{t('career.routeBody')}</AppText>
-        {career.paths.map((id) => {
+        {paths.map((id) => {
           const name = pathName(STREAMS, id) ?? id;
           return (
             <Pressable
@@ -72,8 +91,9 @@ export default function CareerScreen() {
           );
         })}
       </View>
+      ) : null}
 
-      <CourseList paths={career.paths} />
+      {paths.length ? <CourseList paths={paths} /> : null}
 
       {/* O*NET's CC BY 4.0 credit (tools/careers.py), on every career page */}
       <AppText variant="caption" color="muted">

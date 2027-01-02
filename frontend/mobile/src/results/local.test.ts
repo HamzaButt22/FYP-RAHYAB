@@ -7,10 +7,14 @@ import { test } from 'node:test';
 import type { Envelope } from '../game/run.ts';
 import { loadAnswers, localResult, puzzleSink } from './local.ts';
 import type { ScoringData, StreamsData } from './scorer.ts';
+import type { StagesData } from './stages.ts';
+import type { CoursesData } from '../library/courses.ts';
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const STREAMS: StreamsData = read('../library/streams.json');
 const SCORING: ScoringData = read('./scoring.json');
+const STAGES: StagesData = read('./stages.json');
+const COURSES: CoursesData = read('../library/courses.json');
 
 function memoryKv() {
   const m = new Map<string, unknown>();
@@ -54,7 +58,7 @@ const clearChoices = () => {
 const profile = { grade: 10, board: 'FBISE', current_group: null, marks: null, situation: null };
 
 test('TC-SCORE-02 offline, a consented student gets a provisional result marked as worked out on the phone', () => {
-  const state = localResult({ profile, choices: clearChoices(), answers: [], weeks: 4, values: [] }, STREAMS, SCORING);
+  const state = localResult({ profile, choices: clearChoices(), answers: [], weeks: 4, values: [] }, STREAMS, SCORING, STAGES, COURSES);
   assert.equal(state.kind, 'ready');
   if (state.kind !== 'ready') return;
   assert.equal(state.result.local, true);
@@ -63,13 +67,14 @@ test('TC-SCORE-02 offline, a consented student gets a provisional result marked 
   assert.equal(state.result.current_fit, null); // the fit check comes with the server result
   assert.equal(state.result.weeks_played, 4); // TC-SCORE-22: the Blueprint header and slides work offline too
   assert.deepEqual(state.result.top_interests, ['I', 'S']);
+  assert.equal(state.result.guidance?.stage, 'stream'); // the class stage works offline too
 });
 
 test('FR-51 offline, too little play still says "one more week", never a guess', () => {
-  const early = localResult({ profile, choices: clearChoices(), answers: [], weeks: 3, values: [] }, STREAMS, SCORING);
+  const early = localResult({ profile, choices: clearChoices(), answers: [], weeks: 3, values: [] }, STREAMS, SCORING, STAGES, COURSES);
   assert.deepEqual(early, { kind: 'more_play', reason: 'too_few_weeks' });
-  const few = localResult({ profile, choices: clearChoices().slice(0, 6), answers: [], weeks: 4, values: [] }, STREAMS, SCORING);
+  const few = localResult({ profile, choices: clearChoices().slice(0, 6), answers: [], weeks: 4, values: [] }, STREAMS, SCORING, STAGES, COURSES);
   assert.deepEqual(few, { kind: 'more_play', reason: 'low_coverage' });
-  const class7 = localResult({ profile: { ...profile, grade: 7 }, choices: [], answers: [], weeks: 4, values: [] }, STREAMS, SCORING);
+  const class7 = localResult({ profile: { ...profile, grade: 7 }, choices: [], answers: [], weeks: 4, values: [] }, STREAMS, SCORING, STAGES, COURSES);
   assert.deepEqual(class7, { kind: 'not_supported' });
 });

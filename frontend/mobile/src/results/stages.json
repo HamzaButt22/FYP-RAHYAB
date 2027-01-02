@@ -1,0 +1,954 @@
+{
+ "version": "1.0.0",
+ "updated": "2027-01-01",
+ "about": "What each class is shown (docs/CLASS_WISE_RECOMMENDATIONS.md; backend/scoring stages.py). areas: broad interest areas. Their interest match is never typed in here and has no formula of its own: the original recommender ranks the streams.json 11-12 paths, and an area takes the place, fit and reasons of its best-ranked path in `members`, so nothing is invented; `streams` are the Intermediate streams where the area is already studied. Armed forces is a service route, not an interest, so it is in no area. bridges: fields that join two areas, one for every pair. Fields are interests to read about, never degrees, universities or admissions. topics: skill topics; `courses` are ids in courses.json that are a place to start, and an empty list means no checked course is known, which the app says. The wording, area grouping and field choices are the team's draft and need a counsellor's review. Checked by tools/check_stages.py.",
+ "areas": [
+  {
+   "id": "area_health",
+   "name": "Medical and biological sciences",
+   "about": "How bodies, plants and animals work, and how people are cared for.",
+   "members": [
+    "medicine",
+    "nursing_allied",
+    "pharmacy",
+    "agriculture_veterinary"
+   ],
+   "streams": [
+    "pre_medical",
+    "a_level_medical",
+    "nursing_diploma_early"
+   ],
+   "subjects": [
+    "Biology",
+    "Chemistry",
+    "Physics"
+   ],
+   "activities": [
+    "Grow a plant and write down how it changes each week",
+    "Learn basic first aid",
+    "Watch a short video about the human body and explain it to someone"
+   ],
+   "learn": [
+    "biology_basics",
+    "first_aid",
+    "genetics_basics",
+    "biotechnology_fundamentals"
+   ]
+  },
+  {
+   "id": "area_technology",
+   "name": "Technology and computing",
+   "about": "Making computers, apps and data do useful things.",
+   "members": [
+    "computer_science",
+    "it_skills"
+   ],
+   "streams": [
+    "ics",
+    "a_level_computing",
+    "general_science"
+   ],
+   "subjects": [
+    "Computer Science",
+    "Mathematics"
+   ],
+   "activities": [
+    "Make a small game or animation with beginner coding blocks",
+    "Write the steps of a daily task so clearly that someone else can follow them",
+    "Find out how an app you use keeps your data safe"
+   ],
+   "learn": [
+    "python_basics",
+    "programming_intro",
+    "web_development",
+    "database_fundamentals"
+   ]
+  },
+  {
+   "id": "area_engineering",
+   "name": "Engineering and making",
+   "about": "Designing, building and repairing machines, buildings and circuits.",
+   "members": [
+    "engineering",
+    "engineering_technology"
+   ],
+   "streams": [
+    "pre_engineering",
+    "a_level_engineering",
+    "dae",
+    "tech_vocational"
+   ],
+   "subjects": [
+    "Mathematics",
+    "Physics",
+    "Chemistry"
+   ],
+   "activities": [
+    "Build a bridge from paper or sticks and test how much it holds",
+    "Take apart an old, unplugged device and draw its parts",
+    "Build a simple circuit in an online simulator"
+   ],
+   "learn": [
+    "cad_fundamentals",
+    "robotics_basics",
+    "electronics_basics",
+    "programming_intro"
+   ]
+  },
+  {
+   "id": "area_science",
+   "name": "Natural and mathematical sciences",
+   "about": "Finding out why things happen, with experiments and numbers.",
+   "members": [
+    "natural_sciences"
+   ],
+   "streams": [
+    "general_science",
+    "pre_engineering",
+    "pre_medical",
+    "a_level_engineering",
+    "a_level_medical"
+   ],
+   "subjects": [
+    "Mathematics",
+    "Physics",
+    "Chemistry",
+    "Biology"
+   ],
+   "activities": [
+    "Try a safe experiment at home and change one thing at a time",
+    "Measure something every day for two weeks and draw a graph",
+    "Solve one puzzle a day for a week"
+   ],
+   "learn": [
+    "science_experiments",
+    "maths_practice",
+    "data_analysis",
+    "genetics_basics"
+   ]
+  },
+  {
+   "id": "area_business",
+   "name": "Business and commerce",
+   "about": "Running a shop or company, and looking after money.",
+   "members": [
+    "business",
+    "accounting_professional",
+    "hospitality_tourism"
+   ],
+   "streams": [
+    "icom"
+   ],
+   "subjects": [
+    "Mathematics",
+    "English"
+   ],
+   "activities": [
+    "Plan a small stall: what it sells, costs and earns",
+    "Keep a record of what you spend for a month",
+    "Ask a shopkeeper how they decide their prices"
+   ],
+   "learn": [
+    "financial_literacy",
+    "excel_basics",
+    "digital_marketing",
+    "accounting_basics"
+   ]
+  },
+  {
+   "id": "area_arts",
+   "name": "Arts and design",
+   "about": "Drawing, designing and making things people enjoy looking at and using.",
+   "members": [
+    "arts_design",
+    "fine_arts_fashion"
+   ],
+   "streams": [
+    "fa_humanities",
+    "a_level_humanities"
+   ],
+   "subjects": [
+    "Drawing or Art, where your school offers it",
+    "English"
+   ],
+   "activities": [
+    "Design a poster for a school event",
+    "Draw the same object in three different styles",
+    "Redesign the packet of something you buy"
+   ],
+   "learn": [
+    "graphic_design",
+    "drawing_painting",
+    "digital_media",
+    "cad_fundamentals"
+   ]
+  },
+  {
+   "id": "area_humanities",
+   "name": "Humanities, languages and media",
+   "about": "Writing, speaking, history, law and telling people's stories.",
+   "members": [
+    "media",
+    "law"
+   ],
+   "streams": [
+    "fa_humanities",
+    "a_level_humanities"
+   ],
+   "subjects": [
+    "English",
+    "Urdu",
+    "Pakistan Studies"
+   ],
+   "activities": [
+    "Interview an older relative and write their story",
+    "Write a short article about your school",
+    "Join a debate or speech activity"
+   ],
+   "learn": [
+    "content_writing",
+    "digital_media",
+    "english_communication",
+    "graphic_design"
+   ]
+  },
+  {
+   "id": "area_social",
+   "name": "Social sciences and education",
+   "about": "How people think, learn and live together.",
+   "members": [
+    "social_sciences",
+    "education"
+   ],
+   "streams": [
+    "fa_humanities",
+    "a_level_humanities"
+   ],
+   "subjects": [
+    "English",
+    "Pakistan Studies"
+   ],
+   "activities": [
+    "Ask ten people one question and compare the answers",
+    "Help a younger student learn something",
+    "Write about a problem in your area and who could fix it"
+   ],
+   "learn": [
+    "helping_people",
+    "economics_basics",
+    "content_writing",
+    "survey_skills"
+   ]
+  }
+ ],
+ "bridges": [
+  {
+   "areas": [
+    "area_health",
+    "area_technology"
+   ],
+   "fields": [
+    {
+     "id": "field_bioinformatics",
+     "name": "Bioinformatics",
+     "about": "Using computers to study genes and living things."
+    },
+    {
+     "id": "field_computational_biology",
+     "name": "Computational biology",
+     "about": "Building computer models of how living things work."
+    }
+   ],
+   "learn": [
+    "python_basics",
+    "data_analysis",
+    "bioinformatics_intro"
+   ]
+  },
+  {
+   "areas": [
+    "area_health",
+    "area_engineering"
+   ],
+   "fields": [
+    {
+     "id": "field_medical_devices",
+     "name": "Medical devices",
+     "about": "Designing tools and machines that help patients."
+    }
+   ],
+   "learn": [
+    "electronics_basics",
+    "cad_fundamentals"
+   ]
+  },
+  {
+   "areas": [
+    "area_health",
+    "area_science"
+   ],
+   "fields": [
+    {
+     "id": "field_biotechnology",
+     "name": "Biotechnology",
+     "about": "Using living cells to make medicines, food and materials."
+    }
+   ],
+   "learn": [
+    "genetics_basics",
+    "biotechnology_fundamentals",
+    "data_analysis"
+   ]
+  },
+  {
+   "areas": [
+    "area_health",
+    "area_business"
+   ],
+   "fields": [
+    {
+     "id": "field_health_management",
+     "name": "Healthcare management",
+     "about": "Helping clinics and hospitals run well."
+    }
+   ],
+   "learn": [
+    "excel_basics",
+    "financial_literacy"
+   ]
+  },
+  {
+   "areas": [
+    "area_health",
+    "area_arts"
+   ],
+   "fields": [
+    {
+     "id": "field_medical_illustration",
+     "name": "Medical illustration",
+     "about": "Drawing the body so that people can understand it."
+    }
+   ],
+   "learn": [
+    "graphic_design",
+    "drawing_painting"
+   ]
+  },
+  {
+   "areas": [
+    "area_health",
+    "area_humanities"
+   ],
+   "fields": [
+    {
+     "id": "field_health_communication",
+     "name": "Health communication",
+     "about": "Explaining health clearly to the public."
+    }
+   ],
+   "learn": [
+    "content_writing",
+    "digital_media"
+   ]
+  },
+  {
+   "areas": [
+    "area_health",
+    "area_social"
+   ],
+   "fields": [
+    {
+     "id": "field_public_health",
+     "name": "Public health",
+     "about": "Keeping whole communities healthy."
+    }
+   ],
+   "learn": [
+    "helping_people",
+    "survey_skills",
+    "data_analysis"
+   ]
+  },
+  {
+   "areas": [
+    "area_technology",
+    "area_engineering"
+   ],
+   "fields": [
+    {
+     "id": "field_robotics",
+     "name": "Robotics",
+     "about": "Building machines that sense, decide and move."
+    }
+   ],
+   "learn": [
+    "robotics_basics",
+    "python_basics",
+    "electronics_basics"
+   ]
+  },
+  {
+   "areas": [
+    "area_technology",
+    "area_science"
+   ],
+   "fields": [
+    {
+     "id": "field_data_science",
+     "name": "Data science",
+     "about": "Finding patterns in large sets of numbers."
+    }
+   ],
+   "learn": [
+    "python_basics",
+    "data_analysis"
+   ]
+  },
+  {
+   "areas": [
+    "area_technology",
+    "area_business"
+   ],
+   "fields": [
+    {
+     "id": "field_ecommerce",
+     "name": "E-commerce",
+     "about": "Buying and selling online."
+    }
+   ],
+   "learn": [
+    "web_development",
+    "digital_marketing",
+    "excel_basics"
+   ]
+  },
+  {
+   "areas": [
+    "area_technology",
+    "area_arts"
+   ],
+   "fields": [
+    {
+     "id": "field_interface_design",
+     "name": "App and game design",
+     "about": "Making apps and games clear and enjoyable."
+    }
+   ],
+   "learn": [
+    "graphic_design",
+    "web_development"
+   ]
+  },
+  {
+   "areas": [
+    "area_technology",
+    "area_humanities"
+   ],
+   "fields": [
+    {
+     "id": "field_digital_publishing",
+     "name": "Digital publishing",
+     "about": "Making websites, blogs and online stories."
+    }
+   ],
+   "learn": [
+    "web_development",
+    "content_writing"
+   ]
+  },
+  {
+   "areas": [
+    "area_technology",
+    "area_social"
+   ],
+   "fields": [
+    {
+     "id": "field_people_technology",
+     "name": "People and technology",
+     "about": "Studying how people use technology, and making it easier."
+    }
+   ],
+   "learn": [
+    "survey_skills",
+    "data_analysis",
+    "web_development"
+   ]
+  },
+  {
+   "areas": [
+    "area_engineering",
+    "area_science"
+   ],
+   "fields": [
+    {
+     "id": "field_renewable_energy",
+     "name": "Renewable energy",
+     "about": "Making power from sun, wind and water."
+    }
+   ],
+   "learn": [
+    "electronics_basics",
+    "data_analysis"
+   ]
+  },
+  {
+   "areas": [
+    "area_engineering",
+    "area_business"
+   ],
+   "fields": [
+    {
+     "id": "field_project_planning",
+     "name": "Project planning",
+     "about": "Planning the time, people and money a building project needs."
+    }
+   ],
+   "learn": [
+    "excel_basics",
+    "cad_fundamentals"
+   ]
+  },
+  {
+   "areas": [
+    "area_engineering",
+    "area_arts"
+   ],
+   "fields": [
+    {
+     "id": "field_product_design",
+     "name": "Product design",
+     "about": "Shaping useful things so they also look good."
+    }
+   ],
+   "learn": [
+    "cad_fundamentals",
+    "graphic_design"
+   ]
+  },
+  {
+   "areas": [
+    "area_engineering",
+    "area_humanities"
+   ],
+   "fields": [
+    {
+     "id": "field_technical_writing",
+     "name": "Technical writing",
+     "about": "Explaining machines and tools in clear words."
+    }
+   ],
+   "learn": [
+    "content_writing",
+    "cad_fundamentals"
+   ]
+  },
+  {
+   "areas": [
+    "area_engineering",
+    "area_social"
+   ],
+   "fields": [
+    {
+     "id": "field_community_planning",
+     "name": "Community planning",
+     "about": "Planning streets, water and spaces that people need."
+    }
+   ],
+   "learn": [
+    "cad_fundamentals",
+    "survey_skills"
+   ]
+  },
+  {
+   "areas": [
+    "area_science",
+    "area_business"
+   ],
+   "fields": [
+    {
+     "id": "field_business_statistics",
+     "name": "Statistics for business",
+     "about": "Using numbers to make better business decisions."
+    }
+   ],
+   "learn": [
+    "excel_basics",
+    "data_analysis"
+   ]
+  },
+  {
+   "areas": [
+    "area_science",
+    "area_arts"
+   ],
+   "fields": [
+    {
+     "id": "field_science_visuals",
+     "name": "Science visuals",
+     "about": "Turning science into pictures and animations."
+    }
+   ],
+   "learn": [
+    "graphic_design",
+    "digital_media"
+   ]
+  },
+  {
+   "areas": [
+    "area_science",
+    "area_humanities"
+   ],
+   "fields": [
+    {
+     "id": "field_science_writing",
+     "name": "Science writing",
+     "about": "Telling the story of science to everyone."
+    }
+   ],
+   "learn": [
+    "content_writing",
+    "data_analysis"
+   ]
+  },
+  {
+   "areas": [
+    "area_science",
+    "area_social"
+   ],
+   "fields": [
+    {
+     "id": "field_social_research",
+     "name": "Social research",
+     "about": "Using data to understand how people live."
+    }
+   ],
+   "learn": [
+    "survey_skills",
+    "data_analysis"
+   ]
+  },
+  {
+   "areas": [
+    "area_business",
+    "area_arts"
+   ],
+   "fields": [
+    {
+     "id": "field_advertising_design",
+     "name": "Advertising design",
+     "about": "Designing pictures and messages that sell."
+    }
+   ],
+   "learn": [
+    "graphic_design",
+    "digital_marketing"
+   ]
+  },
+  {
+   "areas": [
+    "area_business",
+    "area_humanities"
+   ],
+   "fields": [
+    {
+     "id": "field_brand_writing",
+     "name": "Marketing and brand writing",
+     "about": "Writing words that help people know a product."
+    }
+   ],
+   "learn": [
+    "content_writing",
+    "digital_marketing"
+   ]
+  },
+  {
+   "areas": [
+    "area_business",
+    "area_social"
+   ],
+   "fields": [
+    {
+     "id": "field_customer_research",
+     "name": "Customer research",
+     "about": "Finding out what people need and why they buy."
+    }
+   ],
+   "learn": [
+    "survey_skills",
+    "excel_basics"
+   ]
+  },
+  {
+   "areas": [
+    "area_arts",
+    "area_humanities"
+   ],
+   "fields": [
+    {
+     "id": "field_visual_storytelling",
+     "name": "Film and visual storytelling",
+     "about": "Telling stories with pictures, sound and words."
+    }
+   ],
+   "learn": [
+    "digital_media",
+    "content_writing"
+   ]
+  },
+  {
+   "areas": [
+    "area_arts",
+    "area_social"
+   ],
+   "fields": [
+    {
+     "id": "field_community_arts",
+     "name": "Community arts",
+     "about": "Using art to teach and bring people together."
+    }
+   ],
+   "learn": [
+    "graphic_design",
+    "helping_people"
+   ]
+  },
+  {
+   "areas": [
+    "area_humanities",
+    "area_social"
+   ],
+   "fields": [
+    {
+     "id": "field_community_reporting",
+     "name": "Community reporting",
+     "about": "Finding and telling the stories of a community."
+    }
+   ],
+   "learn": [
+    "content_writing",
+    "survey_skills"
+   ]
+  }
+ ],
+ "topics": [
+  {
+   "id": "biology_basics",
+   "name": "Biology Basics",
+   "level": "beginner",
+   "courses": [
+    "khan_pk",
+    "phet"
+   ]
+  },
+  {
+   "id": "first_aid",
+   "name": "First Aid Basics",
+   "level": "beginner",
+   "courses": [
+    "prcs_first_aid"
+   ]
+  },
+  {
+   "id": "genetics_basics",
+   "name": "Genetics Basics",
+   "level": "beginner",
+   "courses": [
+    "hhmi_biointeractive"
+   ]
+  },
+  {
+   "id": "biotechnology_fundamentals",
+   "name": "Biotechnology Fundamentals",
+   "level": "intermediate",
+   "courses": [
+    "hhmi_biointeractive",
+    "khan_global"
+   ]
+  },
+  {
+   "id": "bioinformatics_intro",
+   "name": "Introduction to Bioinformatics",
+   "level": "intermediate",
+   "courses": []
+  },
+  {
+   "id": "programming_intro",
+   "name": "Introduction to Programming",
+   "level": "beginner",
+   "courses": [
+    "code_org",
+    "cs50x"
+   ]
+  },
+  {
+   "id": "python_basics",
+   "name": "Python Basics",
+   "level": "beginner",
+   "courses": [
+    "py4e",
+    "freecodecamp",
+    "code_org"
+   ]
+  },
+  {
+   "id": "data_analysis",
+   "name": "Data Analysis",
+   "level": "intermediate",
+   "courses": [
+    "kaggle_learn",
+    "ibm_skillsbuild_hs"
+   ]
+  },
+  {
+   "id": "web_development",
+   "name": "Web Development",
+   "level": "intermediate",
+   "courses": [
+    "freecodecamp"
+   ]
+  },
+  {
+   "id": "database_fundamentals",
+   "name": "Database Fundamentals",
+   "level": "intermediate",
+   "courses": []
+  },
+  {
+   "id": "cad_fundamentals",
+   "name": "CAD and 3D Design Fundamentals",
+   "level": "beginner",
+   "courses": [
+    "tinkercad",
+    "autodesk_education"
+   ]
+  },
+  {
+   "id": "robotics_basics",
+   "name": "Robotics Basics",
+   "level": "beginner",
+   "courses": [
+    "tinkercad",
+    "psc_stem_camp"
+   ]
+  },
+  {
+   "id": "electronics_basics",
+   "name": "Electronics Basics",
+   "level": "beginner",
+   "courses": [
+    "tinkercad",
+    "phet"
+   ]
+  },
+  {
+   "id": "science_experiments",
+   "name": "Science Experiments on Screen",
+   "level": "beginner",
+   "courses": [
+    "phet"
+   ]
+  },
+  {
+   "id": "maths_practice",
+   "name": "Maths Practice",
+   "level": "beginner",
+   "courses": [
+    "khan_pk"
+   ]
+  },
+  {
+   "id": "financial_literacy",
+   "name": "Financial Literacy",
+   "level": "beginner",
+   "courses": [
+    "sbp_nflp_youth"
+   ]
+  },
+  {
+   "id": "excel_basics",
+   "name": "Excel and Spreadsheets",
+   "level": "beginner",
+   "courses": []
+  },
+  {
+   "id": "accounting_basics",
+   "name": "Accounting Basics",
+   "level": "beginner",
+   "courses": [
+    "sabaq"
+   ]
+  },
+  {
+   "id": "digital_marketing",
+   "name": "Digital Marketing",
+   "level": "intermediate",
+   "courses": [
+    "digiskills",
+    "bano_qabil"
+   ]
+  },
+  {
+   "id": "graphic_design",
+   "name": "Graphic Design",
+   "level": "beginner",
+   "courses": [
+    "canva_design_school",
+    "digiskills"
+   ]
+  },
+  {
+   "id": "drawing_painting",
+   "name": "Drawing and Modern Art",
+   "level": "beginner",
+   "courses": [
+    "moma_modern_art_you"
+   ]
+  },
+  {
+   "id": "digital_media",
+   "name": "Digital Media",
+   "level": "beginner",
+   "courses": [
+    "canva_design_school"
+   ]
+  },
+  {
+   "id": "content_writing",
+   "name": "Content Writing",
+   "level": "beginner",
+   "courses": [
+    "learnenglish_teens"
+   ]
+  },
+  {
+   "id": "english_communication",
+   "name": "English Communication",
+   "level": "beginner",
+   "courses": [
+    "learnenglish_teens"
+   ]
+  },
+  {
+   "id": "helping_people",
+   "name": "Psychological First Aid",
+   "level": "intermediate",
+   "courses": [
+    "jhu_psych_first_aid"
+   ]
+  },
+  {
+   "id": "economics_basics",
+   "name": "Economics Basics",
+   "level": "intermediate",
+   "courses": [
+    "khan_global"
+   ]
+  },
+  {
+   "id": "survey_skills",
+   "name": "Survey and Research Skills",
+   "level": "beginner",
+   "courses": []
+  }
+ ]
+}

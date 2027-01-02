@@ -1,5 +1,5 @@
 // The provisional on-device result (FR-49): when the phone is offline, Results ranks the paths here with the
-// TypeScript copy of the server scorer (scorer.ts), from what this phone kept: the journal's choices
+// TypeScript copy of the server scorer (scorer.ts, stages.ts), from what this phone kept: the journal's choices
 // (diary/journal.ts), the puzzle answers kept below, the scored weeks and the last profile the server sent.
 // It is marked `local` and replaced by the server result the next time Results is opened online. Pure apart
 // from the kv store; tested with `pnpm test` (local.test.ts).
@@ -12,13 +12,14 @@ import {
   InsufficientEvidence,
   NotSupported,
   puzzleAnswer,
-  recommend,
   scoreAbilities,
   type Answer,
   type Context,
   type ScoringData,
   type StreamsData,
 } from './scorer.ts';
+import { guide, type StagesData } from './stages.ts';
+import type { CoursesData } from '../library/courses.ts';
 
 type Kv = {
   get<T>(key: string): T | null;
@@ -43,6 +44,16 @@ function loadLog(kv: Kv, studentId: string): PuzzleLog {
 
 export function loadAnswers(kv: Kv, studentId: string): Answer[] {
   return studentId ? loadLog(kv, studentId).answers : [];
+}
+
+/** A restarted game's puzzles no longer count: drops every answer whose item id starts with `prefix`. */
+export function dropPuzzles(kv: Kv, studentId: string, prefix: string): void {
+  const log = loadLog(kv, studentId);
+  kv.set(keyFor(studentId), {
+    v: 1,
+    shown: Object.fromEntries(Object.entries(log.shown).filter(([item]) => !item.startsWith(prefix))),
+    answers: log.answers.filter((a) => !a.item_id.startsWith(prefix)),
+  } satisfies PuzzleLog);
 }
 
 /**
@@ -77,6 +88,8 @@ export function puzzleSink(sink: EventSink, kv: Kv, studentId: string): EventSin
 
 export interface LocalInputs {
   profile: Omit<Context, 'weeks_played'>;
+  /** Class 11-12: the Matric group from before, when the student's profile has it. */
+  previousGroup?: string | null;
   choices: readonly { pair: string; picked: RiasecCode }[];
   answers: readonly Answer[];
   weeks: number;
@@ -85,10 +98,25 @@ export interface LocalInputs {
 }
 
 /** The Results state for this phone's own data, in the same shape as the server's answer. */
-export function localResult(inputs: LocalInputs, streams: StreamsData, scoring: ScoringData): ResultState {
+export function localResult(
+  inputs: LocalInputs,
+  streams: StreamsData,
+  scoring: ScoringData,
+  stages: StagesData,
+  courses: CoursesData
+): ResultState {
   try {
     const { profile } = inputs;
-    const r = recommend(inputs.choices, { ...profile, weeks_played: inputs.weeks }, scoreAbilities(inputs.answers), streams, scoring);
+    const r = guide(
+      inputs.choices,
+      { ...profile, weeks_played: inputs.weeks },
+      scoreAbilities(inputs.answers),
+      streams,
+      scoring,
+      stages,
+      courses,
+      inputs.previousGroup ?? null
+    );
     const { theta } = scoreInterests(inputs.choices);
     return {
       kind: 'ready',
@@ -99,6 +127,7 @@ export function localResult(inputs: LocalInputs, streams: StreamsData, scoring: 
         mode: r.mode,
         confidence: r.confidence,
         ranked: r.ranked as unknown as PathCard[],
+        guidance: r.guidance,
         current_fit: null,
         situation: profile.situation,
         weeks_played: inputs.weeks,
