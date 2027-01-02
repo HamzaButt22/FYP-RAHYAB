@@ -25,7 +25,7 @@ COPY database/schema.sql /app/database/schema.sql
 # vignettes.json: the counsellor panel's profiles (routers/research.py); work_values.json: the value moments;
 # courses.json and concepts.json: the course ids and topics My courses and school courses accept (FR-111, FR-115).
 # tests/test_image_files.py checks every file the API reads is listed here.
-COPY design/game/frameworks/streams.json design/game/frameworks/scoring.json design/game/frameworks/vignettes.json      design/game/frameworks/work_values.json design/game/frameworks/courses.json      design/game/frameworks/concepts.json /app/design/game/frameworks/
+COPY design/game/frameworks/streams.json design/game/frameworks/scoring.json design/game/frameworks/vignettes.json      design/game/frameworks/work_values.json design/game/frameworks/courses.json      design/game/frameworks/concepts.json design/game/frameworks/stages.json /app/design/game/frameworks/
 # The design tokens the family page uses for its colours (routers/parent.py, /p/static/tokens.css)
 COPY design/tokens/tokens.css /app/design/tokens/tokens.css
 USER 10001
