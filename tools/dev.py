@@ -67,6 +67,9 @@ def setup() -> None:
     env = DOCKER / ".env"
     if not env.exists():
         shutil.copyfile(DOCKER / ".env.example", env)
+        # Individual sign-up is on for local work only; .env.example leaves it out, so a real server keeps it off.
+        with env.open("a", encoding="utf-8") as f:
+            f.write("INDIVIDUAL_SIGNUP=true\n")
         print("created infra/docker/.env from .env.example (git-ignored)")
     # The API signs tokens even in development, so give the local .env a random signing key once.
     lines = env.read_text(encoding="utf-8").splitlines()
@@ -151,9 +154,16 @@ def seed() -> None:
     print("development seed loaded (class codes RYB-4K2 and RYB-7Q9; claim codes in database/seed/dev_seed.sql)")
 
 
+def dev_content_loaded() -> bool:
+    """Whether the development content pack (dev_seed.sql) is in the local database."""
+    cmd = [which("docker") or "docker", "compose", "-p", "rahyaab-dev", "exec", "-T", "db", "psql", "-tA", "-U",
+           "rahyaab_admin", "-d", "rahyaab", "-c", "SELECT count(*) FROM content_pack WHERE id = 'dev-2026.11.0'"]
+    return subprocess.run(cmd, cwd=DOCKER, capture_output=True, text=True).stdout.strip() == "1"
+
+
 def reset() -> None:
     """Delete the local database volume and rebuild it from scratch."""
-    compose("down", "-v", check=False)
+    compose("--profile", "mailpit", "down", "-v", check=False)
     migrate()
     roles()
     seed()
@@ -162,8 +172,9 @@ def reset() -> None:
 def up() -> None:
     migrate()
     roles()
-    compose("up", "-d", "--build", "api", "jobs")
+    compose("up", "-d", "--build", "api", "jobs", "mailpit")
     print("\nAPI:  http://localhost:8000/v1/health   docs: http://localhost:8000/v1/docs")
+    print("Mail: http://localhost:8025   every invite, link and code (test messages only)")
     phone_reaches_api()
 
 
@@ -180,10 +191,11 @@ def phone_reaches_api() -> None:
         print("No emulator or phone connected: start one, then run `python tools/dev.py up` again for the app.")
         return
     run(["adb", "reverse", "tcp:8000", "tcp:8000"], check=False)
+    run(["adb", "reverse", "tcp:8081", "tcp:8081"], check=False)  # the app's code server (npx expo start)
 
 
 def down() -> None:
-    compose("down")
+    compose("--profile", "mailpit", "down")
 
 
 def logs() -> None:
@@ -220,14 +232,30 @@ def db_is_up(host: str = "127.0.0.1", port: int = 5432) -> bool:
         return False
 
 
+TEST_DB = "rahyaab_test"  # the tests' own database: your local data and the running worker are never touched
+
+
+def _test_database() -> None:
+    """A new, empty test database next to the local one, with every migration."""
+    for sql in (f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE)", f"CREATE DATABASE {TEST_DB}"):
+        compose("exec", "-T", "db", "psql", "-q", "-U", "rahyaab_admin", "-d", "postgres", "-c", sql)
+    url = f"postgresql+psycopg://{{}}:{DEV_PW}@127.0.0.1:5432/{TEST_DB}"
+    os.environ["DATABASE_URL"] = url.format("rahyaab_admin")
+    try:
+        _uv("api", "alembic", "upgrade", "head")
+    finally:
+        del os.environ["DATABASE_URL"]
+    os.environ["TEST_DATABASE_URL"] = url.format("api_rw")
+    os.environ["TEST_ADMIN_DATABASE_URL"] = url.format("rahyaab_admin")
+    os.environ["TEST_JOBS_DATABASE_URL"] = url.format("jobs")
+
+
 def test() -> None:
     # The API's database tests use the local Docker database when it is running, and skip otherwise.
     if not os.environ.get("TEST_DATABASE_URL") and not db_is_up():
         _skipped("the API's database tests (no PostgreSQL on localhost:5432; start it: python tools/dev.py up)")
-    os.environ.setdefault("TEST_DATABASE_URL", f"postgresql+psycopg://api_rw:{DEV_PW}@127.0.0.1:5432/rahyaab")
-    os.environ.setdefault(
-        "TEST_ADMIN_DATABASE_URL", f"postgresql+psycopg://rahyaab_admin:{DEV_PW}@127.0.0.1:5432/rahyaab"
-    )
+    elif not os.environ.get("TEST_DATABASE_URL"):
+        _test_database()
     for pkg in ("api", "scoring"):
         run(["uv", "sync", "--frozen"], cwd=ROOT / "backend" / pkg)
         _uv(pkg, "pytest", "-q", "-rs")
@@ -255,6 +283,9 @@ def check() -> None:
     run([sys.executable, "tools/docs_audit.py"])
     run([sys.executable, "tools/check_streams.py"])
     run([sys.executable, "tools/check_names.py"])
+    run([sys.executable, "tools/check_courses.py"])
+    run([sys.executable, "tools/check_stages.py"])
+    run([sys.executable, "tools/check_concepts.py"])
     _pnpm("e2e", "install", "--frozen-lockfile")
     _pnpm("e2e", "typecheck")
     if api_is_up():
@@ -359,6 +390,9 @@ def demo(args: list[str]) -> None:
         teacher_secret = secrets.token_urlsafe(12)
     # Saved before seeding, so a run that fails halfway can never leave the teacher with an unknown password.
     _write_demo_state({**state, "teacher_password": teacher_secret})
+
+    if not dev_content_loaded():
+        seed()  # a new database: without the games' content pack the API rejects every answer
 
     script = (ROOT / "tools" / "demo_seed.py").read_bytes()
     docker = which("docker") or "docker"

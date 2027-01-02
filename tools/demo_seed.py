@@ -11,19 +11,21 @@ What it makes, all invented, in a school of its own ("Rahyaab Demo School", fixe
 - a teacher of that class. The password is made by dev.py and kept only in the git-ignored
   .demo/demo.json; the authenticator is set up at the first dashboard sign-in, as for every teacher, and kept
   across --fresh runs (the teacher row is never removed);
-- six students who join through the running API and play four weeks: every event goes up through
+- six students who join through the running API (class code, name, roll number) and play four weeks, with their
+  progress in each game sent as the app sends it (PUT /v1/me/games): every event goes up through
   POST /v1/events:batch with the games' real item ids (the development content pack), so the server checks
   each one exactly as it checks a phone's. Each student's choices follow an invented preference with a little
   noise, and their Naya Shehar puzzles follow an invented ability profile on the game's own staircase, all
   spread over the last four weeks. Their paths come from POST /v1/results/compute (the server's scorer
-  and rules engine); nothing about the result is written here. One student's choices are close to random, so
+  and rules engine); nothing about the result is written here. One student's choices are all random, so
   the server answers "not sure about you yet" for them, as it would for a real student;
 - one student who stopped after week 2, and one who joined but never played. Their join dates are set to match
   the month of play history, and the jobs worker's flag step (refresh_flags) runs once, so "Stalled" and
   "Not started" come from its own rules;
 - a family link for the first student (POST /v1/share-links);
-- three recorded consent forms left unclaimed, with fixed claim codes, for joining live on a phone. After joining,
-  the phone's development build can fill its own four weeks (Game lab -> "Demo: play four weeks").
+- three recorded consent forms left unclaimed, with fixed claim codes, for the paper way on a phone;
+A phone can join the class too. Its family OK comes the real way: on the dashboard the teacher types an email for
+the student and sends the form, which arrives in Mailpit (http://localhost:8025).
 
 Nothing here is part of the API or the app. Output: a readable demo sheet, then one line "DEMO_JSON {...}".
 """
@@ -48,8 +50,9 @@ from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from sqlalchemy import Connection, create_engine, text
 
 from rahyaab_api import staff_auth as sa
-from rahyaab_api.codes import code_hash, new_claim_code
+from rahyaab_api.codes import code_hash, seal_class_code
 from rahyaab_api.jobs import refresh_flags
+from rahyaab_api.restricted import load_master_key
 
 API = os.environ.get("DEMO_API_URL", "http://localhost:8000").rstrip("/")
 SCHOOL_ID = "de300000-0000-4000-8000-000000000001"
@@ -71,7 +74,7 @@ STUDENTS: list[tuple[str, str, float, str, int]] = [
     ("Comet_Demo", "RICEAS", 0.10, "matric_science_cs", 4),
     ("Lotus_Demo", "SAECIR", 0.10, "matric_humanities", 4),
     ("Falcon_Demo", "ECSIRA", 0.12, "matric_science_cs", 4),
-    ("Breeze_Demo", "AISECR", 0.45, "matric_humanities", 4),  # close to random: the server answers "not sure yet"
+    ("Breeze_Demo", "AISECR", 1.0, "matric_humanities", 4),  # all at random: the server answers "not sure yet"
     ("Pebble_Demo", "IASRCE", 0.10, "matric_science_bio", 2),  # stopped after week 2: the worker flags "stalled"
 ]
 NOT_STARTED = "Rocket_Demo"  # joined a month ago, never played: the worker flags "not started"
@@ -94,6 +97,14 @@ ABILITY: dict[str, dict[str, float]] = {
     "Falcon_Demo": {"NUM": 0.85, "LOG": 0.55, "PLN": 0.75, "VRB": 0.6, "SPA": 0.45, "ABS": 0.5},
     "Breeze_Demo": dict.fromkeys(FAMILIES, 0.5),
     "Pebble_Demo": dict.fromkeys(FAMILIES, 0.6),
+}
+
+
+# The steps of each game finished by the end of a week (gamePlan.ts; the units of frontend/mobile/src/game): Valley
+# Explorer's stops, Apna Mela's visits and cards (7 a festival day), Naya Shehar's steps. Week 4 is all of them.
+UNITS_DONE = {
+    2: {"valley-explorer": 5, "apna-mela": 21, "naya-shehar": 59},
+    4: {"valley-explorer": 9, "apna-mela": 35, "naya-shehar": 118},
 }
 
 
@@ -314,9 +325,24 @@ def upload(token: str, weeks: list[Week], who: str) -> int:
     return sent
 
 
+def send_progress(token: str, played: int, who: str) -> None:
+    """How far each game is, as the phone sends it: a result needs all three completed (completion.py)."""
+    games = [
+        {
+            "game_id": game,
+            "status": "completed" if done == UNITS_DONE[4][game] else "in_progress",
+            "done_units": done,
+            "total_units": UNITS_DONE[4][game],
+        }
+        for game, done in UNITS_DONE[played].items()
+    ]
+    must(200, call("PUT", "/me/games", {"games": games}, token), f"game progress of {who}")
+
+
 # ------------------------------------------------------------------------------------------ the database
 def demo_exists(conn: Connection) -> bool:
-    return conn.execute(text("SELECT 1 FROM school_class WHERE id = :c"), {"c": CLASS_ID}).first() is not None
+    """A class without students is a run that stopped early: it is made again, never reported as ready."""
+    return conn.execute(text("SELECT 1 FROM student WHERE class_id = :c"), {"c": CLASS_ID}).first() is not None
 
 
 def remove_students_and_forms(conn: Connection) -> None:
@@ -328,7 +354,7 @@ def remove_students_and_forms(conn: Connection) -> None:
     )
 
 
-def make_school(conn: Connection, pepper: str, teacher_secret: str) -> None:
+def make_school(conn: Connection, pepper: str, master_key: bytes, teacher_secret: str) -> None:
     conn.execute(
         text(
             "INSERT INTO school (id, name, district, type, board) VALUES (:id, 'Rahyaab Demo School', 'Rawalpindi', "
@@ -345,11 +371,17 @@ def make_school(conn: Connection, pepper: str, teacher_secret: str) -> None:
     )
     conn.execute(
         text(
-            "INSERT INTO school_class (id, school_id, grade, section, code_hash, code_expires_at) "
-            "VALUES (:id, :s, 9, 'D', :h, now() + interval '90 days') "
-            "ON CONFLICT (id) DO UPDATE SET code_hash = EXCLUDED.code_hash, code_expires_at = EXCLUDED.code_expires_at"
+            "INSERT INTO school_class (id, school_id, grade, section, code_hash, code_sealed, code_expires_at) "
+            "VALUES (:id, :s, 9, 'D', :h, :sealed, now() + interval '90 days') "
+            "ON CONFLICT (id) DO UPDATE SET code_hash = EXCLUDED.code_hash, code_sealed = EXCLUDED.code_sealed, "
+            "code_expires_at = EXCLUDED.code_expires_at"
         ),
-        {"id": CLASS_ID, "s": SCHOOL_ID, "h": code_hash(CLASS_CODE, pepper)},
+        {
+            "id": CLASS_ID,
+            "s": SCHOOL_ID,
+            "h": code_hash(CLASS_CODE, pepper),
+            "sealed": seal_class_code(CLASS_CODE, master_key, uuid.UUID(CLASS_ID)),  # shown on the dashboard
+        },
     )
     # Only the Argon2 hash is stored, as for every teacher; the authenticator (MFA) columns are never touched,
     # so a teacher who already set up two-step sign-in keeps it across --fresh runs.
@@ -379,10 +411,24 @@ def add_slip(conn: Connection, pepper: str, serial: str, claim: str, research: b
     )
 
 
-def join(class_code: str, claim: str, nickname: str) -> dict[str, Any]:
+def family_ok(student_id: str, research: bool) -> None:
+    """The parent's answer, written straight into the local database: these invented students have no parent."""
+    with create_engine(os.environ["DATABASE_URL"]).begin() as conn:
+        for kind in ["parent", "teacher_visibility"] + ["research"] * research:
+            conn.execute(
+                text(
+                    "INSERT INTO consent (student_id, type, method, notice_version) "
+                    "VALUES (:s, :k, 'parent_link', 'demo')"
+                ),
+                {"s": student_id, "k": kind},
+            )
+
+
+def join(class_code: str, nickname: str, roll: int) -> dict[str, Any]:
     body = {
         "class_code": class_code,
-        "claim_code": claim,
+        "name": nickname.replace("_", " "),  # "Kite Demo": clearly not a real child
+        "roll_number": str(roll),
         "grade": 9,
         "birth_year": 2011,
         "birth_month": 3,
@@ -390,7 +436,9 @@ def join(class_code: str, claim: str, nickname: str) -> dict[str, Any]:
         "lang": "en",
         "device": {"device_tier": "mid", "os_major": 14, "app_version": "0.1.0", "public_key": device_key()},
     }
-    return must(201, call("POST", "/auth/student/join", body), f"join {nickname}")
+    joined: dict[str, Any] = must(201, call("POST", "/auth/student/join", body), f"join {nickname}")
+    family_ok(joined["student_id"], research=roll % 2 == 1)
+    return joined
 
 
 # ------------------------------------------------------------------------------------------ main
@@ -399,6 +447,7 @@ def main() -> None:
     if os.environ.get("APP_ENV") != "development":
         sys.exit("demo seed: only for a development database (APP_ENV=development)")
     pepper = os.environ["CODE_PEPPER"]
+    master_key = load_master_key(os.environ.get("DATA_KEY_WRAPPER_FILE", "/run/secrets/data_key_wrapper"))
     # The demo teacher's password comes from dev.py (it makes it, keeps it in the git-ignored .demo/demo.json and
     # passes it here by environment variable). This script only hashes it: it never prints or returns it.
     teacher_secret = os.environ.get("DEMO_TEACHER_PASSWORD", "")
@@ -411,21 +460,14 @@ def main() -> None:
         if demo_exists(conn) and not fresh:
             sys.exit("demo seed: the demo class is already there. "
                      "Use `python tools/dev.py demo --fresh` to make it again.")
-        if fresh:
-            remove_students_and_forms(conn)
-        make_school(conn, pepper, teacher_secret)
-    with engine.begin() as conn:
-        played_claims = {f"D-{i + 1:04d}": new_claim_code() for i in range(len(STUDENTS) + 1)}
-        for i, (serial, claim) in enumerate(played_claims.items()):
-            add_slip(conn, pepper, serial, claim, research=i % 2 == 0)
+        remove_students_and_forms(conn)  # no students here unless --fresh; forms of a stopped run may be left
+        make_school(conn, pepper, master_key, teacher_secret)
         for serial, claim in PHONE_SLIPS.items():
             add_slip(conn, pepper, serial, claim, research=False)
-
     now_ms = int(time.time() * 1000)
     out: dict[str, Any] = {"students": []}
-    claims = list(played_claims.values())
     for i, (nickname, prefer, noise, group, played) in enumerate(STUDENTS):
-        joined = join(CLASS_CODE, claims[i], nickname)
+        joined = join(CLASS_CODE, nickname, i + 1)
         token = joined["access_token"]
         profile = must(200, call("GET", "/me/profile", token=token), f"profile of {nickname}")
         if group not in profile["groups"]:
@@ -435,6 +477,7 @@ def main() -> None:
         shift = STALLED_EXTRA_DAYS if played < 4 else 0
         play = four_weeks(prefer, noise, rng, now_ms, played, shift, ABILITY.get(nickname))
         events = upload(token, play, nickname)
+        send_progress(token, played, nickname)
         status, result = call("POST", "/results/compute", token=token)
         entry: dict[str, Any] = {"nickname": nickname, "events": events, "weeks": played}
         if status == 409 and isinstance(result, dict):
@@ -456,7 +499,7 @@ def main() -> None:
             link = must(201, call("POST", "/share-links", share, token), "family link")
             entry["family_link"] = link["url"]
         out["students"].append(entry)
-    join(CLASS_CODE, claims[len(STUDENTS)], NOT_STARTED)
+    join(CLASS_CODE, NOT_STARTED, len(STUDENTS) + 1)
     out["students"].append(
         {"nickname": NOT_STARTED, "events": 0, "weeks": 0, "confidence": None, "top3": [], "state": None}
     )
@@ -504,7 +547,9 @@ def main() -> None:
             say(f"  {s['nickname']:<12} joined, not started")
     say()
     say(f"  Teacher flags raised by the jobs worker's rules: {out['flags_raised']}")
-    say(f"  Join on a phone: class code {CLASS_CODE}, then a slip code: {', '.join(PHONE_SLIPS.values())}")
+    say(f"  Join on a phone: class code {CLASS_CODE}, any made-up name, a roll number from {len(STUDENTS) + 2} up")
+    say("  Family OK for a phone: dashboard, class 9-D, Students and consent: type an email, send the form, open Mailpit")
+    say(f"  or, on the phone's Family OK page, a paper slip code: {', '.join(PHONE_SLIPS.values())}")
     say(f"  Family page of {STUDENTS[0][0]}: {out['students'][0]['family_link']}")
     say(f"  Teacher dashboard: {TEACHER}")
     say("  Teacher password: in .demo/demo.json (git-ignored, never printed)")
