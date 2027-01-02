@@ -6,6 +6,7 @@ Fixtures `api`, `world` and `admin` are in conftest.py; they skip when no test d
 """
 
 import secrets
+from datetime import date
 
 import jwt
 from fastapi.testclient import TestClient
@@ -133,7 +134,10 @@ def test_a_self_declared_adult_does_not_get_consent(api: TestClient, world: Worl
 def test_an_adult_with_a_recorded_form_a2_consents_for_themself(api: TestClient, world: World) -> None:
     class_id, code = world.add_class(grade=12)
     claim = world.add_slip(class_id, kind="self", band="18-19")
-    r = api.post(URL, json=world.body(code, grade=12, birth_year=2007, birth_month=1, claim_code=claim))
+    r = api.post(
+        URL,
+        json=world.body(code, grade=12, birth_year=date.today().year - 19, birth_month=1, claim_code=claim),
+    )
     assert r.status_code == 201, r.text
     assert r.json()["consent_state"] == "granted"
     sid = r.json()["student_id"]
