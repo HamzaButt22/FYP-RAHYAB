@@ -129,7 +129,7 @@ function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange:
 }
 
 /** "Save to My courses" (FR-111): saved on the phone at once, sent when online and consented. */
-function SaveButton({ id, title }: { id: string; title: string }) {
+export function SaveButton({ id, title }: { id: string; title: string }) {
   const { t } = useTranslation();
   const tx = t as unknown as Tx;
   const { session } = useAppState();
@@ -137,10 +137,10 @@ function SaveButton({ id, title }: { id: string; title: string }) {
   const [inList, setInList] = useState(false);
   useEffect(() => {
     if (!studentId) return;
-    void getKv().then((kv) => {
+    getKv().then((kv) => {
       const c = loadMyCourses(kv, studentId)[id];
       setInList(Boolean(c && !c.removed));
-    });
+    }).catch(() => undefined);
   }, [studentId, id]);
   if (!studentId) return null;
   if (inList) return <AppText color="secondaryText">{tx('myCourses.inList')}</AppText>;
@@ -151,10 +151,10 @@ function SaveButton({ id, title }: { id: string; title: string }) {
       accessibilityLabel={tx('myCourses.markA11y', { action: tx('myCourses.save'), course: title })}
       onPress={() => {
         setInList(true);
-        void getKv().then((kv) => {
+        getKv().then((kv) => {
           saveMyCourses(kv, studentId, setStatus(loadMyCourses(kv, studentId), id, 'saved', new Date().toISOString(), title));
-          return syncMyCourses(kv, studentId);
-        });
+          return syncMyCourses(kv, studentId).catch(() => undefined); // saved on the phone; sent later
+        }).catch(() => setInList(false)); // not saved: the button comes back
       }}
     />
   );
@@ -207,11 +207,11 @@ function useSchoolCourses(paths: string[], grade: number): SchoolCourse[] {
   useEffect(() => {
     if (!studentId) return;
     let live = true;
-    void getKv().then(async (kv) => {
+    getKv().then(async (kv) => {
       if (live) setList(cachedSchoolCourses(kv, studentId));
       const fresh = await refreshSchoolCourses(kv, studentId).catch(() => null);
       if (live && fresh) setList(fresh);
-    });
+    }).catch(() => undefined);
     return () => {
       live = false;
     };

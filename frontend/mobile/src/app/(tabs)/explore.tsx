@@ -1,6 +1,6 @@
 // S-12 Explore: the stream library (FR-60, FR-65). Every path at one level, chosen with three chips: after
-// class 8 (Matric groups), after Matric and after Intermediate. It opens on the choice the student's class
-// makes next. Works offline: the data is bundled with the app (src/library/).
+// class 8 (Matric groups), after Matric and after Intermediate (not for class 11-12, see showsFields). It opens
+// on the choice the student's class makes next. Works offline: the data is bundled with the app (src/library/).
 
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -10,21 +10,20 @@ import { useTranslation } from 'react-i18next';
 import { AppText } from '@/components/AppText';
 import { Columns } from '@/components/Columns';
 import { GameBanner, gameOf } from '@/components/GameBanner';
+import { PageTitle } from '@/components/PageTitle';
 import { Screen } from '@/components/Screen';
 import { activeGames } from '@/game/gamePlan';
 import { ACTIVE_PLAN } from '@/game/progress';
 import { joinList } from '@/i18n/joinList';
 import { SKILL_LABS } from '@/labs/flag';
 import { STREAMS } from '@/library/data';
-import { LEVELS, levelForGrade, pathsAt, topTypes, type Level } from '@/library/library';
+import { levelForGrade, levelsFor, pathsAt, topTypes, type Level } from '@/library/library';
 import { cachedProfile } from '@/profile/profileApi';
 import { useAppState } from '@/state/AppState';
 import { getKv } from '@/sync/runtime';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space, touchMin } from '@/theme/tokens';
 
-// Route types made on Windows name this '/labs/index' (a backslash in the file key); the route is '/labs'.
-const LABS = '/labs' as Href;
 
 /** Keys built at run time (levels, interest types); library.test.ts checks every one exists. */
 function useTx(): (key: string, options?: Record<string, unknown>) => string {
@@ -32,21 +31,27 @@ function useTx(): (key: string, options?: Record<string, unknown>) => string {
   return t as unknown as (key: string, options?: Record<string, unknown>) => string;
 }
 
+// Route types made on Windows name this '/labs/index' (a backslash in the file key); the route is '/labs'.
+const LABS = '/labs' as Href;
+
 export default function ExploreScreen() {
   const tx = useTx();
   const { colors } = useTheme();
   const { session } = useAppState();
   const studentId = session?.studentId ?? '';
   const [grade, setGrade] = useState<number | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [chosen, setChosen] = useState<Level | null>(null);
-  const level = chosen ?? levelForGrade(grade);
+  const levels = loaded ? levelsFor(grade) : levelsFor(12); // the third chip waits until the class is known
+  const level = chosen && levels.includes(chosen) ? chosen : levelForGrade(grade);
 
   useFocusEffect(
     useCallback(() => {
       let live = true;
       void getKv()
         .then((kv) => live && setGrade(cachedProfile(kv, studentId)?.grade ?? null))
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(() => live && setLoaded(true));
       return () => {
         live = false;
       };
@@ -56,9 +61,7 @@ export default function ExploreScreen() {
   const and = tx('results.and');
   return (
     <Screen edges={['top']} wide>
-      <AppText variant="displayL" accessibilityRole="header">
-        {tx('library.title')}
-      </AppText>
+      <PageTitle title={tx('library.title')} read={tx('library.help')} />
       <AppText color="muted">{tx('library.help')}</AppText>
 
       {/* The three pilot games (FR-14) always show; Skill Labs stays behind its flag (AUDIT-1-013). */}
@@ -107,7 +110,7 @@ export default function ExploreScreen() {
       ) : null}
 
       <View style={styles.chips} accessibilityRole="tablist">
-        {LEVELS.map((l) => {
+        {levels.map((l) => {
           const on = l === level;
           return (
             <Pressable

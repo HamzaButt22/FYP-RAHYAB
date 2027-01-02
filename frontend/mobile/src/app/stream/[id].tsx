@@ -2,7 +2,7 @@
 // check date), entry tests explained, where it can lead
 // (with doors and their state), examples, length and notes when the data has them, and similar paths to
 // compare, the jobs it can lead to (FR-61, careers.json) and courses to try (FR-110, courses.json). Only facts in streams.json are shown; what is
-// not there yet is named as "being checked".
+// not there yet is named as "being checked". A class 11-12 student is not shown the fields after class 12.
 
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -24,11 +24,13 @@ import {
   gatesFor,
   missingFacts,
   nextSteps,
+  showsFields,
   similarPaths,
   subjectsFor,
   type LibraryStudent,
   testsFor,
   topTypes,
+  withoutFields,
 } from '@/library/library';
 import { cachedProfile } from '@/profile/profileApi';
 import { useAppState } from '@/state/AppState';
@@ -52,6 +54,7 @@ export default function StreamScreen() {
   const studentId = session?.studentId ?? '';
   const [board, setBoard] = useState<string | null>(null);
   const [student, setStudent] = useState<LibraryStudent | null>(null);
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     let live = true;
     void getKv()
@@ -61,13 +64,16 @@ export default function StreamScreen() {
         setBoard(profile?.board ?? null);
         setStudent(profile ? { grade: profile.grade, situation: profile.situation, current_group: profile.current_group } : null);
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => live && setLoaded(true));
     return () => {
       live = false;
     };
   }, [studentId]);
 
-  if (!found) {
+  const fields = loaded && showsFields(student?.grade); // nothing about fields until the class is known
+  if (found?.level === '11-12' && !loaded) return <Screen>{null}</Screen>;
+  if (!found || (found.level === '11-12' && !fields)) {
     return (
       <Screen>
         <Header title={tx('library.title')} onBack={goBack} />
@@ -83,13 +89,16 @@ export default function StreamScreen() {
   const suits = types.length
     ? tx('library.suits', { list: joinList(types.map((t) => tx(`results.type.${t}`)), and) })
     : tx('library.suitsMirror');
-  const gates = gatesFor(STREAMS, path.id);
+  // A rule that is also about a field after class 12 (such as MBBS), and the notes on degrees, go with the fields.
+  const gates = gatesFor(STREAMS, path.id).filter((g) => fields || withoutFields(STREAMS, g.applies_to).length === g.applies_to.length);
+  const notes = fields ? path.notes : undefined;
   const tests = testsFor(STREAMS, path);
   // An unverified rule is never stated as a rule (streams.json verification_policy): it says who to ask.
   const ruleText = (g: (typeof gates)[number]) =>
     g.verification === 'unverified' ? tx('library.askAbout', { topic: g.rule, who: g.check_with }) : g.rule;
-  const steps = nextSteps(STREAMS, path);
-  const doors = doorsFor(STREAMS, path.id);
+  const steps = nextSteps(STREAMS, path).filter((s) => fields || (s.kind === 'path' ? findPath(STREAMS, s.id)?.level !== '11-12' : s.key === 'library.next.work'));
+  const doors = fields ? doorsFor(STREAMS, path.id) : [];
+  const gateNote = fields ? path.gate_note : undefined; // it is about the fields too
   const similar = similarPaths(STREAMS, path.id, 2, student); // no A Level bundles for a Matric student
   const careers = careersFor(CAREERS, path.id);
   const missing = missingFacts(path);
@@ -100,7 +109,7 @@ export default function StreamScreen() {
     path.requires?.length ? `${tx('library.needsTitle')}: ${path.requires.join(', ')}.` : '',
     ...gates.map(ruleText),
     path.tests?.length ? `${tx('library.testsTitle')}: ${path.tests.join(', ')}.` : '',
-    path.notes ?? '',
+    notes ?? '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -114,7 +123,7 @@ export default function StreamScreen() {
         <AppText variant="displayL" accessibilityRole="header" style={styles.grow}>
           {path.name}
         </AppText>
-        <ListenButton id={`stream:${path.id}`} text={spoken} />
+        <ListenButton auto id={`stream:${path.id}`} text={spoken} />
       </View>
 
       <Section title={tx('library.whoTitle')}>
@@ -157,7 +166,7 @@ export default function StreamScreen() {
         </Section>
       ) : null}
 
-      {steps.length || doors.length || path.gate_note ? (
+      {steps.length || doors.length || gateNote ? (
         <Section title={tx('library.leadsTitle')}>
           {steps.map((s) =>
             s.kind === 'path' ? (
@@ -183,7 +192,7 @@ export default function StreamScreen() {
               ) : null}
             </View>
           ))}
-          {path.gate_note ? <AppText color="muted">{path.gate_note}</AppText> : null}
+          {gateNote ? <AppText color="muted">{gateNote}</AppText> : null}
         </Section>
       ) : null}
 
@@ -240,10 +249,10 @@ export default function StreamScreen() {
         </Section>
       ) : null}
 
-      {path.availability || path.notes ? (
+      {path.availability || notes ? (
         <Section title={tx('library.notesTitle')}>
           {path.availability ? <AppText>{path.availability}</AppText> : null}
-          {path.notes ? <AppText>{path.notes}</AppText> : null}
+          {notes ? <AppText>{notes}</AppText> : null}
         </Section>
       ) : null}
 

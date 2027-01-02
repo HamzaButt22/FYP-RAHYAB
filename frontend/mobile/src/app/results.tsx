@@ -122,7 +122,7 @@ export default function ResultsScreen() {
         // No result to show: one message in the middle of the screen, with Hudhud and at most one button.
         <View style={styles.middle}>
           <EmptyState
-            title={t(`results.state.${state.kind}`)}
+            title={state.kind === 'games_incomplete' ? t('games.incomplete') : t(`results.state.${state.kind}`)}
             body={state.kind === 'more_play' ? t('results.state.more_play_body') : undefined}
             action={state.kind === 'offline' || state.kind === 'error' ? { label: t('results.retry'), onPress: retry } : undefined}
           />

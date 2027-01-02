@@ -1,7 +1,7 @@
 // The provisional on-device result (FR-49): a TypeScript copy of backend/scoring (abilities.py, congruence.py,
 // rules.py and recommend.py), so the phone can rank paths when there is no internet. It reads the bundled
 // streams.json and scoring.json (passed in), so it gives the same top 3, bands, reasons, doors and Plan B as the server
-// for the same inputs (scorer.test.ts checks 200 golden profiles written by the Python scorer, TC-SCORE-02).
+// for the same inputs; stages.ts then decides what each class is shown (scorer.test.ts checks 200 golden profiles written by the Python scorer, TC-SCORE-02).
 // Left out on purpose, as the server result replaces this one after sync: the group fit check (fitcheck.py,
 // FR-99), the input hash and "Why this?". Change the Python first, then this file, then re-run
 // `uv run python tools/golden_profiles.py` in backend/scoring.
@@ -10,7 +10,7 @@ import { RIASEC_ORDER, type RiasecCode } from '../game/picks.ts';
 import { phi, scoreInterests, type InterestScores } from '../diary/journal.ts';
 
 type Profile = Record<RiasecCode, number>;
-interface Path {
+export interface Path {
   id: string;
   riasec: Profile;
   abilities?: string[];
@@ -18,6 +18,7 @@ interface Path {
   boards?: string[];
   situations?: string[];
   requires?: string[];
+  opens?: string[];
 }
 interface Gate {
   id: string;
@@ -35,6 +36,7 @@ export interface StreamsData {
   version: string;
   by_class: Record<string, { paths: Path[] }>;
   gates: Gate[];
+  routes?: { items: { id: string; by_board?: Record<string, { verification: string }> }[] };
   doors?: { destinations?: Record<string, { label_key?: string }>; by_path?: Record<string, DoorSpec[]> };
 }
 export interface ScoringData {
@@ -396,13 +398,15 @@ export function recommend(
   context: Context,
   ability: Record<string, number>,
   data: StreamsData,
-  config: ScoringData
+  config: ScoringData,
+  /** stages.ts: rank exactly `pool`; show only the ids in `show`; at most `limit` cards (recommend.py). */
+  { pool, show, limit = 3 }: { pool?: Path[]; show?: ReadonlySet<string>; limit?: number } = {}
 ): LocalResult {
   let group = SUPPORTED[context.grade];
   if (!group) throw new NotSupported(`class ${context.grade}`);
   const oLevel = group !== '11-12' && (context.situation === 'o_a_level' || context.current_group === 'o_level');
   if (oLevel) group = '9-10';
-  const paths = data.by_class[group].paths.filter(
+  const paths = pool ?? data.by_class[group].paths.filter(
     (p) => (!p.boards?.length || (context.board !== null && p.boards.includes(context.board))) && forOLevelStudent(p, oLevel)
   );
   const scores = scoreInterests(choices);
@@ -425,11 +429,12 @@ export function recommend(
 
   // recommend.py (AUDIT-1-007): with no evidence at all keep streams.json's own order
   const ordered = noEvidence ? fits : [...fits].sort(byFit);
-  const top = ordered.slice(0, 3);
+  const shown = show ? ordered.filter((f) => show.has(f.id)) : ordered;
+  const top = shown.slice(0, limit);
   const byId = new Map(paths.map((p) => [p.id, p]));
   const profiles = new Map(paths.map((p) => [p.id, p.riasec]));
   const studentPhi = Object.fromEntries(RIASEC_ORDER.map((t) => [t, phi(scores.theta[t])])) as Profile;
-  const rankedIds = ordered.map((f) => f.id);
+  const rankedIds = (shown.length > 1 ? shown : ordered).map((f) => f.id);
   const medium =
     scores.coverage >= 0.8 &&
     diff >= MEDIUM_MIN_DIFFERENTIATION &&
@@ -451,7 +456,7 @@ export function recommend(
       fit_band: capped,
       reasons: reasons(studentPhi, path.riasec, f.contributions, doors, strong, (marksSupport(context.marks, subjects(path)) ?? 0) >= GOOD_MARKS),
       doors,
-      plan_b: planB(f.id, top.map((x) => x.id), rankedIds, profiles, context.current_group),
+      plan_b: rankedIds.length > 1 ? planB(f.id, top.map((x) => x.id), rankedIds, profiles, context.current_group) : [],
     };
   });
   return { mode: oLevel ? 'alevel' : MODE_FOR[group], confidence, ranked };

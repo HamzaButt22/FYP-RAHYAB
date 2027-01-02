@@ -5,11 +5,15 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import {
+  ACADEMIC_CODES,
+  CONTINUITY_CODES,
   bandDots,
   blueprintSlides,
   doorPhrases,
   fitView,
+  progressPhrases,
   reasonPhrase,
+  stagePhrases,
   stateFromProblem,
   whyFor,
   type CurrentFit,
@@ -221,4 +225,39 @@ test('TC-SCORE-22 the Blueprint opens with 5 slides: weeks used, who you are bec
     ...['achievement', 'independence', 'recognition', 'relationships', 'support', 'working_conditions'].map((v) => `results.value.${v}`),
   ])
     assert.ok(has(en, key), `en.json is missing ${key}`);
+});
+
+test('a class stage is worded from its codes: every code has a line, and a newer one is skipped', () => {
+  const keys = [
+    ...ACADEMIC_CODES.map((c) => `stage.academic.${c}`),
+    ...CONTINUITY_CODES.map((c) => `stage.continuity.${c}`),
+    ...['explore', 'subjects', 'stream', 'continue', 'summary'].flatMap((s) => [`stage.title.${s}`, `stage.related.${s}`]),
+    ...['studied', 'suggested', 'chosen', 'unknown', 'new', 'title'].map((k) => `stage.progress.${k}`),
+    ...['board', 'current_group', 'previous_group', 'body', 'action'].map((k) => `stage.missing.${k}`),
+    ...['courses', 'alternatives', 'subjects', 'toTry', 'joins', 'whyArea', 'later', 'noCourse'].map((k) => `stage.${k}`),
+    ...['level.beginner', 'level.intermediate', 'reason.interest_match', 'reason.path_strength'].map((k) => `stage.${k}`),
+  ];
+  for (const key of keys) assert.ok(has(en, key), `en.json is missing ${key}`);
+  // The family report words the same codes (guidance.py): no code on one side only.
+  const family = readFileSync(new URL('../../../../backend/api/src/rahyaab_api/guidance.py', import.meta.url), 'utf8');
+  for (const code of [...ACADEMIC_CODES, ...CONTINUITY_CODES]) assert.ok(family.includes(`"${code}": "`), `guidance.py is missing ${code}`);
+  assert.deepEqual(
+    stagePhrases({ academic: { state: 'change_needed', code: 'entry_met' }, continuity: { code: 'stream_change', verified: false } }).map((p) => p.key),
+    ['stage.academic.entry_met', 'stage.continuity.stream_change'],
+  );
+  assert.deepEqual(stagePhrases({ academic: { state: 'open', code: 'newer' }, continuity: { code: 'no_change', verified: true } }), []);
+  assert.deepEqual(stagePhrases({}), []); // a result from before the stages
+  assert.equal(reasonPhrase({ code: 'interest_match', types: ['I'] }, 'area')?.key, 'stage.reason.interest_match');
+});
+
+test('SC-11 what was suggested is never said to be what the student chose', () => {
+  const base = { from_grade: 10, previous_group: null, suggested: ['ics'], match: 'unknown' as const, interests_before: [], interests_new: [] };
+  assert.deepEqual(progressPhrases({ ...base, chosen: null }).map((p) => p.key), ['stage.progress.suggested', 'stage.progress.unknown']);
+  assert.deepEqual(progressPhrases({ ...base, chosen: 'pre_medical' })[1], { key: 'stage.progress.chosen', paths: { path: ['pre_medical'] } });
+});
+
+test('SC-08 nothing the class 12 screen says is about a degree, a university or an admission', () => {
+  const { areas, bridges, topics } = JSON.parse(readFileSync(new URL('./stages.json', import.meta.url), 'utf8'));
+  const words = JSON.stringify([en.stage, areas, bridges, topics]); // everything shown; not the file's own note
+  assert.doesNotMatch(words, /universit|degree|admission|merit|mdcat|ecat|entry.?test/i);
 });
