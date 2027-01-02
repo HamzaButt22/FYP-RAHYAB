@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-from rahyaab_scoring import congruence, interests, recommend
+from rahyaab_scoring import congruence, interests, recommend, stages
 
 ROOT = Path(__file__).resolve().parents[3]
 DATA = Path(__file__).parent / "data" / "original_recommender.json"
@@ -77,6 +77,39 @@ def test_tc_ml_02_the_trained_parameters_and_the_pearson_weights_are_unchanged()
         raw = (ROOT / "backend/scoring/src/rahyaab_scoring/data" / name).read_bytes().replace(b"\r\n", b"\n")
         assert hashlib.sha256(raw).hexdigest() == sha, name
     assert {"interest": 0.55, "ability": 0.35, "marks": 0.10} == congruence.WEIGHTS
+
+
+@pytest.mark.parametrize("grade", [8, 9, 10, 11, 12])
+def test_tc_ml_03_every_class_uses_the_trained_model_and_the_original_order(grade: int) -> None:
+    folder = ROOT / "design" / "game" / "frameworks"
+    stage_doc, courses = (
+        json.loads((folder / f"{n}.json").read_text(encoding="utf-8")) for n in ("stages", "courses")
+    )
+    area_of = {m: a["id"] for a in stage_doc["areas"] for m in a["members"]}
+    trained = 0
+    for seed in range(40):
+        choices, _, _, ability = made_up_student(seed)
+        choices = [*choices, *choices]
+        taps = [interests.Rating(t, seed % 3) for t in interests.RIASEC for _ in range(3)]
+        context = recommend.Context(grade, "FBISE", None, weeks_played=5)
+        r = stages.guide(choices, context, STREAMS, SCORING, stage_doc, courses, ability, ratings=taps)
+        fields = recommend.Context(11, "FBISE", None, weeks_played=5)
+        original = recommend.recommend(choices, fields, STREAMS, SCORING, ability, taps, limit=99)
+        # the same interest scores, from the same model
+        assert r.model_versions["irt"] == original.model_versions["irt"]
+        assert r.features["theta"] == original.features["theta"]
+        trained += r.model_versions["irt"].startswith("m1-tirt")
+        # an area stands where its best original path stands, with that path's own fit
+        order = list(
+            dict.fromkeys(area_of[c["stream_id"]] for c in original.ranked if c["stream_id"] in area_of)
+        )
+        fit = {c["stream_id"]: c["fit"] for c in original.ranked}
+        source = r.features["area_source"]
+        assert list(source) == order[:3]
+        for card in [*r.ranked, *r.features["guidance"]["related"]]:
+            if card["kind"] == "area" and "fit" in card:
+                assert card["fit"] == fit[source[card["stream_id"]]]
+    assert trained > 20
 
 
 def write() -> None:  # run once, against the original scorer
