@@ -45,6 +45,19 @@ What was built, when, and by whom, from the Git history (pull request numbers in
 
 Work from 9 Dec on is in the working tree and not yet committed.
 
+## January 2027: names, consent by link, sharing and progress
+
+| Date | What |
+|---|---|
+| 1 Jan | **FYP modifications (FR-116–126):** one shared class code; enrolment with name and roll number; Home, Resume, Restart, Skip and progress in all three games; the completion check on the phone and server; parental consent by link with a one-time code; results approved by a teacher or automatically and sent to the parent; SMS, email and WhatsApp channels (off until accounts exist); a version-checked cache for class lists; migration 0019; seven new diagrams. Plan: `FYP_MODIFICATIONS_PLAN.md`; results: `FYP_MODIFICATIONS_REPORT.md`. SMS and WhatsApp were later removed (2 Jan) |
+| 2 Jan | **Integration:** the January work was merged with the original system in 21 commits. The original recommendation model is unchanged and locked by tests (TC-ML-01–03); guidance stages for Classes 8–12 sit around it (ADR-0019). Skill Labs, individual sign-up and paper slips stay. Parents are asked by email only. Migrations 0020–0022. Report: `INTEGRATION_REPORT_2027.md` |
+
+## Open (2 Jan 2027)
+
+- Ethics approval, consent forms, privacy policy and school agreement for names, parent contacts and consent by link (ADR-0018). Nothing of this may be used with real students before that.
+- An SMTP account and a real delivery test.
+- An emulator run of the merged app, and a load test.
+
 ## Open (11 Dec 2026)
 
 - Electronics bench stages C (oscilloscope, function generator, 555, counters, sheets 4, 9 and 10, Open bench) and D (screen-reader placing, save and restore).

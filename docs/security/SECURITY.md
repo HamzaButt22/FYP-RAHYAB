@@ -22,6 +22,7 @@ Rahyaab holds data about **minors**, so a leak would harm children, families and
 
 | Asset | Classification | Where it lives | Protection |
 |---|---|---|---|
+| Student name (encrypted), roll number, parent contact (encrypted), class code copy (encrypted) (ADR-0018) | **Restricted (minor)** | PostgreSQL | Envelope encryption with the key outside the database; shown only to class staff, the student and a parent with a one-time code; `guardian_contact` is unreadable to `api_rw` |
 | Student profile (nickname, class, board, district, optional marks) | Confidential (minor) | Phone (encrypted SQLite), PostgreSQL | Pseudonymous UUID; encryption at rest; RBAC |
 | Gameplay events and results | Confidential (minor, profiling) | Phone outbox, `raw_event`, `recommendation` | Consent gate; append-only; retention 12 months |
 | Parent contact (individual path only) | Restricted | Separate `guardian_contact` table, encrypted column | Separate role; never in exports |
@@ -269,7 +270,7 @@ An honest status for each check, so nobody mistakes a design for a working contr
 | No API inventory | `docs/api/openapi.yaml` is the contract; a test fails the build if the app serves any route not in it | **Built and tested** (`backend/api/tests/test_api_inventory.py`) |
 | No rate limiting | Shared PostgreSQL counters per device, class, account, phone and IP (§3, `rate_limit` table); old windows purged hourly by the jobs worker | **Built and tested for join and refresh** (per device, per class for claim codes, per IP; TC-ONB-04 against PostgreSQL); purge job **built and tested**. Other routes: designed. Accepted risk: a client can make a new device key per attempt, so the per-device limit can be sidestepped; the per-IP limit and claim-code pauses still apply, and Play Integrity (NFR-68, post-MVP) closes it |
 | No input validation | Pydantic strict models, `extra="forbid"`, length and range limits; database CHECK constraints; errors never echo input (§5.4) | **Built and tested for join**: strict Pydantic models with `extra="forbid"`, field errors with message keys, nickname cleaning (TC-ONB-02, TC-VAL-05/06/07). Error handler that never echoes input; database CHECKs **tested** |
-| Exposing sensitive data | Explicit output models; nicknames only; restricted columns encrypted; generic 500 errors | Generic 500 handler **built**; the rest designed |
+| Exposing sensitive data | Explicit output models; names only for staff of the class, the student and the verified parent; restricted columns encrypted; generic 500 errors | Generic 500 handler **built**; the rest designed |
 
 ### 9.2 Before anyone can sign up
 

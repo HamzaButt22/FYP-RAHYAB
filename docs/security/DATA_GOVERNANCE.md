@@ -13,7 +13,7 @@ This document says what data Rahyaab holds, how long we keep it, how it is prote
 ## 1. Principles
 
 1. **Collect less.** If we don't need a field for guidance, we don't collect it.
-2. **Pseudonymous by default.** Students are UUIDs plus a nickname. Identifying data (a guardian's phone number) is separated, encrypted and restricted.
+2. **Pseudonymous inside the system.** Students are UUIDs everywhere. In a class, a name (encrypted) and roll number are also kept (ADR-0018); they are shown only to the student, staff of the class and the verified parent, and are never exported for research. Identifying data (a guardian's email) is separated, encrypted and restricted.
 3. **Keep it only as long as needed.** Every table has a retention rule, and a job enforces it.
 4. **Encrypt everywhere:** on the phone, in transit, at rest and in backups.
 5. **Least privilege.** Each role and database user sees only what its job needs, and access is logged.
@@ -39,6 +39,8 @@ This document says what data Rahyaab holds, how long we keep it, how it is prote
 | `licence` (kind, school or student, seats, dates; **no payment data**) | PostgreSQL | While the school or student account exists | Deleted with the school or student | — (ADR-0015) |
 | A `student` profile that **never received consent** (nothing was ever uploaded for it) | PostgreSQL | 30 days after joining | Hard delete with its device and tokens | `jobs` worker, hourly (`purge_unconsented_students`) |
 | `student` profile (nickname, class, board, group, district, **age band** and whether the school verified it, situation) | PostgreSQL | While active; deleted 12 months after the last activity, or within 30 days of a deletion request | Hard delete, cascading through the student's records | `retention` and `deletion` jobs (NFR-46) |
+| `consent_request`, `result_release` | PostgreSQL | With the student; an unanswered request ends on its date | Deleted with the student | `jobs` worker (`expire_consent_requests`) |
+| `notification` (kind, channel, status, sealed message) | PostgreSQL | The message text and address are emptied once it is sent or has failed; the status row for a limited time (`docs/devops/NOTIFICATIONS.md`) | Deleted | `jobs` worker (`purge_notifications`) |
 | `guardian_contact` | PostgreSQL (encrypted column) | Until consent is withdrawn or the account is deleted | Hard delete | `deletion` job |
 | `research_demographics` (gender, medium; opt-in) | PostgreSQL, `research_ro` role only | Until the study ends, plus 1 year; deleted at once if research consent is withdrawn | Hard delete | `deletion` job |
 | `password_reset` tokens (reset and invite links) | PostgreSQL (hash only) | 30 minutes (reset) or 72 hours (invite), then 7 days for the audit trail | Deleted | jobs worker, hourly (`purge_staff_auth`) |

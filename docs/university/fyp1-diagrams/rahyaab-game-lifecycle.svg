@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1290" viewBox="0 0 1240 1290" font-family="Arial, Helvetica, sans-serif" role="img" aria-label="RahYaab – Game Lifecycle: Play, Home, Resume, Restart, Skip">
+<defs><marker id="arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 z" fill="#808080" stroke="#808080" stroke-width="1.6"/></marker><marker id="one" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M4,1 V11 M8,1 V11" fill="none" stroke="#808080" stroke-width="1.6"/></marker><marker id="zone" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M9,1 V11 M6,6 a2.6,2.6 0 1 0 -5.2,0 a2.6,2.6 0 1 0 5.2,0" fill="#fff" stroke="#808080" stroke-width="1.6"/></marker><marker id="many" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M11,1 L5,6 L11,11 M5,6 a2.2,2.2 0 1 0 -4.4,0 a2.2,2.2 0 1 0 4.4,0" fill="#fff" stroke="#808080" stroke-width="1.6"/></marker></defs>
+<rect width="1240" height="1290" fill="#ffffff"/>
+<rect x="470" y="70" width="260" height="44" rx="22" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<polygon points="600,150 750,200 600,250 450,200" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="40" y="168" width="230" height="64" rx="0" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="450" y="300" width="300" height="64" rx="0" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<polygon points="1010,282 1160,332 1010,382 860,332" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="885" y="440" width="250" height="64" rx="0" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="450" y="440" width="300" height="64" rx="0" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<polygon points="600,560 750,610 600,660 450,610" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="40" y="578" width="230" height="64" rx="0" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="885" y="578" width="250" height="64" rx="0" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="450" y="720" width="300" height="64" rx="0" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<polygon points="600,840 750,895 600,950 450,895" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="860" y="850" width="320" height="90" rx="0" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<polygon points="600,1010 750,1065 600,1120 450,1065" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<rect x="450" y="1180" width="300" height="64" rx="10" fill="#FFFFFF" stroke="#808080" stroke-width="2"/>
+<polyline points="600,114 600,150" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="450,200 270,200" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="600,250 600,300" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="155,232 155,472 450,472" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="600,364 600,440" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="750,332 860,332" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="1010,382 1010,440" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="885,472 750,472" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="1010,282 1010,262 790,262 790,309.6 750,309.6" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="600,504 600,560" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="450,610 270,610" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="750,610 885,610" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="600,660 600,720" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="40,610 20,610 20,92 470,92" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="1010,642 1010,812 600,812 600,840" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="600,784 600,840" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="750,895 860,895" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="600,950 600,1010" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="600,1120 600,1180" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="750,1065 1020,1065 1020,940" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="1180,895 1215,895 1215,92 730,92" fill="none" stroke="#808080" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="620" y="44" text-anchor="middle" font-size="24" font-weight="bold" fill="#333333">RahYaab – Game Lifecycle: Play, Home, Resume, Restart, Skip</text>
+<text x="600" y="97.25" text-anchor="middle" font-size="14" fill="#333333">Student opens Home</text>
+<text x="600" y="196.5" text-anchor="middle" font-size="14" fill="#333333">Saved progress in</text><text x="600" y="214" text-anchor="middle" font-size="14" fill="#333333">this game?</text>
+<text x="155" y="196.5" text-anchor="middle" font-size="14" fill="#333333">Play: the game starts</text><text x="155" y="214" text-anchor="middle" font-size="14" fill="#333333">at the beginning</text>
+<text x="600" y="328.5" text-anchor="middle" font-size="14" fill="#333333">Home offers Resume Game,</text><text x="600" y="346" text-anchor="middle" font-size="14" fill="#333333">Restart Game and Skip</text>
+<text x="1010" y="328.75" text-anchor="middle" font-size="13" fill="#333333">Asks first: progress in this</text><text x="1010" y="345" text-anchor="middle" font-size="13" fill="#333333">game will be reset. Sure?</text>
+<text x="1010" y="468.5" text-anchor="middle" font-size="14" fill="#333333">Clear this game&#x27;s save only;</text><text x="1010" y="486" text-anchor="middle" font-size="14" fill="#333333">start a new attempt</text>
+<text x="600" y="468.5" text-anchor="middle" font-size="14" fill="#333333">Play from the exact saved place;</text><text x="600" y="486" text-anchor="middle" font-size="14" fill="#333333">every action is saved at once</text>
+<text x="600" y="615.25" text-anchor="middle" font-size="14" fill="#333333">What next?</text>
+<text x="155" y="606.5" text-anchor="middle" font-size="14" fill="#333333">Home button or app closed:</text><text x="155" y="624" text-anchor="middle" font-size="14" fill="#333333">progress is kept</text>
+<text x="1010" y="606.5" text-anchor="middle" font-size="14" fill="#333333">Skip: marked Skipped, progress</text><text x="1010" y="624" text-anchor="middle" font-size="14" fill="#333333">kept, never used as evidence</text>
+<text x="600" y="748.5" text-anchor="middle" font-size="14" fill="#333333">Every step finished:</text><text x="600" y="766" text-anchor="middle" font-size="14" fill="#333333">Completed, 100%</text>
+<text x="600" y="891.5" text-anchor="middle" font-size="14" fill="#333333">All three games</text><text x="600" y="909" text-anchor="middle" font-size="14" fill="#333333">completed?</text>
+<text x="1020" y="883.625" text-anchor="middle" font-size="13" fill="#333333">“Your activities are not completed yet.</text><text x="1020" y="899.875" text-anchor="middle" font-size="13" fill="#333333">Complete the remaining games to receive</text><text x="1020" y="916.125" text-anchor="middle" font-size="13" fill="#333333">your recommendation.”</text>
+<text x="600" y="1061.75" text-anchor="middle" font-size="13" fill="#333333">Server check: all completed,</text><text x="600" y="1078" text-anchor="middle" font-size="13" fill="#333333">with answers from each?</text>
+<text x="600" y="1208.5" text-anchor="middle" font-size="14" fill="#333333">Existing recommendation: Pearson</text><text x="600" y="1226" text-anchor="middle" font-size="14" fill="#333333">match, top three, Plan B</text>
+<rect x="349.5" y="190.875" width="21" height="18.25" fill="#fff"/><text x="360" y="204.875" text-anchor="middle" font-size="13" fill="#333333">No</text>
+<rect x="586.25" y="265.875" width="27.5" height="18.25" fill="#fff"/><text x="600" y="279.875" text-anchor="middle" font-size="13" fill="#333333">Yes</text>
+<rect x="576.5" y="392.875" width="47" height="18.25" fill="#fff"/><text x="600" y="406.875" text-anchor="middle" font-size="13" fill="#333333">Resume</text>
+<rect x="778.25" y="313.875" width="53.5" height="18.25" fill="#fff"/><text x="805" y="327.875" text-anchor="middle" font-size="13" fill="#333333">Restart</text>
+<rect x="967" y="401.875" width="86" height="18.25" fill="#fff"/><text x="1010" y="415.875" text-anchor="middle" font-size="13" fill="#333333">Yes, restart</text>
+<rect x="834.25" y="242.875" width="131.5" height="18.25" fill="#fff"/><text x="900" y="256.875" text-anchor="middle" font-size="13" fill="#333333">No: nothing changes</text>
+<rect x="339.75" y="600.875" width="40.5" height="18.25" fill="#fff"/><text x="360" y="614.875" text-anchor="middle" font-size="13" fill="#333333">Leave</text>
+<rect x="800.5" y="600.875" width="34" height="18.25" fill="#fff"/><text x="817.5" y="614.875" text-anchor="middle" font-size="13" fill="#333333">Skip</text>
+<rect x="576.5" y="680.875" width="47" height="18.25" fill="#fff"/><text x="600" y="694.875" text-anchor="middle" font-size="13" fill="#333333">Finish</text>
+<rect x="794.5" y="885.875" width="21" height="18.25" fill="#fff"/><text x="805" y="899.875" text-anchor="middle" font-size="13" fill="#333333">No</text>
+<rect x="586.25" y="970.875" width="27.5" height="18.25" fill="#fff"/><text x="600" y="984.875" text-anchor="middle" font-size="13" fill="#333333">Yes</text>
+<rect x="586.25" y="1140.88" width="27.5" height="18.25" fill="#fff"/><text x="600" y="1154.88" text-anchor="middle" font-size="13" fill="#333333">Yes</text>
+<rect x="874.5" y="1046.88" width="21" height="18.25" fill="#fff"/><text x="885" y="1060.88" text-anchor="middle" font-size="13" fill="#333333">No</text>
+<rect x="812.5" y="70.875" width="320" height="18.25" fill="#fff"/><text x="972.5" y="84.875" text-anchor="middle" font-size="13" fill="#333333">Resume, restart or play what is left, or go Home</text>
+</svg>

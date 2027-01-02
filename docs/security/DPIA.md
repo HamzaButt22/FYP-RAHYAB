@@ -17,7 +17,7 @@
 |---|---|
 | **Purpose** | Help students choose an education path by estimating interests, abilities and values from gameplay, and ranking eligible paths with reasons. With a **separate** opt-in: research on the validity and fairness of the method |
 | **Data subjects** | Students (class 8–12, ages 13–18+); parents and guardians; teachers, counsellors and admins (staff) |
-| **Data** | See §2. No names, phone numbers, emails, photos, identity numbers or location from students |
+| **Data** | See §2. Since 1 Jan 2027 (ADR-0018) a name and roll number from students in a class. No phone numbers, emails, photos, identity numbers or location from students |
 | **Sources** | The student (play, profile), the school (roster, consent forms), parents (OTP consent), staff (notes) |
 | **Recipients** | The student; their parents (through a link the student creates); their teachers (consented students only); the team (pseudonymous, audited). **Processors:** the hosting provider (encrypted disks), an SMS aggregator (individual path only: the parent's phone number and a one-time code), and an email provider (staff email addresses for password resets). None receives game data. Play Integrity (when available) sends a request hash to Google, not student data |
 | **Storage** | The phone (encrypted SQLite); one VM (PostgreSQL, encrypted disk); encrypted off-site backups |
@@ -29,6 +29,8 @@
 | Data | Category | Basis | Necessary because |
 |---|---|---|---|
 | Nickname, class, board, group, district, age band, situation | Personal (pseudonymous) | Parental consent (13–17) / self-consent (18+) | Mode, eligibility rules, routes |
+| Name and roll number (school path, ADR-0018) | **Identifying**; encrypted name | Sent at joining, before the parent's answer, to ask the right parent; deleted after 30 days without consent. **The basis for this step needs the ethics office's approval** | The teacher and parent must know which student it is |
+| Parent email (school path, typed by staff; phone numbers typed before 2 Jan 2027 stay encrypted and unused) | Contact; restricted, encrypted | The school's agreement; needs approval | Consent request, report link, its one-time code. **Whoever holds the consent link sees the student's name, roll number, class and school and can answer once (ADR-0019)** |
 | Gameplay events and task results | Profiling inputs | Same | The assessment itself |
 | Trait estimates and recommendations | Profiling outputs | Same | The service the student asked for |
 | Device tier (low/mid/high), Android major version, installation ID, Keystore public key | Technical | Covered by the parental consent / self-consent and disclosed in Form A (not legitimate interest, because the subjects are children) | Device-bound sign-in; device-fairness checks (V6). No model name or hardware ID |

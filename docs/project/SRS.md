@@ -931,7 +931,7 @@ Columns: **P** = MoSCoW priority; **Rel** = first release; **AC** = acceptance c
 |---|---|---|---|---|---|
 | FR-01 | **Removed 16 Nov 2026 (English only, ADR-0016).** The language choice (S-01) and the language switch no longer exist; the app is in English only | — | — | — | — |
 | FR-02 | Show ≤ 3 onboarding cards stating that there are no right or wrong answers, the expected time, and the privacy summary | M | R1 | Onboarding is skippable; median completion ≤ 60 s in usability tests | [N4 §1, §5] |
-| FR-03 | Let a student join with a **class code** (school path) or as an individual, using a **nickname only**. Email, phone number, CNIC or B-Form are not requested from students | M (code) / S (individual) | R1 / individual: built 10 Dec 2026 behind the `individual_signup` switch, off in production until the ethics office approves (consent by family link, FR-05 c) | No form field for name, phone, email or ID exists on student screens (UI audit) | [N1 Q5; N6 §5] |
+| FR-03 | Let a student join with a **class code** (school path) or as an individual, using a **nickname only** (**changed for the school path on 1 Jan 2027: FR-116 adds a name and roll number**). Email, phone number, CNIC or B-Form are not requested from students | M (code) / S (individual) | R1 / individual: built 10 Dec 2026 behind the `individual_signup` switch, off in production until the ethics office approves (consent by family link, FR-05 c) | No form field for name, phone, email or ID exists on student screens (UI audit) | [N1 Q5; N6 §5] |
 | FR-04 | Apply a neutral age gate (class 8–12 + birth month and year, with no pre-selected value). The server computes the age against today's date (no fixed year limits). Users under 13 or outside class 8–12 receive a neutral "Rahyaab is for class 8–12" message and no data is stored. The birth month and year are used only to set the age band and are then discarded; the band is re-checked at the yearly class check-in (FR-101), so a student who turns 18 moves to self-consent | M | R1 | **Given** birth month and year imply age < 13 today, **when** the student continues, **then** onboarding stops, nothing is stored, and the same neutral message and error code are used for every out-of-range case | ICO Std 13 |
 | FR-05 | Record **verifiable parental consent** before any data leaves the device. Methods: (a) **school path (preferred):** the teacher prints numbered forms with one-time claim codes (Form A for a parent, Form C for an adult student), records each signed form by its serial **together with the student's age band from the school's admission register**, and the student enters the claim code at join, which binds the consent to the new profile (RFC-0004, `AGE_ASSURANCE.md`); (b) a parent OTP link (SMS) with a guardian attestation for individual sign-ups; (c) **family link** (built 10 Dec 2026 in place of (b), behind the `individual_signup` switch): the student sends a 7-day link, the parent or guardian reads the notice, picks their relation, ticks the guardian statement and says yes or no on P-02 (`method = parent_link`); weaker than (a) and (b), so these students are left out of research. Each consent record stores the notice version, method, timestamp, scope and, for (a), the slip and the recording teacher. The method is approved by the ethics office before the pilot | M | R1 (a) / post-MVP (b) / (c) built 10 Dec 2026, behind a switch | **Given** consent is pending, **when** the student plays, **then** events stay in the local outbox (sync blocked). **When** consent is recorded, **then** queued events sync. **If** consent is not obtained within 30 days, **then** local data is purged after an on-screen warning, the same day the server deletes the unconsented profile (AUDIT-1-004). A claim code works once; an unrecorded or expired slip does not grant consent | [N2; N6 §5; R1 §4] |
 | FR-06 | Show a student **assent** screen in plain language (what is collected, why, who sees it, how to delete), with an explicit "I agree" | M | R1 | Readability ≤ Grade 6; assent is stored with its version | Ethics; ICO Std 4 |
@@ -1099,8 +1099,23 @@ Columns: **P** = MoSCoW priority; **Rel** = first release; **AC** = acceptance c
 | FR-113 | **Practical checks.** Skill Lab levels and simulation tasks tagged by topic count as practical evidence; for physical courses a trainer or teacher ticks a short task list | S | built (9 Dec 2026) | TC-CHECK-03 | [RFC-0006] |
 | FR-114 | **Concept map.** 6–10 core topics per path group from the national curriculum, each with a source, linking labs, checks and courses | S | built (9 Dec 2026) | TC-CHECK-04 | [RFC-0006] |
 | FR-115 | **Courses from your school.** While its pilot or institution licence is active, a school admin adds up to 50 courses the school can give its own students (name, who runs it, summary, an https link without tracking codes, where, cost, paths, lowest class, which classes, topics). Students of those classes see them in a separate "From your school" section on the path page, never ranked with the bundled list, and can save them to My courses; removing one only hides it. School content only: no student data | S | built (10 Dec 2026) | TC-SCOURSE-01–05 | [RFC-0006] |
+| FR-116 | **Enrolment with a name and roll number.** In a class, the student types the class code, sees the school, class and teacher, then types name, roll number, and birth month and year. The nickname is optional. A roll number is used once per class. Names are stored encrypted. Older students keep their class and can add the missing name once | M | built (1 Jan 2027) | TC-ENR-01–13 | [ADR-0018] |
+| FR-117 | **Home, Resume, Restart and progress.** Every game has a Home button; the exact place is kept when the student leaves or the app is closed. An unfinished game offers Resume and Restart; Restart asks first and resets that game only. Progress bars come from each game's own save; only a completed game shows 100%. Staff see the same progress per student and class. A resumed game opens without the FR-21 warm-up | M | built (1 Jan 2027) | TC-PROG-01–06, TC-PROG-11–16, TC-PROG-20–26, TC-CLS-06 | [PROGRESS] |
+| FR-118 | **Skip a game.** A game can be passed over and resumed later. It shows "Skipped, not completed", keeps its progress and never counts as evidence | M | built (1 Jan 2027) | TC-PROG-17–19 | [PROGRESS] |
+| FR-119 | **Completion check.** No result before all three games are completed, on the phone and on the server (`409 games_incomplete`). The app shows what is left. Results made before this rule stay valid | M | built (1 Jan 2027) | TC-PROG-07–10, TC-PROG-22, TC-PROG-24 | [PROGRESS] |
+| FR-120 | **One shared class code.** Each class has one code. Its teacher and school admin can see it, copy it, make a new one and switch the class on or off. Teachers may add classes if their school allows it | M | built (1 Jan 2027) | TC-CLS-01–05 | [ADR-0018] |
+| FR-121 | **Parental consent by link.** Staff ask one family or the whole class, with a purpose and terms and a preview. Each student has a private link with an end date. The parent approves or rejects once | M | built (1 Jan 2027); real use needs ethics approval | TC-DCON-02–05, TC-DCON-08, TC-DCON-09 | [ADR-0018] |
+| FR-122 | **Parent contact and one-time code.** Staff type the contact; it is stored encrypted and shown only as a hint. Report links open after a 6-digit code (a consent link opens at once, ADR-0019): 10 minutes, 5 tries, limited sends | M | built (1 Jan 2027) | TC-DCON-01, TC-DCON-03, TC-DCON-06, TC-DCON-07 | [ADR-0018] |
+| FR-123 | **Messages by email.** One queue with retries and a saved status. Without a mail account the status is "not set up"; nothing is reported as sent unless the provider accepted it. SMS and WhatsApp were removed on 2 Jan 2027 (ADR-0019) | M | built (2 Jan 2027); real delivery not tested (no account) | TC-DCON-11, TC-DCON-12, TC-SHARE-22 | [ADR-0019] |
+| FR-124 | **Consent status and history.** Staff see Not asked, Pending, Approved, Rejected, Expired and Revoked per student with dates, and every earlier request | M | built (1 Jan 2027) | TC-DCON-04, TC-DCON-05, TC-DCON-10 | [ADR-0018] |
+| FR-125 | **Approve results.** A result waits until a teacher approves or rejects it, or the class approves automatically. Who, when and how is saved. A rejected or outdated result is not sent | M | built (1 Jan 2027) | TC-SHARE-15–19 | [ADR-0018] |
+| FR-126 | **Send the result to the parent.** An approved result goes to the parent as a 30-day link that needs a one-time code. Staff can send it again or stop it | M | built (1 Jan 2027) | TC-SHARE-15, TC-SHARE-20–22 | [ADR-0018] |
+| FR-127 | **Class stages.** Each class sees its own guidance around the original ranking: 8 explore areas, 9 subjects, 10 stream, 11 continue the stream, 12 interests and courses. Class 12 names no degree, university, admission or merit rule. Students may start in any class; an earlier suggestion is never read as a choice | M | built (2 Jan 2027); wording and areas need a counsellor's review | TC-ML-01–03, TC-STAGE-01 | [ADR-0019] |
+| FR-128 | **Remove a staff member.** A school admin removes someone from the school: sign-ins end, name and email are deleted, classes and students stay | M | built (2 Jan 2027) | TC-ADM-07 | [ADR-0019] |
+| FR-129 | **Never a dead end.** When a screen, a game or the phone's storage fails, the app says so and offers to try again or go Home; saved answers stay | M | built (2 Jan 2027) | TC-CRASH-01 | [ADR-0019] |
 
-**Totals:** 115 FR IDs, **113 active** (FR-01 and FR-32 removed on 16 Nov 2026; 90 in v1.0 plus FR-91–108; FR-109–114 from RFC-0006, 9 Dec 2026; FR-115 from its addendum, 10 Dec 2026).
+**Totals:** 129 FR IDs, **127 active** (FR-127–129 from ADR-0019, 2 Jan 2027) (FR-01 and FR-32 removed on 16 Nov 2026; 90 in v1.0 plus FR-91–108; FR-109–114 from RFC-0006, 9 Dec 2026; FR-115 from its addendum, 10 Dec 2026; FR-116–126, 1 Jan 2027).
+- [ADR-0018], [PROGRESS] and [NOTIFY] are `docs/architecture/adr/`, `docs/game/PROGRESS.md` and `docs/devops/NOTIFICATIONS.md`.
 - [A11Y] is `design/specs/accessibility.md`.
 - [EDGE] is `docs/project/EDGE_CASES.md`.
 - [FORMS] is `design/specs/forms-and-errors.md`.
@@ -1109,7 +1124,7 @@ Columns: **P** = MoSCoW priority; **Rel** = first release; **AC** = acceptance c
 
 | Priority | Count |
 |---|---|
-| Must | 70 |
+| Must | 81 |
 | Should | 28 |
 | Could | 8 |
 
@@ -1371,7 +1386,7 @@ flowchart LR
 | ID | Story | Acceptance criteria (summary) | FR |
 |---|---|---|---|
 | US-01 | **Removed 16 Nov 2026 (English only, ADR-0016).** Was: pick Urdu or English first | — | FR-01 (removed) |
-| US-02 | As a student, I want to join my class with a code and a nickname, so that I don't share personal details | No name/phone/email fields; an invalid code shows a fix | FR-03 |
+| US-02 | As a student, I want to join my class with a code and a nickname, so that I don't share personal details | No phone or email fields; an invalid code shows a fix (since 1 Jan 2027 a class also asks for a name and roll number, FR-116) | FR-03 |
 | US-03 | As a student on my mother's phone, I want my own PIN profile, so that my siblings can't see my results | Switching profiles hides the other's data; sign-out wipes local data | FR-07 |
 | US-04 | As a student, I want to stop and continue later, so that a power cut doesn't waste my time | Kill the app mid-scene → resume at the same moment | FR-15, FR-35 |
 | US-05 | As a student, I want a practice scene first, so that I know how choices and tasks work | Prologue scene and first task tries are unscored and tagged | FR-14 |
@@ -1987,6 +2002,20 @@ Legend:
 | FR-113 | Practical checks | RFC-0006 | `courses.json`, checks | TC-CHECK-03 |
 | FR-114 | Concept map | RFC-0006 | `courses.json`, checks | TC-CHECK-04 |
 | FR-115 | Courses from your school | RFC-0006 addendum | `school_course`, `routers/school_courses.py`, D-14 | TC-SCOURSE-01–05 |
+| FR-116 | Name and roll number at enrolment | ADR-0018 | S-03, `student.name_sealed`, `people.py` | TC-ENR-01–13 |
+| FR-117 | Home, Resume, Restart, progress | `docs/game/PROGRESS.md` | `status.ts`, `gameActions.ts`, `game_progress`, D-16 | TC-PROG-01–06, TC-PROG-11–16, TC-PROG-20–26 |
+| FR-118 | Skip a game | `docs/game/PROGRESS.md` | `weekLoop.ts`, `GameMenuSheet.tsx` | TC-PROG-17–19 |
+| FR-119 | Completion check | `docs/game/PROGRESS.md` | S-40, `completion.py` | TC-PROG-07–10, TC-PROG-22, TC-PROG-24 |
+| FR-120 | One shared class code | ADR-0018 | D-18, `codes.py`, `class_hub.py` | TC-CLS-01–05 |
+| FR-121 | Parental consent by link | ADR-0018 | D-15, P-02, `consent_requests.py` | TC-DCON-02–05, TC-DCON-08–09 |
+| FR-122 | Parent contact and one-time code | ADR-0018 | `contacts.py`, `parent_otp.py` | TC-DCON-01, 03, 06, 07 |
+| FR-123 | Messages | `docs/devops/NOTIFICATIONS.md` | `notify.py`, `jobs.py` | TC-DCON-11–12 |
+| FR-124 | Consent status and history | ADR-0018 | D-15, `consent_request` | TC-DCON-04, 05, 10 |
+| FR-125 | Approve results | ADR-0018 | D-17, `releases.py`, `result_release` | TC-SHARE-15–19 |
+| FR-126 | Send the result to the parent | ADR-0018 | D-17, P-01, `releases.py` | TC-SHARE-15, TC-SHARE-20–22 |
+| FR-127 | Class stages | ADR-0019, `docs/CLASS_WISE_RECOMMENDATIONS.md` | S-10, P-01, `stages.py`, `stages.json`, `guidance.py` | TC-ML-01–03, TC-STAGE-01 |
+| FR-128 | Remove a staff member | ADR-0019 | D-12, `staff_admin.py` | TC-ADM-07 |
+| FR-129 | Never a dead end | ADR-0019 | `CrashScreen.tsx`, `CrashGuard.tsx` | TC-CRASH-01 |
 | NFR-01–03 | Correctness/determinism/rules | PROTO, R1 | ADR-03/04 | T-PAR, validator |
 | NFR-04–05 | Startup | N6 §4 | Hermes, lazy routes, subset fonts | T-PERF-01 |
 | NFR-06–08 | Frames/memory/latency | N6 §4, R1 §4 | Skia + worklets (ADR-01) | T-PERF-02 |

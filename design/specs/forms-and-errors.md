@@ -49,7 +49,7 @@ Help card (after 2 tries)  Need help with the code?
 | Marks (optional) | 0–100 per subject, or blank | "Enter a number from 0 to 100, or leave it empty." |
 | PIN | 4 digits; no `1111` or `1234`; must be entered twice | "Pick 4 numbers that aren't all the same or in order." |
 | Wrong PIN | 5 tries, then 1 minute, then 5 minutes, then teacher reset. **The remaining tries are not shown** | "That PIN didn't match." After a lockout: "Try again in 1 minute." |
-| Parent OTP | 6 digits, valid 10 minutes, 5 tries | "Enter the 6-digit code from the SMS. It works for 10 minutes." |
+| Parent code (shared reports only; consent needs none) | 6 digits, valid 10 minutes, 5 tries | "Enter the 6-digit code from the email. It works for 10 minutes." |
 
 **Why the Urdu-script name check stays (ADR-0016):** students can still type their real name in Urdu letters on a phone keyboard, so the full-name block (FR-102) must catch it. This is a privacy safeguard on what students type, not part of the interface. Its message is in English, like every other message.
 

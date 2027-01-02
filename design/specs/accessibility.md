@@ -25,7 +25,7 @@ Every option is off by default except where Android already has a matching setti
 | **Reading font** | Atkinson Hyperlegible (OFL, designed for low vision) with extra letter and line spacing | Off |
 | **Reduce motion** | Follows Android; turns off parallax, celebration and slide animations | System |
 | **Haptics** | Light vibration on choices | On |
-| **Sound and music** | Optional lo-fi music; never carries meaning | Off |
+| **Sound and music** | Soft music and happy sounds in the games; never carries meaning | On (off before 2 Jan 2027) |
 
 **As built (17 Nov 2026, updated 6 Dec 2026, app `src/settings/`):** Read aloud, Auto-read, Reading speed, Text size, High contrast, Reading font, Reduce motion, Haptics (shown as "Vibration") and Sound and music work and are saved per student on the phone. Text size is four steps (100, 125, 150, 200%) rather than a slider, and the in-app size and Android's font size together stay at or below 200%. The two full games (Apna Mela, Naya Shehar) start with the student's Vibration, Sound and music, Reduce motion and Text size (their nearest size: 100, 115 or 130%), and Apna Mela also with High contrast (game contract 2.2.0, `src/game/appSettings.ts`); each game's own settings menu can still change them while it runs. **Easy read is not built yet:** there is no rewritten easy-read copy to switch to, so the screen does not show a switch that would do nothing.
 
@@ -82,7 +82,7 @@ Every task family has an **accessible mode** with buttons instead of drag, and a
 
 ## 6. Hearing
 
-- No information is given by sound alone. Music is optional and off by default.
+- No information is given by sound alone. Music is optional: on from the start, and the student can turn it off.
 - Any recorded audio (instructions, simulations) has captions on by default.
 - Haptics are never the only feedback.
 
