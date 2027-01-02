@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Modal, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon, UstadMehr } from './icons';
 import { valleyFx } from '../services/fx.ts';
 import { colors, MAX_WIDTH, radius, shadow, space, TOUCH, type, useContentWidth, useLandscape } from './theme';
+import { MoreScroll } from './MoreScroll';
+import { Say } from './Say';
 
 // ---------------------------------------------------------------- pressable with a subtle press animation
 export function Tap({ onPress, disabled, dim = disabled, style, children, accessibilityLabel, accessibilityHint, accessibilityState, testID }: {
@@ -54,7 +56,7 @@ export function Screen({ children, scroll = true, footer }: { children: React.Re
   const body = <View style={[s.inner, { maxWidth }]}>{children}</View>;
   return (
     <View style={[s.screen, { paddingTop: insets.top }]}>
-      {scroll ? <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">{body}</ScrollView> : <View style={[s.scroll, { flex: 1 }]}>{body}</View>}
+      {scroll ? <MoreScroll contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">{body}</MoreScroll> : <View style={[s.scroll, { flex: 1 }]}>{body}</View>}
       {footer ? <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, space.md) }]}><View style={[s.footerInner, { maxWidth }]}>{footer}</View></View> : null}
     </View>
   );
@@ -105,6 +107,7 @@ export function Guide({ children }: { children: React.ReactNode }) {
     <Animated.View style={[s.guide, { opacity: fade }]}>
       <UstadMehr size={52} />
       <View style={s.bubble}><Text style={type.body}>{children}</Text></View>
+      {typeof children === 'string' ? <Say text={children} /> : null}
     </Animated.View>
   );
 }
@@ -122,7 +125,7 @@ export function Sheet({ visible, title, children, actions, onClose }: { visible:
         <View style={[s.sheetInner, { maxWidth, flexShrink: 1 }]}>
           <View style={s.grabber} />
           <Text style={[type.title, { marginBottom: space.sm }]} accessibilityRole="header">{title}</Text>
-          <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingBottom: space.xs }}>{children}</ScrollView>
+          <MoreScroll style={{ flexGrow: 0 }} contentContainerStyle={{ paddingBottom: space.xs }}>{children}</MoreScroll>
           <View style={[{ gap: space.sm, marginTop: landscape ? space.sm : space.lg }]}>{actions}</View>
         </View>
       </View>

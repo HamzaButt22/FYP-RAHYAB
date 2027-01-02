@@ -9,6 +9,7 @@ import { RiasecReport } from '../logic/riasec';
 import { pick } from '../logic/rng';
 import { useL } from '../ui/layout';
 import { Bg, Btn, Bubble, Char, Check, IconBtn, Img, Panel, Pill, Polaroid, Portrait, Ribbon, T, Tap, useAppear } from '../ui/kit';
+import { Say } from '../ui/Say';
 import { c, CREAM, INK, INK2, LILAC, WHITE } from '../ui/theme';
 import { avatarOf } from './Story';
 
@@ -100,7 +101,7 @@ function StallSelect({ pre, close }: { pre: string | null; close: () => void }) 
         );
       })}
       <View pointerEvents="none" style={L.box(L.cx - 450, 584, 900, 30)}>
-        <T size={20} font="nunito_x" color={WHITE} align="center">Any stall, any order. You can come back to a stall on another day.</T>
+        <T size={20} font="nunito_x" color={WHITE} align="center">Tap a stall, then tap “Let’s go!” You can visit it again on another day.</T>
       </View>
       <Btn at={[x0, 622, 170, 84]} label="Map" icon="back" color="cream" size={26} onPress={close} />
       <Btn at={[L.cx - 160, 622, 320, 84]} label="Let's go!" icon="next" size={32} disabled={!sel} pulse={!!sel} onPress={go} testID="go" />
@@ -276,7 +277,8 @@ function Pause({ close }: { close: () => void }) {
       <Btn at={[cx - 180, 290, 360, 88]} label="Resume" icon="next" size={32} pulse onPress={close} />
       <Btn at={[cx - 180, 392, 360, 80]} label="Settings" icon="gear" color="teal" size={28} onPress={() => app.push({ name: 'settings' })} />
       <Btn at={[cx - 180, 486, 360, 80]} label="How to Play" icon="help" color="cream" size={28} onPress={() => app.push({ name: 'howto' })} />
-      <Btn at={[cx - 180, 580, 360, 80]} label="Save & leave" icon="home" color="cream" size={26} onPress={toMenu} />
+      <Btn at={[cx - 180, 580, app.appMenu ? 174 : 360, 80]} label="Home" icon="home" color="cream" size={26} onPress={toMenu} />
+      {app.appMenu ? <Btn at={[cx + 6, 580, 174, 80]} label="Skip or restart" color="cream" size={20} onPress={app.appMenu} /> : null}
     </Frame>
   );
 }
@@ -427,6 +429,7 @@ function HowTo({ close }: { close: () => void }) {
           </View>
         </Panel>
       </View>
+      <Say id={`howto:${i}`} text={`${p.title}. ${p.text}`} x={cx + 380} y={80} d={70} />
       <Ribbon x={cx - 160} y={30} w={320} h={64} text="How to play" color="teal" size={32} />
       <IconBtn x={cx - 470} y={570} icon="back" label="Previous page" onPress={() => go(-1)} />
       <IconBtn x={cx + 386} y={570} icon="next" label="Next page" onPress={() => go(1)} />
@@ -504,18 +507,18 @@ function Confirm({ spec, close }: { spec: ConfirmSpec; close: () => void }) {
 function SaveError({ close }: { close: () => void }) {
   const L = useL();
   const app = useApp();
-  useBack(close);
-  const retry = () => {
+  // There is no screen under this message, so Back leaves the game instead of closing onto a blank page.
+  const leave = () => app.toMenu();
+  useBack(leave);
+  const retry = async () => {
     try {
-      if (app.session.load()) {
-        close();
-        app.route();
-        return;
-      }
+      await app.saves.init(); // read the phone again, not the copy that failed
+      app.session.load();
+      close();
+      app.route(); // the saved game, or choosing a volunteer when there is none
     } catch {
-      /* still broken */
+      app.toast("Still couldn't open it", 'red');
     }
-    app.toast("Still couldn't open it", 'red');
   };
   const fresh = () => app.push({
     name: 'confirm', title: 'Start fresh?', body: 'The unreadable game will be removed.', yes: 'Remove it', danger: true,
@@ -529,16 +532,16 @@ function SaveError({ close }: { close: () => void }) {
   });
   const cx = L.cx;
   return (
-    <Frame dismiss={close}>
+    <Frame dismiss={leave}>
       <Panel at={[cx - 400, 150, 800, 420]} radius={30} lip={9} />
       <Char kind="hudhud" x={cx} y={300} h={120} expr="worried" />
       <View style={L.box(cx - 360, 310, 720, 120)}>
         <T size={34} font="baloo" align="center">We couldn't open your saved mela.</T>
         <T size={22} font="nunito_s" color={INK2} align="center">The save may be damaged. You can try again or start a new game.</T>
       </View>
-      <Btn at={[cx - 360, 450, 220, 84]} label="Try again" color="teal" size={26} onPress={retry} />
+      <Btn at={[cx - 360, 450, 220, 84]} label="Try again" color="teal" size={26} onPress={() => void retry()} />
       <Btn at={[cx - 110, 450, 220, 84]} label="Start fresh" color="danger" size={26} onPress={fresh} />
-      <Btn at={[cx + 140, 450, 220, 84]} label="Back" color="cream" size={26} onPress={close} />
+      <Btn at={[cx + 140, 450, 220, 84]} label="Back" color="cream" size={26} onPress={leave} />
     </Frame>
   );
 }

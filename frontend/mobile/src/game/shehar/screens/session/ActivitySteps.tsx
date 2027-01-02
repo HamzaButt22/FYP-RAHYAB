@@ -83,12 +83,13 @@ export function ChoiceStep({ scenarioId, left, right, onDone }: { scenarioId: st
   if (phase === 'choose') {
     return (
       <View style={{ gap: space.md }}>
-        <SpeechBubble speaker={sc.host} text={`${sc.setup} Which would you like to do?`} mood="talk" />
+        <SpeechBubble speaker={sc.host} text={`${sc.setup} Which would you like to do?`} mood="talk"
+          read={`${sc.setup} Which would you like to do? First card: ${L.title}. ${L.text} Second card: ${R.title}. ${R.text}`} />
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           <OptionCard o={L} side="left" selected={sel === left} onPress={() => { setSel(left); audio.play('select'); feedback.tap(); }} />
           <OptionCard o={R} side="right" selected={sel === right} onPress={() => { setSel(right); audio.play('select'); feedback.tap(); }} />
         </View>
-        <GText variant="small" center soft>There is no right or wrong choice. Pick what you would really enjoy.</GText>
+        <GText variant="small" center soft>Tap the card you would enjoy more, then tap the button. No choice is wrong.</GText>
         <GameButton label={chosen ? `Let's do it: ${chosen.title}` : 'Choose one'} icon="play" disabled={!sel}
           onPress={() => { act((e) => e.recordChoice(sc.id, [left, right], sel!)); setPhase('play'); }} testID="choice-confirm" />
       </View>
@@ -119,7 +120,7 @@ export function PlannedStep({ week, rank, onDone }: { week: ScoredWeek; rank: 0 
         <View style={[{ backgroundColor: c.surface, borderRadius: radius.lg, padding: space.md, borderWidth: 2, borderColor: c.border, gap: space.sm, alignItems: 'center' }, elevation(1)]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' }}>
             <GText variant="label" color={c.primaryDeep} style={{ flex: 1 }}>{`FROM YOUR PLAN · JOB ${rank + 1} OF 3`}</GText>
-            <SpeakButton size={40} text={`From your plan: ${a.title}. ${a.text}`} />
+            <SpeakButton size={40} text={`From your plan: ${a.title}. ${a.text}`} auto />
           </View>
           <ActivityArt category={a.category} size={260} />
           <GText variant="heading" center>{a.title}</GText>

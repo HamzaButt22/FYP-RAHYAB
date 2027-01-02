@@ -5,13 +5,15 @@ import { GameEngine } from '../game/engine/GameEngine.ts';
 import { type SaveGame } from '../game/engine/saveGame.ts';
 import { type ThemeColors, dark, light } from '../ui/tokens.ts';
 import { audio } from '../services/audio.ts';
-import { feedback, speech } from '../services/feedback.ts';
+import { feedback } from '../services/feedback.ts';
 
 interface GameCtx {
   engine: GameEngine;
   s: SaveGame;
   /** Run an engine action and re-render. Errors are reported, never crash the game. */
   act: <T>(fn: (e: GameEngine) => T) => T | undefined;
+  /** What the characters call the student: the name in their Rahyaab profile (never saved by the game). */
+  nick: string;
 }
 
 interface ThemeCtx { c: ThemeColors; isDark: boolean; scale: number; reducedMotion: boolean }
@@ -21,7 +23,7 @@ const Theme = createContext<ThemeCtx>({ c: light, isDark: false, scale: 1, reduc
 
 // Rahyaab: the module (modules/nayaShehar.tsx) builds the engine on the app's encrypted storage and passes it
 // in. The game's own class sync is not part of the app: the app's outbox sends the events.
-export function GameProvider({ children, engine: injected }: { children: React.ReactNode; engine: GameEngine }) {
+export function GameProvider({ children, engine: injected, playerName }: { children: React.ReactNode; engine: GameEngine; playerName?: string }) {
   const [engine] = useState(injected);
   const [s, setS] = useState<SaveGame>(engine.state);
 
@@ -39,8 +41,7 @@ export function GameProvider({ children, engine: injected }: { children: React.R
 
   useEffect(() => { audio.setEnabled(s.settings.sound); }, [s.settings.sound]);
   useEffect(() => { feedback.setHaptics(s.settings.haptics); }, [s.settings.haptics]);
-  useEffect(() => { feedback.setSpeechRate(s.settings.speechRate); }, [s.settings.speechRate]);
-  useEffect(() => () => { speech.stop(); audio.dispose(); }, []);
+  useEffect(() => () => { audio.dispose(); }, []);
 
   const scheme = useColorScheme();
   const systemReduced = useReducedMotion();
@@ -50,7 +51,8 @@ export function GameProvider({ children, engine: injected }: { children: React.R
     return { c: isDark ? dark : light, isDark, scale: s.settings.textScale, reducedMotion };
   }, [s.settings.theme, s.settings.reducedMotion, s.settings.textScale, scheme, systemReduced]);
 
-  const value = useMemo(() => ({ engine, s, act }), [engine, s, act]);
+  const nick = playerName?.trim() || 'friend';
+  const value = useMemo(() => ({ engine, s, act, nick }), [engine, s, act, nick]);
   return (
     <Game.Provider value={value}>
       <Theme.Provider value={theme}>{children}</Theme.Provider>

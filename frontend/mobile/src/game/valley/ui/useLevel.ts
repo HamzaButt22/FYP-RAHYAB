@@ -11,15 +11,17 @@ export function useLevel<S, A>(session: GameSession, machine: LevelMachine<S, A>
   const runner = useMemo(() => new LevelRunner<S, A>(session, machine), [session, machine]);
   const [state, setState] = useState<S | null>(null);
   const [resumed, setResumed] = useState(false);
+  const [failed, setFailed] = useState<unknown>(null);
   const completeRef = useRef(onComplete);
   useEffect(() => { completeRef.current = onComplete; }, [onComplete]);
 
   useEffect(() => {
     let alive = true;
-    runner.open().then((r) => { if (alive) { setState(r.state); setResumed(r.resumed); } });
+    runner.open().then((r) => { if (alive) { setState(r.state); setResumed(r.resumed); } }, (e) => { if (alive) setFailed(e); });
     return () => { alive = false; };
   }, [runner]);
 
+  if (failed) throw failed; // shown by the host with a way on, never an empty stop
   const dispatch = useCallback((a: A) => {
     const r = runner.dispatch(a);
     if (r.changed) setState(r.state);

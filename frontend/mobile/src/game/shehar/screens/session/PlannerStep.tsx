@@ -41,7 +41,8 @@ export function PlannerStep({ week, onCommit }: { week: ScoredWeek; onCommit: (r
   };
   return (
     <View style={{ gap: space.md }}>
-      <SpeechBubble speaker="saima" mood="talk" text="Here are this week's jobs. Pick the 3 you most want to do, and put your favourite first." />
+      <SpeechBubble speaker="saima" mood="talk" text="Here are this week's jobs. Pick the 3 you most want to do, and put your favourite first."
+        read={`Here are this week's jobs. Pick the 3 you most want to do, and put your favourite first. ${cards.map((a) => a.title).join('. ')}.`} />
       <View style={[{ backgroundColor: c.surface, borderRadius: radius.lg, padding: space.md, borderWidth: 2, borderColor: c.border, gap: space.sm }, elevation(1)]}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Icon name="calendar" color={c.primaryDeep} />

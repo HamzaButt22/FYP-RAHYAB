@@ -9,7 +9,7 @@
  */
 export const EVENT_SCHEMA_VERSION = '1.1.0';
 export const GAME_ID = 'valley_explorer';
-export const GAME_VERSION = 've-2.2.0';
+export const GAME_VERSION = 've-2.3.0';
 export const RIASEC_SCORING_VERSION = 'riasec-0.3-prototype';
 export const ABILITY_SCORING_VERSION = 'ability-0.1-prototype';
 export const BIGFIVE_SCORING_VERSION = 'bigfive-0.1-mini-ipip';

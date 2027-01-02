@@ -90,7 +90,7 @@ export function PuzzleRunner({ puzzle, onComplete, accessible }: { puzzle: Puzzl
             <GText soft>{puzzle.story}</GText>
             <GText variant="sub">{puzzle.prompt}</GText>
           </View>
-          <SpeakButton text={`${puzzle.story} ${puzzle.prompt}`} size={44} />
+          <SpeakButton text={`${puzzle.story} ${puzzle.prompt}`} size={44} auto />
         </View>
       </View>
       {view}
@@ -100,6 +100,7 @@ export function PuzzleRunner({ puzzle, onComplete, accessible }: { puzzle: Puzzl
             backgroundColor: message.tone === 'good' ? '#E4F5E9' : '#FFF3E0', borderColor: message.tone === 'good' ? c.success : c.primary }}>
             <Icon name={message.tone === 'good' ? 'check' : message.tone === 'reveal' ? 'eye' : 'search'} size={26} color={message.tone === 'good' ? c.success : c.primaryDeep} />
             <GText style={{ flex: 1 }} color="#2B2433">{message.text}</GText>
+            <SpeakButton key={message.text} text={message.text} size={40} tone="clear" auto />
           </View>
         </Appear>
       ) : null}

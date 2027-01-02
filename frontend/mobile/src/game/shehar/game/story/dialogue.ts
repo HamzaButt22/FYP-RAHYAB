@@ -3,14 +3,14 @@ import { type ScoredWeek } from '../../assessment/types.ts';
 
 export interface Line { speaker: CharacterId | 'narrator'; text: string; mood?: Expression }
 
-/** `{nick}` is replaced with the player's chosen nickname. Plain English, about Grade 6 level. */
+/** `{nick}` is replaced with the name in the student's profile. Plain English, about Grade 6 level. */
 export const SCRIPTS: Record<string, Line[]> = {
   prologue_intro: [
     { speaker: 'narrator', text: 'Last year, a big flood swept through the little town of Naya Shehar.' },
-    { speaker: 'narrator', text: 'Now the town has a grant to rebuild — and it needs young volunteers.' },
-    { speaker: 'saima', text: 'Assalam-o-Alaikum, {nick}! Welcome to the Youth Development Office.', mood: 'happy' },
-    { speaker: 'saima', text: 'I am Saima, but everyone calls me Baji Saima. You will be one of our volunteers.', mood: 'talk' },
-    { speaker: 'bilal', text: 'Hi! I am Bilal. This is Ayesha. We volunteer here too.', mood: 'happy' },
+    { speaker: 'narrator', text: 'Now the town has money to build again. It needs young helpers.' },
+    { speaker: 'saima', text: 'Assalam-o-Alaikum, {nick}! Welcome to the Youth Office.', mood: 'happy' },
+    { speaker: 'saima', text: 'I am Saima, but everyone calls me Baji Saima. You will be one of our helpers.', mood: 'talk' },
+    { speaker: 'bilal', text: 'Hi! I am Bilal. This is Ayesha. We help here too.', mood: 'happy' },
     { speaker: 'ayesha', text: 'We will help you learn everything. It is going to be fun!', mood: 'proud' },
     { speaker: 'saima', text: 'Every week, we will fix one part of town. You choose how you want to help.', mood: 'talk' },
     { speaker: 'saima', text: 'There are no wrong choices here. Just pick what you would really like to do.', mood: 'happy' },
@@ -18,7 +18,7 @@ export const SCRIPTS: Record<string, Line[]> = {
   prologue_outro: [
     { speaker: 'saima', text: 'Well done, {nick}! You already made the Youth Office look better.', mood: 'proud' },
     { speaker: 'saima', text: 'Your first real week starts now: Spring! The canal and the fields need us.', mood: 'talk' },
-    { speaker: 'ayesha', text: 'After each week, the town needs time to grow. Come back next week for more!', mood: 'happy' },
+    { speaker: 'ayesha', text: 'After each week, the town grows. Come back to see what is new!', mood: 'happy' },
   ],
   w1_intro: [
     { speaker: 'saima', text: 'Spring is here, {nick}! But the canal is full of mud and the fields are empty.', mood: 'talk' },
@@ -48,13 +48,13 @@ export const SCRIPTS: Record<string, Line[]> = {
     { speaker: 'hina', text: 'Everyone is safe and healthy. That is the best news of all.', mood: 'happy' },
   ],
   w4_intro: [
-    { speaker: 'saima', text: 'Winter is here, {nick}. The town is ready to celebrate — the Great Town Mela!', mood: 'happy' },
+    { speaker: 'saima', text: 'Winter is here, {nick}. It is time for the Great Town Mela!', mood: 'happy' },
     { speaker: 'kamran', text: 'Stalls, lights, music and food. There is so much to plan!', mood: 'talk' },
     { speaker: 'saima', text: 'The whole town is open. Plan your last week with us.', mood: 'proud' },
   ],
   w4_outro: [
     { speaker: 'narrator', text: 'The lanterns glow. Music fills the air. The whole town has come to the Mela.' },
-    { speaker: 'saima', text: 'A year ago this town was under water. Look at it now — because of you.', mood: 'proud' },
+    { speaker: 'saima', text: 'A year ago this town was under water. Look at it now! You helped do this.', mood: 'proud' },
     { speaker: 'bilal', text: 'Best. Mela. Ever!', mood: 'happy' },
   ],
 };

@@ -28,9 +28,13 @@ export class Saves {
 
   /** Read every record into memory once at start-up (after this, reads are synchronous). */
   async init(): Promise<void> {
+    await this.queue; // a second read ("Try again") must see every write before it
     for (const n of ['profile', 'riasec', 'bigfive', 'settings'] as SaveName[]) {
       const raw = await this.kv.getItem(PREFIX + n);
-      if (raw == null) continue;
+      if (raw == null) {
+        delete this.cache[n];
+        continue;
+      }
       try {
         this.cache[n] = JSON.parse(raw);
       } catch {

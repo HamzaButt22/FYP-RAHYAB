@@ -3,8 +3,8 @@
 // The app owns everything around the game: identity, consent, saving and uploading, results, settings.
 // A game module owns everything inside its screen: story, mechanics, art, timing, how many screens.
 // They meet in three places, and nowhere else:
-//   1. GameContext: what the app tells a module (language, week, accessibility settings). Never who the
-//      student is: a module needs no name, nickname or id, so it can't leak one.
+//   1. GameContext: what the app tells a module (language, week, accessibility settings). Never the
+//      student's id. playerName is only for greeting the student on screen: never in an event or a save.
 //   2. GameHost: what a module may do (send an event, save its own progress, say it has finished).
 //   3. GameModule: how a module describes itself (id, version, what it measures, its screen).
 // Events carry what the module saw; the host adds ids, order and time (the envelope, SRS §12.5), so a
@@ -21,7 +21,11 @@ import type { ComponentType } from 'react';
 // All three are optional, so modules written for 2.0.0 still work unchanged.
 // 2.2.0 (6 Dec 2026): the app's accessibility settings in the context (FR-97: haptics, sound, textScale,
 // highContrast), all optional, so a game follows what the student set once under You.
-export const CONTRACT_VERSION = '2.2.0';
+// 2.3.0 (1 Jan 2027): GameModuleProps.menu (FR-117, FR-118): the app's Home button and game menu (resume,
+// restart, skip) for a full-screen game to show inside itself. Optional: the game lab has no menu.
+// 2.4.0 (2 Jan 2027): GameContext.playerName (games greet the student by the name in their profile) and
+// GameMenu.skip, restart and help. All optional to use.
+export const CONTRACT_VERSION = '2.4.0';
 
 /** Event types the server accepts (envelope v3.0.0, docs/api/openapi.yaml `Event`). */
 export const EVENT_TYPES = [
@@ -90,6 +94,8 @@ export interface GameContext {
   /** The app's text size, 1 to 2 (Android's font size comes on top, together at most 2). */
   textScale?: number;
   highContrast?: boolean;
+  /** What the app calls the student: shown in the game, never sent and never saved. Added in 2.4.0. */
+  playerName?: string;
   /** What the week plan asks this step to show (a scene id, a pair, a task level). Module-defined; may be
    * empty. Added in contract 1.1.0. */
   params?: JsonObject;
@@ -136,11 +142,26 @@ export interface GameHost {
   finish(result: GameResult): void;
 }
 
+/** The app's controls that a full-screen game shows inside itself. Added in contract 2.3.0. */
+export interface GameMenu {
+  /** Save and go to the app's Home; the game keeps its place. */
+  home(): void;
+  /** Open the app's game menu: resume, how to play, restart, skip, Home. */
+  open(): void;
+  /** Skip this game and go to the app's Home; the student can come back to it. Added in 2.4.0. */
+  skip(): void;
+  /** Ask, then start this game again from the beginning. Added in 2.4.0. */
+  restart(): void;
+  /** Open "How to play" for this game. Added in 2.4.0. */
+  help(): void;
+}
+
 export interface GameModuleProps {
   context: GameContext;
   host: GameHost;
   /** What the module last passed to host.save(), or null on a first run. */
   saved: JsonValue | null;
+  menu?: GameMenu;
 }
 
 export interface GameModule {

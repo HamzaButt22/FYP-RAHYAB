@@ -53,7 +53,7 @@ function Root() {
   const L = useL();
   useEffect(() => {
     app.init().catch(() => undefined);
-    return () => app.audio.suspend(true);
+    return () => app.audio.dispose();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const sub = AppState.addEventListener('change', (st) => app.audio.suspend(st !== 'active'));
@@ -85,7 +85,9 @@ function ScreenHost() {
 }
 
 function CurrentScreen() {
-  const { screen: s } = useApp();
+  const { screen: s, session } = useApp();
+  // Every play screen reads the saved game; without one there is nothing to draw (never a crash).
+  if (!session.active && s.name !== 'avatar') return <View style={{ flex: 1, backgroundColor: CREAM }} />;
   switch (s.name) {
     case 'avatar': return <Avatar consent={s.consent} />;
     case 'story': return <Story />;

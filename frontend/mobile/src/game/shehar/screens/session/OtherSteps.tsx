@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import Svg, { Path, Rect } from 'react-native-svg';
@@ -21,7 +21,6 @@ import { SpeakButton } from '../../ui/Speak.tsx';
 import { useGame, useTheme } from '../../state/GameProvider.tsx';
 import { elevation, radius, space } from '../../ui/tokens.ts';
 import { audio } from '../../services/audio.ts';
-import { timeUntil } from '../../state/flow.ts';
 
 /** Scored puzzle: the staircase picks the item; the result is recorded once. */
 export function PuzzleStep({ family, onDone }: { family: AbilityFamily; onDone: () => void }) {
@@ -64,7 +63,7 @@ export function TourStep({ onDone }: { onDone: () => void }) {
           </ScrollView>
         </ScrollView>
       </View>
-      {tapped ? <Appear><GameButton label="Continue" icon="arrow" onPress={onDone} testID="tour-done" /></Appear> : <GText variant="small" center soft>Tip: you can also use the district buttons on the town screen to jump around.</GText>}
+      {tapped ? <Appear><GameButton label="Continue" icon="arrow" onPress={onDone} testID="tour-done" /></Appear> : null}
     </View>
   );
 }
@@ -83,7 +82,14 @@ export function BuildStep({ week, onDone }: { week: Week; onDone: () => void }) 
   const shake = useSharedValue(0);
   const st = useAnimatedStyle(() => ({ transform: [{ translateY: Math.sin(shake.value * Math.PI * 6) * 3 }] }));
 
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []); // the student may leave while it is being built
+  const later = (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)); };
+  const building = useRef(false);
+
   const build = () => {
+    if (building.current) return;
+    building.current = true;
     act((e) => e.finishSeasonProject());
     audio.play('build');
     if (reducedMotion) { setStage(4); setBuilt(true); return; }
@@ -92,9 +98,9 @@ export function BuildStep({ week, onDone }: { week: Week; onDone: () => void }) 
       k = Math.min(4, k + 1) as typeof k;
       setStage(k);
       shake.value = 0; shake.value = withTiming(1, { duration: 500 });
-      if (k < 4) setTimeout(tick, 650); else { setTimeout(() => setBuilt(true), 400); }
+      if (k < 4) later(tick, 650); else later(() => setBuilt(true), 400);
     };
-    setTimeout(tick, 200);
+    later(tick, 200);
   };
 
   return (
@@ -136,9 +142,9 @@ export function BuildStep({ week, onDone }: { week: Week; onDone: () => void }) 
 
 /** Weekly letter from the player's future self. */
 export function LetterStep({ week, onDone }: { week: ScoredWeek; onDone: () => void }) {
-  const { engine, s } = useGame();
+  const { engine, s, nick } = useGame();
   const { reducedMotion } = useTheme();
-  const letter = useMemo(() => writeLetter(week, engine.interestProfile(), !!s.session?.measured, s.avatar?.nickname ?? 'me'), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const letter = useMemo(() => writeLetter(week, engine.interestProfile(), !!s.session?.measured, nick), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [open, setOpen] = useState(false);
   const v = useSharedValue(0);
   useEffect(() => { if (open) v.value = reducedMotion ? 1 : withDelay(100, withTiming(1, { duration: 700, easing: Easing.out(Easing.cubic) })); }, [open, reducedMotion, v]);
@@ -163,7 +169,7 @@ export function LetterStep({ week, onDone }: { week: ScoredWeek; onDone: () => v
       <Animated.View style={[{ backgroundColor: '#FFFBF0', borderRadius: radius.md, padding: space.xl, gap: space.md, borderWidth: 1, borderColor: '#E6D3B3' }, elevation(2), paper]}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <GText variant="label" color="#8B6A4E" style={{ flex: 1 }}>{`${SEASONS[week].name.toUpperCase()} · LETTER ${week} OF 4`}</GText>
-          <SpeakButton text={full} size={44} />
+          <SpeakButton text={full} size={44} auto />
         </View>
         <GText variant="heading" color="#2B2433">{letter.greeting}</GText>
         {letter.paragraphs.map((p, i) => <GText key={i} color="#2B2433" style={{ fontSize: 17, lineHeight: 26 }}>{p}</GText>)}
@@ -177,13 +183,11 @@ export function LetterStep({ week, onDone }: { week: ScoredWeek; onDone: () => v
 
 /** Week completion: what you did, and when the next week opens. */
 export function CompleteStep({ week, onFinish }: { week: Week; onFinish: () => void }) {
-  const { s, engine } = useGame();
+  const { s } = useGame();
   const { c } = useTheme();
   const items = s.history.filter((h) => h.week === week);
   const counts = { choice: items.filter((h) => h.kind === 'choice' || h.kind === 'planned').length, puzzle: items.filter((h) => h.kind === 'puzzle').length };
-  const nextAt = week < 4 ? engine.unlockTime((week + 1) as Week) : null;
-  const interval = s.settings.devFastWeeks && __DEV__ ? 2 * 60 * 1000 : 7 * 24 * 3600 * 1000;
-  const wait = week === 0 ? 0 : interval;
+  const nextText = week < 4 ? `Week ${week + 1}, ${SEASONS[(week + 1) as ScoredWeek].name}, comes next. It is on your Home screen when you are ready.` : '';
   return (
     <View style={{ gap: space.md }}>
       <Celebration title={week === 0 ? 'Prologue complete!' : `Week ${week} complete!`} subtitle={week === 0 ? 'You are ready for your first real week.' : `${SEASONS[week as ScoredWeek].name} in Naya Shehar is done.`} icon="trophy" />
@@ -199,12 +203,11 @@ export function CompleteStep({ week, onFinish }: { week: Week; onFinish: () => v
         </View>
       </Panel>
       {week < 4 ? (
-        <Panel title="What's next" icon="calendar" speak={week === 0 ? 'Week 1, Spring, is ready to play now.' : `Week ${week + 1} opens in about ${timeUntil(wait)}. The town needs time to grow!`}>
-          <GText>{week === 0 ? 'Week 1 · Spring is ready now. You can start it straight away or come back later.' : `Week ${week + 1} · ${SEASONS[(week + 1) as ScoredWeek].name} opens in about ${timeUntil(wait)}. The town needs time to grow! Come back then.`}</GText>
-          {nextAt ? null : null}
+        <Panel title="What's next" icon="calendar" speak={nextText}>
+          <GText>{nextText}</GText>
         </Panel>
       ) : null}
-      <GameButton label={week === 4 ? 'See the whole town' : 'Back to the town'} icon={week === 4 ? 'sparkle' : 'map'} size="lg" onPress={onFinish} testID="week-finish" />
+      <GameButton label={week === 4 ? 'Finish the game' : 'Finish this week'} icon={week === 4 ? 'sparkle' : 'map'} size="lg" onPress={onFinish} testID="week-finish" />
     </View>
   );
 }

@@ -20,6 +20,8 @@ export interface WorldObject {
   action?: string;
   /** label shown above the object */
   name?: string;
+  /** the label is always shown, not only from close by: places the student chooses between */
+  named?: boolean;
   /** blocks walking (most objects do) */
   solid?: boolean;
   /** shows a bouncing "!" marker */

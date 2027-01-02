@@ -91,7 +91,7 @@ function SamplePickOne({ context, host, saved }: GameModuleProps) {
           {text.prompt}
         </AppText>
         {/* Read aloud (FR-96): the question, then both choices. */}
-        <ListenButton id={`choice:${item}`} text={`${text.prompt} ${text[order[0]]}. Or: ${text[order[1]]}.`} />
+        <ListenButton auto id={`choice:${item}`} text={`${text.prompt} ${text[order[0]]}. Or: ${text[order[1]]}.`} />
       </View>
       <View style={styles.row}>
         {order.map((option) => {

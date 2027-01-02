@@ -47,7 +47,7 @@ export function Panel({ children, style, speak, title, icon, tone = 'paper' }: {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           {icon ? <Icon name={icon} size={24} color={c.primaryDeep} /> : null}
           {title ? <GText variant="heading" style={{ flex: 1 }} accessibilityRole="header">{title}</GText> : <View style={{ flex: 1 }} />}
-          {speak ? <SpeakButton text={speak} size={44} /> : null}
+          {speak ? <SpeakButton text={speak} size={44} auto /> : null}
         </View>
       ) : null}
       {children}

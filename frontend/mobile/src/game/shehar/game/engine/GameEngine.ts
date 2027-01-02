@@ -13,7 +13,7 @@ import { plannerForWeek } from '../content/planner.ts';
 import { type BuildingId } from '../world/buildings.ts';
 import { REWARD, SEASON_PROJECT, addGrant, addProgress, completeProject, fund } from '../progression/town.ts';
 import { type Step, buildWeekPlan } from '../progression/sessionPlan.ts';
-import { type ClassLink, KEYS, type SaveGame, type SaveKey, type Session, type Settings, newSave } from './saveGame.ts';
+import { type ClassLink, KEYS, type SaveGame, type SaveKey, type Session, type Settings, fitSave, newSave } from './saveGame.ts';
 
 export type Clock = () => number;
 let counter = 0;
@@ -60,10 +60,9 @@ export class GameEngine {
     this.clock = clock;
     this.devBuild = devBuild;
     this.weekGapMs = weekGapMs;
-    const base = newSave();
-    const loaded = Object.fromEntries(KEYS.map((k) => [k, store.getKV(k) ?? base[k]])) as unknown as SaveGame;
-    loaded.settings = { ...base.settings, ...loaded.settings };
-    this.s = loaded;
+    this.s = fitSave(Object.fromEntries(KEYS.map((k) => [k, store.getKV(k)])));
+    const se = this.s.session;
+    if (se) this.s.session = { ...se, stepIndex: Math.min(se.stepIndex, buildWeekPlan(se.week).length - 1) };
     if (!this.s.deviceId) this.save({ deviceId: idGen() });
     this.tickClock();
   }
@@ -152,6 +151,12 @@ export class GameEngine {
 
   plan(): Step[] { return this.s.session ? buildWeekPlan(this.s.session.week) : []; }
   currentStep(): Step | null { return this.s.session ? this.plan()[this.s.session.stepIndex] ?? null : null; }
+
+  /** The story line on screen, so a resumed scene opens on the same line (FR-117). */
+  showLine(line: number) {
+    const se = this.requireSession();
+    return this.save({ session: { ...se, stepState: { ...se.stepState, line } } });
+  }
 
   advance() {
     const se = this.requireSession();

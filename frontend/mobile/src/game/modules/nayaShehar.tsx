@@ -12,7 +12,7 @@ import { BackHandler, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { sheharSettings } from '../appSettings.ts';
-import { CONTRACT_VERSION, type GameModule, type GameModuleProps } from '../contract.ts';
+import { CONTRACT_VERSION, type GameMenu, type GameModule, type GameModuleProps } from '../contract.ts';
 import { gamePrefix, sheharStore, type LocalKv } from '../localStore.ts';
 import { backAction } from '../sheharBack.ts';
 import { sheharToGameEvents } from '../sheharBridge.ts';
@@ -41,7 +41,7 @@ function targetWeek(context: GameModuleProps['context']): Week {
   return (typeof w === 'number' && Number.isInteger(w) && w >= 0 && w <= 4 ? w : 4) as Week;
 }
 
-function SheharModule({ context, host }: GameModuleProps) {
+function SheharModule({ context, host, menu }: GameModuleProps) {
   useGameOrientation('portrait');
   const hostRef = useRef(host);
   useEffect(() => {
@@ -58,7 +58,7 @@ function SheharModule({ context, host }: GameModuleProps) {
   }, []);
   return (
     <WithLocalKv background="#FFF6E5">
-      {(kv) => <Inner kv={kv} context={context} host={host} finish={finish} hostRef={hostRef} />}
+      {(kv) => <Inner kv={kv} context={context} host={host} finish={finish} hostRef={hostRef} appMenu={menu} />}
     </WithLocalKv>
   );
 }
@@ -69,6 +69,7 @@ function Inner(p: {
   host: GameModuleProps['host'];
   hostRef: React.RefObject<GameModuleProps['host']>;
   finish: (completed: boolean) => void;
+  appMenu?: GameMenu;
 }) {
   const engine = useMemo(() => {
     const store = sheharStore(p.kv, gamePrefix('shehar', p.context.scope), (events) => {
@@ -82,17 +83,19 @@ function Inner(p: {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <SafeAreaProvider>
-      <GameProvider engine={engine}>
-        <Host target={targetWeek(p.context)} finish={p.finish} />
+      <GameProvider engine={engine} playerName={p.context.playerName}>
+        <Host target={targetWeek(p.context)} finish={p.finish} appMenu={p.appMenu} />
       </GameProvider>
     </SafeAreaProvider>
   );
 }
 
 /** Which screen shows, and when this step is over. */
-function Host({ target, finish }: { target: Week; finish: (completed: boolean) => void }) {
+function Host({ target, finish, appMenu }: { target: Week; finish: (completed: boolean) => void; appMenu?: GameMenu }) {
   const { engine, act } = useGame();
   const { c } = useTheme();
+  const [broken, setBroken] = useState(false);
+  if (broken) throw new Error('the week could not start'); // the app shows its message with a way on
 
   /** Start (or resume) the game week for this step: never ahead of the step, and catching up if behind. */
   const startWeek = useCallback((): boolean => {
@@ -100,7 +103,8 @@ function Host({ target, finish }: { target: Week; finish: (completed: boolean) =
     if (se) return se.week <= target;
     const next = engine.currentWeek();
     if (next === null || next > target) return false; // already played
-    act((e) => e.startOrResume(next));
+    // Not "already played": saying so would mark an unplayed week as done.
+    if (!act((e) => e.startOrResume(next))) queueMicrotask(() => setBroken(true));
     return true;
   }, [engine, act, target]);
 
@@ -121,7 +125,8 @@ function Host({ target, finish }: { target: Week; finish: (completed: boolean) =
       }
       if (route === '/play' && !startWeek()) return finish(true);
       if (!HOSTED.includes(route)) return; // a screen the app does not host
-      setStack((st) => (mode === 'push' ? [...st, route] : [...st.slice(0, -1), route]));
+      // A double tap asks twice for the same screen: it opens once.
+      setStack((st) => (mode === 'replace' ? [...st.slice(0, -1), route] : st[st.length - 1] === route ? st : [...st, route]));
     },
     [act, finish, startWeek],
   );
@@ -133,8 +138,9 @@ function Host({ target, finish }: { target: Week; finish: (completed: boolean) =
       back: () => setStack((st) => (st.length > 1 ? st.slice(0, -1) : st)),
       canGoBack: () => stack.length > 1,
       dismissAll: () => setStack((st) => st.slice(0, 1)),
+      appMenu,
     }),
-    [go, stack.length],
+    [go, stack.length, appMenu],
   );
 
   // The phone's back button pauses during play instead of quitting the week (FR-15).

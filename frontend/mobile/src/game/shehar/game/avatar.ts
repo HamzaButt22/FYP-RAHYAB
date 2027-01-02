@@ -7,12 +7,6 @@ export const OUTFITS = ['kurta', 'kameez', 'hoodie', 'uniform', 'waistcoat'] as 
 export const OUTFIT_COLOURS = ['#2E8B57', '#5B8DEF', '#E2589B', '#E9873A', '#8A6FD1', '#E3B23C', '#3E5C76', '#C0392B'] as const;
 export const ACCESSORIES = ['none', 'glasses', 'scarf', 'badge', 'backpack'] as const;
 
-/** Pre-approved nicknames: friendly, neutral, no personal information. */
-export const NICKNAMES = [
-  'Sitara', 'Toofan', 'Chamak', 'Bulbul', 'Shaheen', 'Jugnu', 'Kiran', 'Badal',
-  'Moti', 'Chanda', 'Dhanak', 'Patang', 'Sabz', 'Noor', 'Tara', 'Hawa',
-] as const;
-
 export interface Avatar {
   skin: (typeof SKIN_TONES)[number];
   face: (typeof FACES)[number];
@@ -21,12 +15,11 @@ export interface Avatar {
   outfit: (typeof OUTFITS)[number];
   outfitColour: (typeof OUTFIT_COLOURS)[number];
   accessory: (typeof ACCESSORIES)[number];
-  nickname: (typeof NICKNAMES)[number];
 }
 
 export const DEFAULT_AVATAR: Avatar = {
   skin: '#C98E64', face: 'round', hair: 'short', hairColour: '#1E140E',
-  outfit: 'kurta', outfitColour: '#2E8B57', accessory: 'none', nickname: 'Sitara',
+  outfit: 'kurta', outfitColour: '#2E8B57', accessory: 'none',
 };
 
 export const LABELS: Record<string, string> = {
