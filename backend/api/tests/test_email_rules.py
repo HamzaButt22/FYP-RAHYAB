@@ -18,6 +18,9 @@ BAD_FORMAT = [
     "",
     "not-an-email",
     "user@localhost",  # no TLD
+    "12212,com",  # a comma is never part of an address
+    "go@go,com",
+    "12212.com",
     "user@",
     "@school.pk",
     "a@@school.pk",

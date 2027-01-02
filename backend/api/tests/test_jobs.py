@@ -130,14 +130,14 @@ def test_queued_staff_emails_are_sent_then_deleted(admin: Engine) -> None:
     to = "jobs-mail-ok@test.invalid"
     with admin.begin() as conn:
         conn.execute(text("DELETE FROM email_outbox WHERE to_address = :t"), {"t": to})
-        mail.queue(conn, to, "staff_reset", "http://localhost:5173/reset#token=" + "A" * 22)
+        mail.queue(conn, to, "staff_reset", "http://localhost:5174/reset#token=" + "A" * 22)
         mail.queue(conn, to, "staff_password_changed")
     sent: list[object] = []
     ok, failed = send_outbox(admin, sent.append, "Rahyaab <no-reply@rahyaab.pk>")
     mine = [m for m in sent if m["To"] == to]  # type: ignore[index]
     assert len(mine) == 2 and ok >= 2 and failed == 0
     reset = next(m for m in mine if "Reset" in m["Subject"])  # type: ignore[index, operator]
-    assert "reset#token=" + "A" * 22 in reset.get_content()  # type: ignore[attr-defined]
+    assert "reset#token=" + "A" * 22 in reset.get_body(("plain",)).get_content()  # type: ignore[attr-defined]
     assert _outbox_rows(admin, to) == []
 
 
@@ -230,6 +230,55 @@ def test_tc_sec_04_log_only_email_is_refused_outside_development() -> None:
             mail_transport({"APP_ENV": env, "MAIL_TRANSPORT": "log"})
     with pytest.raises(ValueError, match="MAIL_TRANSPORT"):
         mail_transport({"APP_ENV": "development", "MAIL_TRANSPORT": "carrier-pigeon"})
+
+
+def test_mailpit_gets_a_copy_only_in_the_log_transport(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from rahyaab_api import mail, notify
+    from rahyaab_api.jobs import _deliverer
+
+    copies: list[tuple[str, str, str]] = []
+    monkeypatch.setattr(mail, "preview", lambda a, m: copies.append((a, m["To"], m["Subject"])))
+    dev = {"APP_ENV": "development", "MAIL_TRANSPORT": "log", "MAIL_PREVIEW": "mailpit:1025"}
+    deliver = _deliverer(dev)
+    assert deliver is not None
+    deliver(mail.message("a@x.test", "t@x.test", "staff_invite", "http://x/reset#token=t"))
+    parents = notify.senders(dev, dev_log=True)
+    parents["email"].send("p@x.test", "otp", "123456")
+    assert [(a, to) for a, to, _ in copies] == [
+        ("mailpit:1025", "t@x.test"),
+        ("mailpit:1025", "p@x.test"),
+    ]
+    assert list(parents) == ["email"]
+    # Real sending never uses it, even when the setting is there.
+    assert _deliverer({"APP_ENV": "production", "MAIL_PREVIEW": "mailpit:1025"}) is None
+    assert notify.senders({"MAIL_PREVIEW": "mailpit:1025"}, dev_log=False) == {}
+
+
+def test_every_email_looks_like_it_came_from_the_system() -> None:
+    from rahyaab_api import mail, notify
+    from rahyaab_api.email_design import AUTOMATIC, compose
+
+    link = "https://rahyaab.example.pk/c/abc?a=1&b=2"
+    letters = [mail.letter(t, link) for t in mail.TEMPLATES]
+    letters += [notify.letter(k, link) for k in ("consent_request", "result_ready")]
+    letters.append(notify.letter("otp", "123456"))
+    for words in letters:
+        msg = compose("Rahyaab <no-reply@rahyaab.pk>", "p@x.test", words)
+        plain, html = (msg.get_body((kind,)).get_content() for kind in ("plain", "html"))  # type: ignore[union-attr]
+        for part in (plain, html):
+            assert AUTOMATIC in part and "rahyaab" in part.lower()
+        assert msg["Auto-Submitted"] == "auto-generated"
+        assert "<img" not in html and "<script" not in html and "http-equiv" not in html  # nothing is loaded
+        if words.link:
+            assert words.link in plain and link.replace("&", "&amp;") in html
+        if words.code:
+            assert "123456" in plain and "123456" in html
+
+
+def test_a_stopped_mailpit_never_blocks_a_message() -> None:
+    from rahyaab_api import mail
+
+    mail.preview("127.0.0.1:1", mail.message("a@x.test", "t@x.test", "staff_invite", "http://x/"))
 
 
 RANKED = json.dumps([{"stream_id": s, "fit_band": "worth_a_look"} for s in ("a", "b", "c")])

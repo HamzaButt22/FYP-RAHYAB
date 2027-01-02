@@ -1,7 +1,7 @@
 """Staff emails: queued by the API or the admin command, sent by the jobs worker (SECURITY.md §5.2).
 
 Queuing instead of sending keeps a reset request's answer and timing the same whether or not the account
-exists. Only staff addresses are ever emailed; students and parents are never emailed.
+exists. Messages to parents have their own queue (notify.py); students are never emailed.
 
 Sending (jobs.py, `send_outbox`):
 - MAIL_TRANSPORT=smtp (the default): SMTP_URL, for example `smtp://user:password@smtp.example.pk:587`
@@ -10,10 +10,12 @@ Sending (jobs.py, `send_outbox`):
 - MAIL_TRANSPORT=log, allowed only with APP_ENV=development or test: the email is written to the worker's
   log instead (`python tools/dev.py logs jobs`), so the invite and reset links can be tried on a computer
   with no mail server. The worker refuses to start with it anywhere else, so it can't reach a release.
+  MAIL_PREVIEW=host:port also puts a copy in Mailpit, a local inbox (`preview`); it is read in this mode only.
 """
 
 from __future__ import annotations
 
+import logging
 import smtplib
 import ssl
 from email.message import EmailMessage
@@ -21,9 +23,14 @@ from urllib.parse import unquote, urlsplit
 
 from sqlalchemy import Connection, text
 
+from rahyaab_api.email_design import Letter, compose
+
+log = logging.getLogger("rahyaab.mail")
+
 TEMPLATES = ("staff_invite", "staff_reset", "staff_password_changed")
-_FOOTER = (
-    "\n\nRahyaab\nThis email was sent to a staff account. If it wasn't you, tell your school's Rahyaab admin."
+_WHY = (
+    "You got this because this address is used for a Rahyaab staff account. If that is a mistake, tell your "
+    "school's Rahyaab admin."
 )
 
 
@@ -36,40 +43,53 @@ def queue(conn: Connection, to_address: str, template: str, link: str | None = N
     )
 
 
-def render(template: str, link: str | None) -> tuple[str, str]:
-    """(subject, plain-text body)."""
+def letter(template: str, link: str | None) -> Letter:
     if template == "staff_invite":
-        return (
-            "Set up your Rahyaab account",
-            "You have been given a Rahyaab staff account.\n\n"
-            f"Choose your password here (the link works once, for 72 hours):\n{link}\n\n"
-            "You will also need an authenticator app on your phone, such as Google Authenticator or "
-            "Microsoft Authenticator. The dashboard shows you how to set it up." + _FOOTER,
+        return Letter(
+            subject="Set up your Rahyaab account",
+            heading="Welcome to Rahyaab",
+            paragraphs=(
+                "Your school has given you a Rahyaab staff account. Choose a password to start using it.",
+            ),
+            button="Choose my password",
+            link=link or "",
+            after=(
+                "The link works once, for 72 hours.",
+                "You will also need an authenticator app on your phone, such as Google Authenticator or "
+                "Microsoft Authenticator. The dashboard shows you how to set it up.",
+            ),
+            why=_WHY,
         )
     if template == "staff_reset":
-        return (
-            "Reset your Rahyaab password",
-            "Someone asked to reset the password of your Rahyaab staff account.\n\n"
-            f"Choose a new password here (the link works once, for 30 minutes):\n{link}\n\n"
-            "If you didn't ask for this, ignore this email; your password stays the same. You will still "
-            "need the code from your authenticator app to sign in." + _FOOTER,
+        return Letter(
+            subject="Reset your Rahyaab password",
+            heading="Choose a new password",
+            paragraphs=("Someone asked to reset the password of your Rahyaab staff account.",),
+            button="Choose a new password",
+            link=link or "",
+            after=(
+                "The link works once, for 30 minutes.",
+                "If you didn't ask for this, ignore this email. You will still need the code from your "
+                "authenticator app to sign in.",
+            ),
+            why=_WHY,
         )
     if template == "staff_password_changed":
-        return (
-            "Your Rahyaab password was changed",
-            "The password of your Rahyaab staff account was just changed, "
-            "and every device was signed out.\n\n"
-            "If you didn't do this, tell your school's Rahyaab admin today." + _FOOTER,
+        return Letter(
+            subject="Your Rahyaab password was changed",
+            heading="Your password was changed",
+            paragraphs=(
+                "The password of your Rahyaab staff account was just changed, and every device "
+                "was signed out.",
+                "If you didn't do this, tell your school's Rahyaab admin today.",
+            ),
+            why=_WHY,
         )
     raise ValueError(f"unknown email template: {template}")
 
 
 def message(sender: str, to_address: str, template: str, link: str | None) -> EmailMessage:
-    subject, body = render(template, link)
-    msg = EmailMessage()
-    msg["From"], msg["To"], msg["Subject"] = sender, to_address, subject
-    msg.set_content(body)
-    return msg
+    return compose(sender, to_address, letter(template, link))
 
 
 def smtp_send(smtp_url: str, msg: EmailMessage) -> None:
@@ -88,3 +108,14 @@ def smtp_send(smtp_url: str, msg: EmailMessage) -> None:
         if parts.username:
             server.login(unquote(parts.username), unquote(parts.password or ""))
         server.send_message(msg)
+
+
+def preview(address: str, msg: EmailMessage) -> None:
+    """A copy for Mailpit on a developer's computer, at "host:port". Plain SMTP, so only the log transport may
+    use it (jobs.py, notify.py). If Mailpit is off, the log still has the message and nothing else changes."""
+    host, _, port = address.partition(":")
+    try:
+        with smtplib.SMTP(host, int(port or 1025), timeout=3) as server:
+            server.send_message(msg)
+    except (OSError, ValueError, smtplib.SMTPException) as exc:
+        log.warning("no copy in Mailpit (%s); the message is in this log", type(exc).__name__)
