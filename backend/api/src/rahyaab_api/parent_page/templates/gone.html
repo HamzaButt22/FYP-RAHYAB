@@ -1,7 +1,15 @@
 {% extends "base.html" %}
+{% block title %}Link not active{% endblock %}
 {% block content %}
-<main id="gone">
+<main id="gone" class="notice card">
+  <span class="sign" aria-hidden="true">!</span>
   <h1>This link is no longer active</h1>
-  <p>It may have expired after 30 days, or your child may have stopped sharing it. Ask your child to send a new link from the Rahyaab app.</p>
+  {% if asked_by_school %}
+  <p>The form was already answered, or the link is too old, or a newer one was sent.</p>
+  <p>Look for a newer email from Rahyaab. If there is none, ask the school to send the form again.</p>
+  {% else %}
+  <p>The link may be too old, or sharing was stopped.</p>
+  <p>If the school sent it, ask the school for a new one. If your child sent it, they can make a new link in the Rahyaab app.</p>
+  {% endif %}
 </main>
 {% endblock %}

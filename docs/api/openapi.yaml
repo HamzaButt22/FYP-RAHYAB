@@ -533,7 +533,6 @@ paths:
 
   /p/{token}/otp:
     post:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [parent]
       operationId: sendReportCode
       summary: Email a one-time code to the address the school has on record (FR-122)
@@ -563,7 +562,6 @@ paths:
 
   /p/{token}/otp/verify:
     post:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [parent]
       operationId: checkReportCode
       summary: Check the one-time code and open the page for 30 minutes

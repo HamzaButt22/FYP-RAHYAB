@@ -1,7 +1,9 @@
 {% extends "base.html" %}
+{% block title %}Please wait{% endblock %}
 {% block content %}
-<main id="busy">
+<main id="busy" class="notice card">
+  <span class="sign" aria-hidden="true">…</span>
   <h1>Please wait a few minutes</h1>
-  <p>Too many pages were opened from this connection. Try your link again in 15 minutes.</p>
+  <p>Too many pages were opened from this connection. Your link still works: try it again in 15 minutes.</p>
 </main>
 {% endblock %}

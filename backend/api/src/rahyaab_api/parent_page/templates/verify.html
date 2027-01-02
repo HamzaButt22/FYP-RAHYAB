@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{# The code step before a link the school sent (FR-122). Names nobody and nothing until the code is right. #}
+{% block title %}Check it's you{% endblock %}
+{% block preview %}
+<meta property="og:title" content="Rahyaab: a message from a school">
+<meta property="og:description" content="Open to read it. You will need a code.">
+{% endblock %}
+{% block content %}
+<main id="verify">
+  <h1>First, let's check it's you</h1>
+  {% if error %}<p class="error" role="alert" id="form-error">{{ error }}</p>{% endif %}
+  {% if step == "send" %}
+  <p>A school sent you this link. To keep students' details private, we send a 6-digit code to the email the school has for you.</p>
+  {% if options %}
+  <form method="post" action="/p/{{ token }}/otp" class="card">
+    <div class="actions">
+      {% for o in options %}
+      <button type="submit" name="channel" value="{{ o.channel }}" class="primary">Email the code to {{ o.hint }}</button>
+      {% endfor %}
+    </div>
+    <p class="small muted">Not your email? Please tell the school.</p>
+  </form>
+  {% else %}
+  <p class="card">The school can't send codes right now. Please contact the school.</p>
+  {% endif %}
+  {% else %}
+  <p>We are sending you a code. It can take a minute, and it works for 10 minutes.</p>
+  <form method="post" action="/p/{{ token }}/otp/verify" class="card" novalidate>
+    <label for="code">Your 6-digit code</label>
+    <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"{% if error %} aria-describedby="form-error"{% endif %}>
+    <div class="actions"><button type="submit" class="primary">Continue</button></div>
+  </form>
+  <p class="small"><a href="/p/{{ token }}">Send a new code</a></p>
+  {% endif %}
+</main>
+{% endblock %}
