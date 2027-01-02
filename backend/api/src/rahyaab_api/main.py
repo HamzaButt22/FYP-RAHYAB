@@ -17,6 +17,7 @@ from rahyaab_api.routers import (
     courses,
     dashboard,
     events,
+    games,
     health,
     parent,
     profile,
@@ -98,6 +99,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(staff_auth.router, prefix="/v1")
     app.include_router(consents.router, prefix="/v1")
     app.include_router(events.router, prefix="/v1")
+    app.include_router(games.router, prefix="/v1")
     app.include_router(results.router, prefix="/v1")
     app.include_router(profile.router, prefix="/v1")
     app.include_router(dashboard.router, prefix="/v1")

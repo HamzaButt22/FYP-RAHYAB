@@ -612,7 +612,6 @@ paths:
 
   /me/games:
     get:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [games]
       operationId: myGames
       summary: My Games
@@ -625,7 +624,6 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '422': {$ref: '#/components/responses/Unprocessable'}
     put:
-      x-status: planned  # in the contract, not built yet (test_api_inventory.py)
       tags: [games]
       operationId: saveMyGames
       summary: Save My Games
