@@ -36,6 +36,7 @@ jobs:
     env:
       TEST_ADMIN_DATABASE_URL: postgresql+psycopg://rahyaab_admin:ci-only-password@localhost:5432/rahyaab
       TEST_DATABASE_URL: postgresql+psycopg://api_rw:ci-only-password@localhost:5432/rahyaab
+      TEST_JOBS_DATABASE_URL: postgresql+psycopg://jobs:ci-only-password@localhost:5432/rahyaab
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -45,12 +46,12 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy src
-      - name: Migrate the test database and set the API role's password
+      - name: Migrate the test database and set the API and jobs roles' passwords
         env:
           DATABASE_URL: ${{ env.TEST_ADMIN_DATABASE_URL }}
         run: |
           uv run alembic upgrade head
-          uv run python -c "import psycopg; c = psycopg.connect('postgresql://rahyaab_admin:ci-only-password@localhost:5432/rahyaab', autocommit=True); c.execute(\"ALTER ROLE api_rw PASSWORD 'ci-only-password'\")"
+          uv run python -c "import psycopg; c = psycopg.connect('postgresql://rahyaab_admin:ci-only-password@localhost:5432/rahyaab', autocommit=True); c.execute(\"ALTER ROLE api_rw PASSWORD 'ci-only-password'; ALTER ROLE jobs PASSWORD 'ci-only-password'\")"
       - name: Tests (the database tests must run, not skip)
         run: |
           uv run pytest -q -rs | tee /tmp/pytest.txt
@@ -147,6 +148,8 @@ jobs:
         run: python tools/check_courses.py
       - name: Topic map and learning checks have sources and enough items
         run: python tools/check_concepts.py
+      - name: Class stages (stages.json) are valid
+        run: python tools/check_stages.py
       - name: Docker Compose files are valid
         working-directory: infra/docker
         run: |
