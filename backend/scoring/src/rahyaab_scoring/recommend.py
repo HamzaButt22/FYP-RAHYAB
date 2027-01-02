@@ -3,6 +3,8 @@
 Pipeline for one student. Each class ranks its own decision (FR-50): class 8 a Matric group (mode `matric`),
 class 9-10 an Intermediate stream (`inter`), class 11-12 a university field, professional or technical route
 (`university`); the paths are streams.json by_class. The current-group fit check (FR-99) comes separately.
+The API calls it through stages.py, which decides which of these lists each class is shown; the ranking itself
+is always this function.
 1. Interest scores from the forced choices (interests.py, provisional) and ability scores when measured
    (abilities.py, provisional: the caller scores the puzzles and passes theta per family; None = unmeasured).
 2. Evidence check (FR-51, FR-52): fewer than WEEKS_FOR_RESULTS completed weeks -> InsufficientEvidence
@@ -28,7 +30,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -255,12 +257,19 @@ def recommend(
     scoring: Mapping[str, Any],
     theta_ability: Mapping[str, float | None] | None = None,
     ratings: Sequence[interests.Rating] | None = None,
+    pool: Sequence[Mapping[str, Any]] | None = None,
+    show: Collection[str] | None = None,
+    limit: int = 3,
 ) -> Result:
     """Rank the class's paths for one student.
 
     `ratings` are the student's reaction taps. With them, interests come from the calibrated M1 scorer
     (TIRT-MAP, m1_item_params.json) when its parameter file is shipped and the estimate is ready (enough
     choices plus taps, all six types seen); otherwise, and without taps, from m1-counts (TC-SCORE-28).
+
+    For stages.py: `pool` ranks exactly these paths instead of the class's own (no group fit check then);
+    `show` limits the cards, never the ranking, to these ids; `limit` is how many cards to return. Left out,
+    the result and its hash are the same as before these parameters existed.
     """
     group = SUPPORTED_GRADES.get(context.grade)
     if group is None:
@@ -269,11 +278,15 @@ def recommend(
     o_level = group != "11-12" and (context.situation == "o_a_level" or context.current_group == "o_level")
     if o_level:
         group = "9-10"
-    paths = [
-        p
-        for p in streams["by_class"][group]["paths"]
-        if rules.offered_on(p, context.board) and rules.for_o_level_student(p, o_level)
-    ]
+    paths = (
+        list(pool)
+        if pool is not None
+        else [
+            p
+            for p in streams["by_class"][group]["paths"]
+            if rules.offered_on(p, context.board) and rules.for_o_level_student(p, o_level)
+        ]
+    )
     theta_ability = dict(theta_ability or {})
     scores = interests.score(choices)
     irt_id = interests.MODEL_ID
@@ -325,13 +338,15 @@ def recommend(
     # AUDIT-1-007: with no interests, abilities or marks every fit is 0, so keep streams.json's own order
     # (a fixed, reviewed order) rather than ranking by id; confidence is low and every band "worth_a_look".
     ordered = fits if no_evidence else congruence.rank(fits, top=len(fits))
-    top = ordered[:3]
+    shown = ordered if show is None else [f for f in ordered if f.path_id in show]
+    top = shown[:limit]
     profiles = {p["id"]: p["riasec"] for p in paths}
     by_id = {p["id"]: p for p in paths}
     door_rules = rules.all_doors([f.path_id for f in top], streams, context.current_group)
     student_phi = dict(zip(RIASEC, congruence.student_profile(scores.theta), strict=True))
     bands = m3["fit_bands"]
-    ranked_ids = [f.path_id for f in ordered]
+    # Plan B comes from what may be shown too, so a path the student cannot enter is never the Plan B.
+    ranked_ids = [f.path_id for f in (shown if len(shown) > 1 else ordered)]
     confidence = "low" if (problem or not differentiated) else _confidence(scores, differentiation)
     thin_evidence = bool(problem) or not differentiated
 
@@ -355,13 +370,15 @@ def recommend(
                 "doors": [d.as_json() for d in doors],
                 "plan_b": _plan_b(
                     f.path_id, [x.path_id for x in top], ranked_ids, profiles, context.current_group
-                ),
+                )
+                if len(ranked_ids) > 1
+                else [],
             }
         )
 
     current_fit = (
         None
-        if o_level
+        if o_level or pool is not None
         else fitcheck.check(
             context.grade,
             context.current_group,
