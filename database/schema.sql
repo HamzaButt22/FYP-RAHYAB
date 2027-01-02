@@ -1,4 +1,4 @@
--- Rahyaab PostgreSQL 16 schema, version 1.14 (draft; the ERD in docs/architecture/diagrams/erd/ shows the same tables).
+-- Rahyaab PostgreSQL 16 schema, version 1.17 (draft; the ERD in docs/architecture/diagrams/erd/ shows the same tables).
 -- v1.1 (2026-11-05): student.age_band and student.situation; self-consent; route and help flags (FR-99..104).
 -- v1.2 (2026-11-05): research_demographics (opt-in, separate role); staff password reset tokens.
 -- v1.3 (2026-11-07, review fixes): consent slips; item keyed by content version; quarantine linked to the
@@ -27,10 +27,17 @@
 -- v1.13 (2026-12-10): consent method 'parent_link', the family OK for a student with no class (RFC-0004).
 -- v1.14 (2026-12-13): career.title_ur and summary_ur dropped; stream names are English only (ADR-0016, AUDIT-1-009).
 --   School content only, no student data; removing one only hides it (removed_at), so My courses keeps its title.
+-- v1.15 (2027-01-01): class codes staff can see again (sealed), class on/off and automatic approval, a student's
+--   name (sealed) and roll number, staff display names, guardian emails, per-game progress, digital consent
+--   requests, parent notifications and the release of results to parents (FR-116 to FR-126). school_class
+--   .data_version is raised by triggers; the dashboard's class lists are cached under it.
+-- v1.16 (2027-01-02): parents are reached by email only, so the API can no longer write or read a phone number
+--   (the old columns stay, empty for new contacts); staff_user.removed_at.
+-- v1.17 (2027-01-02): guardian_contact.email_hash, so one email belongs to one person only.
 -- The migrations live in backend/api/migrations (Alembic): 0001 applies this file to an empty database and
 -- later revisions bring older databases up to date. This file is always the complete current design.
 -- Conventions: snake_case; UUID keys (UUIDv7 for events); timestamptz in UTC; no personal data
--- outside guardian_contact, consent_slip (form serial only) and staff_user; every FK has an index.
+-- outside student (name sealed, roll number), guardian_contact, consent_slip (form serial only) and staff_user; every FK has an index.
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
@@ -41,7 +48,8 @@ CREATE TABLE school (
   district    text NOT NULL,
   type        text NOT NULL CHECK (type IN ('govt', 'private', 'chain')),
   board       text NOT NULL,
-  created_at  timestamptz NOT NULL DEFAULT now()
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  teachers_create_classes boolean NOT NULL DEFAULT false  -- the school admin lets teachers add classes
 );
 
 CREATE TABLE school_class (
@@ -51,9 +59,16 @@ CREATE TABLE school_class (
   section          text NOT NULL CHECK (length(section) <= 8),
   code_hash        text NOT NULL UNIQUE,              -- HMAC-SHA256 of the class code (key: CODE_PEPPER)
   code_expires_at  timestamptz NOT NULL,
+  code_sealed      bytea,                             -- the code again, sealed (restricted.py), for staff to view;
+                                                      -- null for codes made before v1.15
+  active           boolean NOT NULL DEFAULT true,     -- false: nobody can join with the code
+  auto_approve_results boolean NOT NULL DEFAULT false, -- finished results go to parents without a teacher's yes
+  data_version     bigint NOT NULL DEFAULT 1,         -- raised by triggers; the key of cached class lists
+  created_by       uuid,                              -- FK below (staff_user is defined later)
   UNIQUE (school_id, grade, section)
 );
 CREATE INDEX ON school_class (school_id);
+CREATE INDEX school_class_created_by ON school_class (created_by);
 
 CREATE TABLE student (
   id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -76,6 +91,8 @@ CREATE TABLE student (
   -- Taken off the class list by an admin or teacher (admin.py student-remove); restorable (student-restore).
   archived_at     timestamptz,
   archived_reason text CHECK (archived_reason IN ('left', 'stranger', 'misuse', 'other')),
+  name_sealed     bytea,                              -- the student's name, AES-256-GCM envelope; null before v1.15
+  roll_number     text CONSTRAINT student_roll_number_check CHECK (roll_number ~ '^[A-Z0-9][A-Z0-9/-]{0,11}$'),
   CONSTRAINT student_archived_check CHECK ((archived_at IS NULL) = (archived_reason IS NULL))
 );
 CREATE INDEX ON student (class_id);
@@ -83,7 +100,23 @@ CREATE INDEX ON student (class_id);
 -- Archived students free their nickname; restoring checks it is still free.
 CREATE UNIQUE INDEX student_class_nickname_key ON student (class_id, lower(nickname))
   WHERE class_id IS NOT NULL AND archived_at IS NULL;
+-- One roll number per class; the same number in two classes is two students. Archived students free theirs.
+CREATE UNIQUE INDEX student_class_roll_key ON student (class_id, roll_number)
+  WHERE class_id IS NOT NULL AND archived_at IS NULL;
 CREATE INDEX ON student (last_active_at);           -- retention job
+
+-- The class, board and group a student had at each point (append-only), so moving up a class never loses
+-- what they studied before. `recalled`: given later about an earlier class. Never what was recommended.
+CREATE TABLE academic_record (
+  id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  student_id   uuid NOT NULL REFERENCES student (id) ON DELETE CASCADE,
+  grade        smallint NOT NULL CHECK (grade BETWEEN 8 AND 12),
+  board        text,
+  study_group  text,                                  -- as student.current_group; null: not given
+  source       text NOT NULL CHECK (source IN ('profile', 'recalled')),
+  recorded_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX academic_record_student ON academic_record (student_id, id DESC);
 
 -- Licences (ADR-0015). A class code works only while its school holds an active pilot or institution licence;
 -- individual subscriptions (post-MVP) attach to one student. No payment or card data is ever stored here:
@@ -105,13 +138,22 @@ CREATE TABLE licence (
 CREATE INDEX ON licence (school_id);
 CREATE INDEX ON licence (student_id);
 
--- Restricted: only the guardian_rw role may read or write this table.
+-- Restricted. Staff type a parent's contact from the school's records (FR-122). The API can write it and read the
+-- hints only; the jobs worker opens it to send a message.
 CREATE TABLE guardian_contact (
   id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   student_id            uuid NOT NULL UNIQUE REFERENCES student (id) ON DELETE CASCADE,
-  phone_e164_encrypted  bytea NOT NULL,             -- AES-256-GCM envelope (DATA_GOVERNANCE.md §4)
-  relation              text NOT NULL
+  phone_e164_encrypted  bytea,                      -- not written since v1.16: parents are reached by email
+  relation              text NOT NULL,
+  email_encrypted       bytea,                      -- AES-256-GCM envelope (DATA_GOVERNANCE.md §4)
+  phone_hint            text,                       -- not written since v1.16
+  email_hint            text,                       -- the first letter and the domain
+  email_hash            text UNIQUE,                -- HMAC-SHA256 under the server's pepper: one email, one person
+  recorded_by           uuid,                       -- FK below
+  updated_at            timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT guardian_contact_reach_check CHECK (phone_e164_encrypted IS NOT NULL OR email_encrypted IS NOT NULL)
 );
+CREATE INDEX guardian_contact_recorded_by ON guardian_contact (recorded_by);
 
 -- School path (FR-05a, FR-100): each paper form carries a one-time claim code on its tear-off slip.
 -- A slip row is created when the form is printed (kind: 'parent' = Form A, signed by a parent for a student
@@ -342,7 +384,8 @@ $$;
 CREATE TABLE recommendation (
   id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   student_id       uuid NOT NULL REFERENCES student (id) ON DELETE CASCADE,
-  mode             text NOT NULL CHECK (mode IN ('matric', 'inter', 'university', 'alevel')),
+  mode             text NOT NULL CHECK (mode IN ('matric', 'inter', 'university', 'alevel',
+                                                 'explore', 'continue', 'summary')),  -- university: old results only
   ranked           jsonb NOT NULL,                   -- exactly 3 path cards
   features         jsonb NOT NULL,
   contributions    jsonb NOT NULL,
@@ -370,6 +413,8 @@ CREATE TABLE share_link (
   expires_at         timestamptz NOT NULL,
   revoked_at         timestamptz,
   views              integer NOT NULL DEFAULT 0,
+  issued_by          text NOT NULL DEFAULT 'student' CONSTRAINT share_link_issued_by_check
+                     CHECK (issued_by IN ('student', 'school')),  -- school: needs the parent's one-time code to open
   CHECK ((scope = 'report') = (recommendation_id IS NOT NULL))
 );
 CREATE INDEX ON share_link (student_id);
@@ -439,6 +484,9 @@ CREATE TABLE staff_user (
   failed_logins         smallint NOT NULL DEFAULT 0,
   locked_until          timestamptz,
   created_at            timestamptz NOT NULL DEFAULT now(),
+  display_name          text CONSTRAINT staff_user_display_name_check CHECK (length(display_name) BETWEEN 1 AND 60),
+                                                     -- shown to a student who types the class code
+  removed_at            timestamptz,                 -- taken off the school; the row stays without a name or email
   CHECK (role IN ('admin', 'researcher') OR school_id IS NOT NULL)
 );
 CREATE INDEX ON staff_user (school_id);
@@ -446,6 +494,10 @@ CREATE INDEX ON staff_user (school_id);
 ALTER TABLE consent_slip ADD FOREIGN KEY (recorded_by) REFERENCES staff_user (id);
 ALTER TABLE consent ADD FOREIGN KEY (recorded_by) REFERENCES staff_user (id) ON DELETE SET NULL;
 CREATE INDEX ON consent_slip (recorded_by);
+ALTER TABLE school_class ADD CONSTRAINT school_class_created_by_fkey
+  FOREIGN KEY (created_by) REFERENCES staff_user (id) ON DELETE SET NULL;
+ALTER TABLE guardian_contact ADD CONSTRAINT guardian_contact_recorded_by_fkey
+  FOREIGN KEY (recorded_by) REFERENCES staff_user (id) ON DELETE SET NULL;
 ALTER TABLE content_pack ADD FOREIGN KEY (activated_by) REFERENCES staff_user (id);
 
 CREATE TABLE staff_class (
@@ -508,13 +560,16 @@ CREATE INDEX ON password_reset (staff_id);
 
 -- ------------------------------------------------------------------ shared auth state (all API workers)
 -- Kept in PostgreSQL so both Uvicorn workers see the same counters and challenges; no Redis needed at pilot scale.
-CREATE TABLE otp_challenge (                          -- parent consent OTP (individual path)
+CREATE TABLE otp_challenge (                          -- the parent's one-time code for a school link (FR-122)
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   share_link_id uuid NOT NULL REFERENCES share_link (id) ON DELETE CASCADE,
-  code_hash     text NOT NULL,                        -- sha256 of the 6-digit code
+  code_hash     text NOT NULL,                        -- HMAC-SHA256 of the link id and 6-digit code (CODE_PEPPER)
   attempts      smallint NOT NULL DEFAULT 0 CHECK (attempts <= 5),
   expires_at    timestamptz NOT NULL,                 -- 10 minutes
-  used_at       timestamptz
+  used_at       timestamptz,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  pass_hash     text,                                 -- sha256 of the pass a right code gives for the next step
+  pass_expires_at timestamptz                         -- 30 minutes
 );
 CREATE INDEX ON otp_challenge (share_link_id);
 
@@ -603,14 +658,123 @@ CREATE TABLE panel_label (                          -- research schema in produc
 );
 CREATE INDEX ON panel_label (rater_id);
 
+-- ------------------------------------------------------------------ games, digital consent, results to parents
+-- FR-117 to FR-119: where a student is in each game, in the game's own units (docs/game/PROGRESS.md). attempt_from is
+-- a UUIDv7 made when the student restarts a game: choices and puzzles of older runs of that game no longer count.
+CREATE TABLE game_progress (
+  student_id    uuid NOT NULL REFERENCES student (id) ON DELETE CASCADE,
+  game_id       text NOT NULL CHECK (game_id IN ('valley-explorer', 'apna-mela', 'naya-shehar')),
+  status        text NOT NULL CHECK (status IN ('not_started', 'in_progress', 'completed', 'skipped')),
+  done_units    smallint NOT NULL CHECK (done_units >= 0),
+  total_units   smallint NOT NULL CHECK (total_units BETWEEN 1 AND 500),
+  attempt_from  uuid,
+  updated_at    timestamptz NOT NULL DEFAULT now(),
+  completed_at  timestamptz,
+  PRIMARY KEY (student_id, game_id),
+  CONSTRAINT game_progress_units_check CHECK (done_units <= total_units),
+  CONSTRAINT game_progress_complete_check CHECK ((status = 'completed') = (done_units = total_units))
+);
+
+-- FR-121: what a teacher asked one family, and the answer. The link's token and the one-time codes are in share_link
+-- and otp_challenge. A trigger keeps the question and the answer from being changed; a new request is a new row.
+CREATE TABLE consent_request (
+  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  student_id      uuid NOT NULL REFERENCES student (id) ON DELETE CASCADE,
+  class_id        uuid NOT NULL REFERENCES school_class (id) ON DELETE CASCADE,
+  batch_id        uuid NOT NULL,
+  created_by      uuid REFERENCES staff_user (id) ON DELETE SET NULL,
+  purpose         text NOT NULL CHECK (length(purpose) BETWEEN 3 AND 200),
+  terms           text NOT NULL CHECK (length(terms) BETWEEN 20 AND 4000),
+  notice_version  text NOT NULL,
+  share_link_id   uuid UNIQUE REFERENCES share_link (id) ON DELETE SET NULL,
+  status          text NOT NULL DEFAULT 'pending'
+                  CHECK (status IN ('pending', 'approved', 'rejected', 'expired', 'revoked')),
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  expires_at      timestamptz NOT NULL,
+  decided_at      timestamptz,
+  relation        text CHECK (relation IN ('mother', 'father', 'guardian')),
+  closed_at       timestamptz,
+  closed_reason   text CHECK (closed_reason IN ('replaced', 'staff', 'parent')),
+  CONSTRAINT consent_request_decided_check CHECK (
+    status NOT IN ('approved', 'rejected') OR (decided_at IS NOT NULL AND relation IS NOT NULL))
+);
+
+-- FR-125: a stored result waits here until a teacher (or the class setting) lets it go to the parent.
+CREATE TABLE result_release (
+  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  recommendation_id  uuid NOT NULL UNIQUE REFERENCES recommendation (id) ON DELETE CASCADE,
+  student_id         uuid NOT NULL REFERENCES student (id) ON DELETE CASCADE,
+  status             text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  mode               text CHECK (mode IN ('teacher', 'automatic')),
+  decided_by         uuid REFERENCES staff_user (id) ON DELETE SET NULL,
+  decided_at         timestamptz,
+  reason             text CHECK (length(reason) <= 200),
+  share_link_id      uuid REFERENCES share_link (id) ON DELETE SET NULL,
+  shared_at          timestamptz,
+  created_at         timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT result_release_decided_check CHECK (
+    (status = 'pending') = (decided_at IS NULL) AND (status = 'pending') = (mode IS NULL))
+);
+
+-- FR-123: messages to parents. The API queues them, the jobs worker sends them (notify.py). payload_sealed holds the
+-- link or code until it is sent, then it is emptied; 'sent' means the provider accepted it.
+CREATE TABLE notification (
+  id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  student_id          uuid NOT NULL REFERENCES student (id) ON DELETE CASCADE,
+  kind                text NOT NULL CHECK (kind IN ('consent_request', 'result_ready', 'otp')),
+  channel             text NOT NULL CHECK (channel IN ('sms', 'email', 'whatsapp')),  -- new ones: email only
+  consent_request_id  uuid REFERENCES consent_request (id) ON DELETE CASCADE,
+  release_id          uuid REFERENCES result_release (id) ON DELETE CASCADE,
+  payload_sealed      bytea,
+  status              text NOT NULL CHECK (status IN
+                      ('queued', 'sent', 'failed', 'not_configured', 'dev_log', 'cancelled')),
+  attempts            smallint NOT NULL DEFAULT 0,
+  error               text CHECK (length(error) <= 60),
+  provider            text,
+  provider_ref        text CHECK (length(provider_ref) <= 120),
+  created_by          uuid REFERENCES staff_user (id) ON DELETE SET NULL,
+  created_at          timestamptz NOT NULL DEFAULT now(),
+  next_try_at         timestamptz NOT NULL DEFAULT now(),
+  expires_at          timestamptz NOT NULL,
+  sent_at             timestamptz
+);
+
+-- Which channels the worker can really send on; the worker writes it at start, the dashboard shows it.
+CREATE TABLE notification_channel (
+  channel     text PRIMARY KEY CHECK (channel IN ('sms', 'email', 'whatsapp')),
+  configured  boolean NOT NULL,
+  provider    text NOT NULL,
+  checked_at  timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX consent_request_one_pending ON consent_request (student_id) WHERE status = 'pending';
+CREATE INDEX consent_request_student ON consent_request (student_id, created_at DESC);
+CREATE INDEX consent_request_class ON consent_request (class_id);
+CREATE INDEX consent_request_created_by ON consent_request (created_by);
+CREATE INDEX result_release_student ON result_release (student_id, created_at DESC);
+CREATE INDEX result_release_link ON result_release (share_link_id);
+CREATE INDEX result_release_decided_by ON result_release (decided_by);
+CREATE INDEX notification_queue ON notification (next_try_at) WHERE status = 'queued';
+CREATE INDEX notification_student ON notification (student_id);
+CREATE INDEX notification_request ON notification (consent_request_id);
+CREATE INDEX notification_release ON notification (release_id);
+CREATE INDEX notification_created_by ON notification (created_by);
+
 -- ------------------------------------------------------------------ roles (least privilege)
 -- rahyaab_owner owns every object and runs migrations only. No role is a superuser at run time.
 -- Passwords are set at deploy time from secrets, never here.
-CREATE ROLE rahyaab_owner NOLOGIN;
-CREATE ROLE api_rw      LOGIN;   -- the FastAPI service
-CREATE ROLE guardian_rw LOGIN;   -- the small guardian-contact module (parent OTP path)
-CREATE ROLE jobs        LOGIN;   -- retention, partitions, rescoring, O*NET refresh, backups
-CREATE ROLE research_ro LOGIN;   -- de-identified research views only
+-- Roles belong to the whole server, so each is created only once (a second database, such as the tests', reuses them).
+-- rahyaab_owner: owns the objects. api_rw: the FastAPI service. guardian_rw: the small guardian-contact module.
+-- jobs: retention, partitions, messages, O*NET refresh. research_ro: de-identified research views only.
+DO $$
+DECLARE r text;
+BEGIN
+  FOREACH r IN ARRAY ARRAY['rahyaab_owner', 'api_rw', 'guardian_rw', 'jobs', 'research_ro'] LOOP
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+      EXECUTE format('CREATE ROLE %I %s', r, CASE WHEN r = 'rahyaab_owner' THEN 'NOLOGIN' ELSE 'LOGIN' END);
+    END IF;
+  END LOOP;
+END $$;
 
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC;
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
@@ -625,7 +789,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
 GRANT SELECT, INSERT, UPDATE ON licence TO api_rw;      -- licences are never deleted by the API
 GRANT SELECT ON blocked_device TO api_rw;               -- blocking is an admin action, never the API's
 GRANT SELECT ON content_pack, item, model_version, stream, eligibility_rule, career, stream_career TO api_rw;
-GRANT SELECT, INSERT ON consent, raw_event, quarantine, trait_estimate, recommendation, audit_log TO api_rw;
+GRANT SELECT, INSERT ON consent, raw_event, quarantine, trait_estimate, recommendation, audit_log,
+  academic_record TO api_rw;
 GRANT INSERT ON email_outbox TO api_rw;                -- the API queues staff emails; only the jobs worker reads them
 GRANT UPDATE (withdrawn_at) ON consent TO api_rw;     -- withdrawal is the only change to a consent row
 GRANT INSERT ON research_demographics TO api_rw;       -- write-only for the API
@@ -633,6 +798,20 @@ GRANT SELECT, INSERT, UPDATE ON panel_label TO api_rw;  -- the counsellor panel'
 GRANT SELECT, INSERT, UPDATE, DELETE ON student_course TO api_rw;  -- My courses (FR-111)
 GRANT SELECT, INSERT, UPDATE ON school_course TO api_rw;  -- FR-115; removing only sets removed_at
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO api_rw, jobs;
+
+-- v1.15: column grants keep sealed contacts and message contents out of the API's reach.
+GRANT SELECT, INSERT, UPDATE ON game_progress, consent_request, result_release TO api_rw;
+GRANT INSERT ON notification TO api_rw;
+GRANT SELECT (id, student_id, kind, channel, consent_request_id, release_id, status, attempts, error, provider, created_by, created_at, sent_at, expires_at) ON notification TO api_rw;
+GRANT UPDATE (status, payload_sealed) ON notification TO api_rw;
+GRANT SELECT ON notification_channel TO api_rw;
+GRANT INSERT, DELETE ON guardian_contact TO api_rw;
+GRANT UPDATE (email_encrypted, email_hint, email_hash, relation, recorded_by, updated_at) ON guardian_contact TO api_rw;
+GRANT SELECT (id, student_id, relation, email_hint, email_hash, updated_at) ON guardian_contact TO api_rw;
+GRANT SELECT ON guardian_contact, consent_request, result_release TO jobs;
+GRANT UPDATE (status, closed_at) ON consent_request TO jobs;
+GRANT SELECT, UPDATE, DELETE ON notification TO jobs;
+GRANT SELECT, INSERT, UPDATE ON notification_channel TO jobs;
 
 -- guardian_rw: the guardian table only.
 GRANT SELECT, INSERT, UPDATE, DELETE ON guardian_contact TO guardian_rw;
@@ -662,8 +841,76 @@ CREATE TRIGGER audit_log_append_only BEFORE UPDATE OR DELETE ON audit_log
   FOR EACH ROW EXECUTE FUNCTION forbid_change();
 CREATE TRIGGER recommendation_immutable BEFORE UPDATE ON recommendation
   FOR EACH ROW EXECUTE FUNCTION forbid_change();
+CREATE TRIGGER academic_record_immutable BEFORE UPDATE ON academic_record
+  FOR EACH ROW EXECUTE FUNCTION forbid_change();
 CREATE TRIGGER trait_estimate_immutable BEFORE UPDATE ON trait_estimate
   FOR EACH ROW EXECUTE FUNCTION forbid_change();
 CREATE TRIGGER raw_event_immutable BEFORE UPDATE ON raw_event
   FOR EACH ROW EXECUTE FUNCTION forbid_change();
 -- audit_log is kept 2 years; older rows are removed only by the owner role during a reviewed purge.
+
+CREATE FUNCTION consent_request_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF (NEW.student_id, NEW.class_id, NEW.purpose, NEW.terms, NEW.notice_version, NEW.created_at)
+     IS DISTINCT FROM
+     (OLD.student_id, OLD.class_id, OLD.purpose, OLD.terms, OLD.notice_version, OLD.created_at) THEN
+    RAISE EXCEPTION 'what a family was asked cannot be changed; make a new consent request';
+  END IF;
+  IF OLD.status <> 'pending' AND (
+       (NEW.decided_at, NEW.relation) IS DISTINCT FROM (OLD.decided_at, OLD.relation)
+       OR (NEW.status <> OLD.status AND NOT (OLD.status = 'approved' AND NEW.status = 'revoked'))) THEN
+    RAISE EXCEPTION 'a family decision cannot be changed; make a new consent request';
+  END IF;
+  RETURN NEW;
+END $$;
+
+CREATE FUNCTION result_release_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.recommendation_id <> OLD.recommendation_id OR NEW.student_id <> OLD.student_id
+     OR (OLD.status = 'approved' AND (NEW.status, NEW.mode, NEW.decided_at)
+         IS DISTINCT FROM (OLD.status, OLD.mode, OLD.decided_at)) THEN
+    RAISE EXCEPTION 'an approved result cannot be changed';
+  END IF;
+  RETURN NEW;
+END $$;
+
+CREATE FUNCTION bump_class_version() RETURNS trigger LANGUAGE plpgsql
+SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+  sid uuid;
+BEGIN
+  IF TG_TABLE_NAME = 'student' THEN
+    IF TG_OP <> 'INSERT' THEN
+      UPDATE school_class SET data_version = data_version + 1 WHERE id = OLD.class_id;
+    END IF;
+    IF TG_OP <> 'DELETE' AND (TG_OP = 'INSERT' OR NEW.class_id IS DISTINCT FROM OLD.class_id) THEN
+      UPDATE school_class SET data_version = data_version + 1 WHERE id = NEW.class_id;
+    END IF;
+    RETURN NULL;
+  END IF;
+  IF TG_OP = 'DELETE' THEN sid := OLD.student_id; ELSE sid := NEW.student_id; END IF;
+  UPDATE school_class SET data_version = data_version + 1
+  WHERE id = (SELECT class_id FROM student WHERE id = sid);
+  RETURN NULL;
+END $$;
+
+CREATE TRIGGER consent_request_decided BEFORE UPDATE ON consent_request
+  FOR EACH ROW EXECUTE FUNCTION consent_request_guard();
+CREATE TRIGGER result_release_final BEFORE UPDATE ON result_release
+  FOR EACH ROW EXECUTE FUNCTION result_release_guard();
+CREATE TRIGGER class_version_student AFTER INSERT OR DELETE OR UPDATE OF class_id, nickname, name_sealed, roll_number, archived_at, age_band ON student
+  FOR EACH ROW EXECUTE FUNCTION bump_class_version();
+CREATE TRIGGER class_version_consent AFTER INSERT OR UPDATE OR DELETE ON consent
+  FOR EACH ROW EXECUTE FUNCTION bump_class_version();
+CREATE TRIGGER class_version_consent_request AFTER INSERT OR UPDATE OR DELETE ON consent_request
+  FOR EACH ROW EXECUTE FUNCTION bump_class_version();
+CREATE TRIGGER class_version_notification AFTER INSERT OR UPDATE OR DELETE ON notification
+  FOR EACH ROW EXECUTE FUNCTION bump_class_version();
+CREATE TRIGGER class_version_guardian_contact AFTER INSERT OR UPDATE OR DELETE ON guardian_contact
+  FOR EACH ROW EXECUTE FUNCTION bump_class_version();
+CREATE TRIGGER class_version_game_progress AFTER INSERT OR UPDATE OR DELETE ON game_progress
+  FOR EACH ROW EXECUTE FUNCTION bump_class_version();
+CREATE TRIGGER class_version_recommendation AFTER INSERT OR UPDATE OR DELETE ON recommendation
+  FOR EACH ROW EXECUTE FUNCTION bump_class_version();
+CREATE TRIGGER class_version_result_release AFTER INSERT OR UPDATE OR DELETE ON result_release
+  FOR EACH ROW EXECUTE FUNCTION bump_class_version();
