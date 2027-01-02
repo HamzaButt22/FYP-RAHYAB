@@ -2,6 +2,12 @@
 *
 !design/tokens/tokens.css
 !design/brand/logo/svg/branch-light.svg
+!design/brand/mascot/svg/hudhud-curious.svg
+!design/brand/mascot/svg/hudhud-curious-dark.svg
+!design/brand/mascot/svg/hudhud-sleeping.svg
+!design/brand/mascot/svg/hudhud-sleeping-dark.svg
+!design/brand/mascot/svg/hudhud-thinking.svg
+!design/brand/mascot/svg/hudhud-thinking-dark.svg
 !design/game/frameworks/streams.json
 !design/game/frameworks/concepts.json
 !frontend/dashboard/
