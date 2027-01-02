@@ -4,11 +4,13 @@
 // "Use a backup code" from the D-01b design is not shown: backup codes are not built yet (a lost phone is
 // handled by an admin reset, which the screen says).
 
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 
 import logo from '../../../design/brand/logo/svg/branch-light.svg';
 import { ApiError, cleanCode, errorKey, groupKey, looksLikeEmail, staffAuth, waitMinutes, type Challenge, type Setup } from './api';
+import { EmailPopup } from './Scene';
 import { useI18n } from './i18n';
+import { QrCode } from './QrCode';
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   const { t } = useI18n();
@@ -46,19 +48,26 @@ export function SignIn({ onChallenge, onForgot }: { onChallenge: (c: Challenge) 
   const { t } = useI18n();
   const message = useErrorText();
   const [email, setEmail] = useState('');
+  const [popup, setPopup] = useState<string | null>(null);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  function refuseEmail() {
+    setError(t('auth.errors.email'));
+    setPopup(t('auth.errors.email'));
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!looksLikeEmail(email)) return setError(t('auth.errors.email'));
+    if (!looksLikeEmail(email)) return refuseEmail();
     setBusy(true);
     setError(null);
     try {
       onChallenge(await staffAuth.login(email.trim(), password));
     } catch (err) {
-      setError(message(err));
+      if (err instanceof ApiError && err.fieldCodes.email) refuseEmail();
+      else setError(message(err));
       setPassword('');
     } finally {
       setBusy(false);
@@ -67,6 +76,7 @@ export function SignIn({ onChallenge, onForgot }: { onChallenge: (c: Challenge) 
 
   return (
     <Card title={t('auth.signIn.title')}>
+      <EmailPopup text={popup} onClose={() => setPopup(null)} />
       <form className="form" onSubmit={submit} noValidate>
         <label htmlFor="email">{t('auth.signIn.email')}</label>
         <input id="email" type="email" autoComplete="username" maxLength={254} required value={email}
@@ -154,6 +164,8 @@ export function TwoStep({ challenge, onDone, onBack }: { challenge: Challenge; o
             {t('auth.setup.step2')}
             {setup ? (
               <div className="setup-key">
+                <QrCode text={setup.otpauth_uri} label={t('auth.setup.qrLabel')} />
+                <p className="small">{t('auth.setup.cantScan')}</p>
                 <span className="sr-only">{t('auth.setup.keyLabel')}: </span>
                 <code aria-label={`${t('auth.setup.keyLabel')}: ${setup.setup_key.split('').join(' ')}`}>{groupKey(setup.setup_key)}</code>
                 <p className="muted small">{t('auth.setup.keepSafe')}</p>
@@ -199,20 +211,27 @@ export function Forgot({ onBack }: { onBack: () => void }) {
   const { t } = useI18n();
   const message = useErrorText();
   const [email, setEmail] = useState('');
+  const [popup, setPopup] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  function refuseEmail() {
+    setError(t('auth.errors.email'));
+    setPopup(t('auth.errors.email'));
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!looksLikeEmail(email)) return setError(t('auth.errors.email'));
+    if (!looksLikeEmail(email)) return refuseEmail();
     setBusy(true);
     setError(null);
     try {
       await staffAuth.requestReset(email.trim());
       setSent(true);
     } catch (err) {
-      setError(message(err));
+      if (err instanceof ApiError && err.fieldCodes.email) refuseEmail();
+      else setError(message(err));
     } finally {
       setBusy(false);
     }
@@ -220,6 +239,7 @@ export function Forgot({ onBack }: { onBack: () => void }) {
 
   return (
     <Card title={t('auth.forgot.title')}>
+      <EmailPopup text={popup} onClose={() => setPopup(null)} />
       <p role="status">{sent ? t('auth.forgot.sent') : t('auth.forgot.intro')}</p>
       <form className="form" onSubmit={submit} noValidate>
         <label htmlFor="forgot-email">{t('auth.signIn.email')}</label>
@@ -247,8 +267,25 @@ export function ResetPassword({ token, onSignIn, onForgot }: { token: string | n
   const [again, setAgain] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [linkBad, setLinkBad] = useState(token === null);
+  const [checking, setChecking] = useState(token !== null);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  // A used or expired link says so as soon as it is opened. If the check itself fails (no internet), the form is
+  // shown: the server decides again when the password is saved.
+  useEffect(() => {
+    if (!token) return;
+    let live = true;
+    staffAuth
+      .checkReset(token)
+      .catch((err: unknown) => {
+        if (live && err instanceof ApiError && err.code === 'reset_link_invalid') setLinkBad(true);
+      })
+      .finally(() => live && setChecking(false));
+    return () => {
+      live = false;
+    };
+  }, [token]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -275,6 +312,16 @@ export function ResetPassword({ token, onSignIn, onForgot }: { token: string | n
         <button className="btn primary" type="button" onClick={onSignIn}>
           {t('auth.reset.toSignIn')}
         </button>
+      </Card>
+    );
+  }
+  if (checking) {
+    return (
+      <Card title={t('auth.reset.title')}>
+        <p role="status" className="loading">
+          <span className="spinner" aria-hidden="true" />
+          {t('auth.loading')}
+        </p>
       </Card>
     );
   }

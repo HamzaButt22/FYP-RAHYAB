@@ -156,6 +156,11 @@ body {
   white-space: normal; /* sentences wrap; short values stay on one line */
   min-inline-size: 14em;
 }
+.tbl td.narrow {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-inline-size: 7.5rem;
+}
 .tbl {
   inline-size: 100%;
   border-collapse: collapse;
@@ -297,6 +302,10 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+}
+.qr {
+  inline-size: min(100%, 220px);
+  border-radius: var(--radius-md);
 }
 .setup-key code {
   padding: var(--space-3);
@@ -517,6 +526,53 @@ fieldset.checks legend {
   }
 }
 
+/* The pages under a main menu button (Nav.tsx) */
+.sub {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 var(--space-2) 18px;
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--border);
+}
+.subnav {
+  min-block-size: 40px;
+  display: flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font: 500 14px/20px var(--font-sans);
+  text-decoration: none;
+}
+.nav:hover,
+.subnav:hover {
+  color: var(--text);
+}
+.subnav.on {
+  background: var(--sunken);
+  color: var(--primary-text);
+  font-weight: 700;
+}
+.sub-title,
+.sub-pick {
+  padding: 6px 10px;
+  color: var(--text);
+  font: 700 13px/18px var(--font-sans);
+}
+.sub-pick {
+  min-block-size: 40px;
+  inline-size: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.subnav:focus-visible,
+.sub-pick:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
 /* Narrow screens: the menu becomes a row across the top, so the table keeps the width. */
 @media (max-width: 960px) {
   .layout {
@@ -533,6 +589,24 @@ fieldset.checks legend {
   }
   .brand {
     margin: 0 8px;
+  }
+  .sub {
+    order: 1; /* its own row under the main buttons */
+    flex: 1 0 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 6px 0 0;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--border);
+  }
+  .sub-pick {
+    inline-size: auto;
+  }
+  .side-foot {
+    margin-block-start: 0;
+    margin-inline-start: auto;
+    padding-block-start: 0;
   }
   .main {
     padding: 20px 16px;
@@ -572,4 +646,74 @@ fieldset.checks legend {
   .spinner {
     animation: none;
   }
+}
+
+/* Full-page messages and questions (Scene.tsx) */
+.scene {
+  align-items: center;
+  text-align: center;
+  gap: var(--space-3);
+  max-inline-size: 520px;
+  margin: var(--space-5) auto;
+  padding: var(--space-6) var(--space-5);
+}
+.scene p {
+  margin: 0;
+}
+.scene .actions {
+  justify-content: center;
+  margin-block-start: var(--space-2);
+}
+.ask {
+  inline-size: min(calc(100vw - 32px), 460px);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-card);
+  font: 500 16px/24px var(--font-sans);
+}
+.ask::backdrop {
+  background: rgb(31 35 38 / 0.5);
+}
+.ask p {
+  margin: 0 0 var(--space-4);
+  overflow-wrap: anywhere;
+}
+.ask .actions {
+  justify-content: flex-end;
+}
+.btn.danger {
+  background: transparent;
+  color: var(--danger);
+  border: 1.5px solid var(--danger);
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.form input:disabled {
+  background: var(--sunken);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.row-actions {
+  display: flex;
+  flex-wrap: wrap; /* under each other rather than pushing the name out of view */
+  min-inline-size: 14rem;
+  gap: var(--space-2);
+}
+.bar-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 7rem;
+}
+.paths li.stacked {
+  display: grid;
+  gap: var(--space-1);
+}
+.preview p {
+  margin-block: var(--space-2);
 }
