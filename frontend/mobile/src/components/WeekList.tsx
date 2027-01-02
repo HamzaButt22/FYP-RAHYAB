@@ -1,10 +1,10 @@
 // Home's "This week" list (S-07): each game of the week with its banner, its name and where it stands (done,
-// next, later). The state is said in words and with an icon, never by colour alone. Read-only: the Play card
+// next, later, skipped). The state is said in words and with an icon, never by colour alone. Read-only: the Play card
 // above it starts the next game.
 
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Check, Circle, Play } from 'lucide-react-native';
+import { Check, Circle, Play, SkipForward } from 'lucide-react-native';
 
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
@@ -14,7 +14,7 @@ import { GameBanner, gameOf } from './GameBanner';
 export interface WeekRow {
   id: string;
   module: string;
-  state: 'done' | 'next' | 'later';
+  state: 'done' | 'next' | 'later' | 'skipped';
 }
 
 export function WeekList({ title, rows }: { title: string; rows: WeekRow[] }) {
@@ -28,7 +28,7 @@ export function WeekList({ title, rows }: { title: string; rows: WeekRow[] }) {
       {rows.map((row, i) => {
         const name = t(`home.games.${gameOf(row.module)}.name`);
         const state = t(`home.stepState.${row.state}`);
-        const Icon = row.state === 'done' ? Check : row.state === 'next' ? Play : Circle;
+        const Icon = row.state === 'done' ? Check : row.state === 'next' ? Play : row.state === 'skipped' ? SkipForward : Circle;
         const next = row.state === 'next';
         return (
           <View

@@ -52,7 +52,8 @@ export default function DiaryScreen() {
   const done = !!state && !!planWeek && state.progress.completedWeeks.includes(week);
   const next = ACTIVE_PLAN.weeks.find((w) => w.week > week);
   const card = { backgroundColor: colors.surface, borderColor: colors.border };
-  const heading = week === 0 ? t('home.prologue') : t('home.weekTitle', { n: week });
+  // A link to a week that is not in the plan has no name to show, only the blank page.
+  const heading = !planWeek ? t('diary.title') : week === 0 ? t('home.prologue') : t('home.weekTitle', { n: week });
   const type = (code: string) => tx(`results.type.${code}`);
 
   const mascot = (

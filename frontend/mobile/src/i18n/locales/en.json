@@ -108,8 +108,6 @@
     "you": "You"
   },
   "home": {
-    "continue": "Continue",
-    "continueGame": "Continue {{name}}",
     "title": "Hello!",
     "consentPendingTitle": "Waiting for your family's OK",
     "consentPendingBody": "Your games and results open when your parent or guardian approves the form from your school.",
@@ -237,7 +235,6 @@
     "notFoundBody": "The link may be old or typed wrong. Go back to Home and carry on from there."
   },
   "play": {
-    "takeBreak": "Take a break",
     "title": "Play",
     "help": "Pick what you like: no answer is right or wrong, and there is no timer. Take a break any time; you will carry on from here.",
     "loading": "Getting your next step ready…",
@@ -341,9 +338,6 @@
     "removeEndedBody": "Links that are turned off or expired will be taken off your list. They already don't open. Links that still work stay."
   },
   "profiles": {
-    "signOutBody": "This removes you and your saved games from this phone. To come back here later, ask your teacher for a re-link code.",
-    "signOutConfirm": "Sign out",
-    "signOutOffline": "Connect to the internet first, so your answers are sent before you sign out.",
     "title": "Who's playing?",
     "enterPin": "Enter the PIN for {{name}}",
     "typed": "{{count}} of {{total}} numbers typed",
@@ -754,7 +748,6 @@
     "a_level_humanities": "A Level: any 3 academic subjects"
   },
   "listen": {
-    "noAudio": "This line has no audio yet.",
     "start": "Read aloud",
     "stop": "Stop reading",
     "noVoiceTitle": "This phone cannot read aloud yet",

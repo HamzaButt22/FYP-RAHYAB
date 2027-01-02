@@ -22,11 +22,15 @@ interface Props {
   step: number;
   steps: number;
   minutesLeft: number;
+  /** This game was begun before: the card offers Resume and Restart. */
   started: boolean;
   onPress: () => void;
+  onRestart?: () => void;
+  onSkip?: () => void;
+  onHowTo?: () => void;
 }
 
-export function PlayCard({ module, weekLabel, step, steps, minutesLeft, started, onPress }: Props) {
+export function PlayCard({ module, weekLabel, step, steps, minutesLeft, started, onPress, onRestart, onSkip, onHowTo }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [width, setWidth] = useState(0);
@@ -58,10 +62,23 @@ export function PlayCard({ module, weekLabel, step, steps, minutesLeft, started,
           {t('home.playMeta', { week: weekLabel, n: step, total: steps, min: minutesLeft })}
         </AppText>
         <Button
-          label={started ? t('home.continue') : t('home.start')}
-          accessibilityLabel={t(started ? 'home.continueGame' : 'home.startGame', { name })}
+          label={started ? t('games.resume') : t('home.start')}
+          accessibilityLabel={t(started ? 'games.resumeName' : 'home.startGame', { name })}
           onPress={onPress}
         />
+        {onHowTo ? <Button kind="text" label={t('howTo.title')} accessibilityLabel={t('howTo.titleName', { name })} onPress={onHowTo} /> : null}
+        {started && onRestart ? (
+          <Button kind="text" label={t('games.restart')} accessibilityLabel={t('games.restartName', { name })} onPress={onRestart} />
+        ) : null}
+        {onSkip ? (
+          <Button
+            kind="text"
+            label={t('games.skip')}
+            accessibilityLabel={t('games.skipName', { name })}
+            accessibilityHint={t('games.skipHint')}
+            onPress={onSkip}
+          />
+        ) : null}
       </View>
     </View>
   );

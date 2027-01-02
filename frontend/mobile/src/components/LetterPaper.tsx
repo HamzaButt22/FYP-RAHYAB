@@ -61,7 +61,7 @@ export function LetterPaper({ share, top }: Props) {
         <AppText variant="bodyL" style={styles.grow}>
           {t('letter.opening')}
         </AppText>
-        <ListenButton id="letter" text={spoken} />
+        <ListenButton auto id="letter" text={spoken} />
       </View>
       {lines.map((words, i) =>
         words.every((w) => w.readable) ? (

@@ -42,13 +42,13 @@ export default function CheckScreen() {
   useEffect(() => {
     if (step !== items.length || result || !items.length) return;
     const scores = scoreCheck(items, answers);
-    void getKv().then((kv) => {
+    getKv().then((kv) => {
       const key = `checks:${studentId}`;
       const history = kv.get<CheckHistory>(key) ?? {};
       const first = history[topicId]?.first.scores ?? null;
       if (studentId) kv.set(key, recordAttempt(history, topicId, { at: new Date().toISOString(), scores }));
       setResult({ scores, first });
-    });
+    }).catch(() => setResult({ scores, first: null })); // not saved on the phone, but the student still sees it
   }, [step, items, answers, result, studentId, topicId]);
 
   if (!topic || !items.length) {
@@ -127,7 +127,7 @@ export default function CheckScreen() {
         <AppText variant="title" accessibilityRole="header" style={styles.grow}>
           {item.question}
         </AppText>
-        <ListenButton id={`check:${item.id}`} text={spoken} />
+        <ListenButton auto id={`check:${item.id}`} text={spoken} />
       </View>
       {item.options.map((opt, i) => {
         const isRight = answered && i === item.answer;
