@@ -95,12 +95,11 @@ class School:
     def join(
         self, class_id: uuid.UUID, code: str, teacher: bool = True, consented: bool = True
     ) -> dict[str, Any]:
-        overrides: dict[str, Any] = {}
-        if consented:
-            overrides["claim_code"] = self.world.add_slip(class_id, teacher=teacher)
         self.client.cookies.clear()
-        joined = self.client.post(JOIN, json=self.world.body(code, **overrides))
+        joined = self.client.post(JOIN, json=self.world.body(code))
         assert joined.status_code == 201, joined.text
+        if consented:
+            self.world.give_ok(joined.json()["student_id"], teacher=teacher)
         return joined.json()
 
     def play_weeks(self, student: dict[str, Any], weeks: int, prefer: str = "IRCSEA") -> None:
@@ -257,9 +256,7 @@ def test_tc_sec_05_the_route_by_role_matrix(client: TestClient, school: School) 
 
 
 # ------------------------------------------------------------------------------------ what they see
-def test_tc_dash_07_the_roster_shows_progress_path_confidence_and_form_number(
-    client: TestClient, school: School
-) -> None:
+def test_tc_dash_07_the_roster_shows_progress_path_and_confidence(client: TestClient, school: School) -> None:
     class_id, code = school.world.add_class()
     done = school.join(class_id, code)
     half = school.join(class_id, code)
@@ -277,12 +274,6 @@ def test_tc_dash_07_the_roster_shows_progress_path_confidence_and_form_number(
     assert top["confidence"] == result["confidence"]
     assert rows[half["student_id"]]["week"] == 2 and rows[half["student_id"]]["top_path"] is None
     assert rows[fresh["student_id"]]["started"] is False and rows[fresh["student_id"]]["week"] == 0
-    serials = {
-        r[0] for r in school.sql("SELECT form_serial FROM consent_slip WHERE class_id = :c", c=class_id)
-    }
-    assert {r["form_serial"] for r in rows.values()} <= serials and all(
-        r["form_serial"] for r in rows.values()
-    )
     assert set(rows[done["student_id"]]) >= {"nickname", "flags"}
     assert "fit" not in str(top)  # no numeric fit anywhere (FR-54)
 
@@ -323,7 +314,7 @@ def test_tc_dash_08_summary_shows_paths_and_interests_and_is_logged(
     ]
     assert all(c["name"] and c["fit_band"] for c in body["recommendation"]["ranked"])
     assert body["top_interests"][:2] == ["I", "R"]  # the order the student chose, no numbers
-    assert body["consent_method"] == "school_form"
+    assert body["consent_method"] == "parent_link"
     assert f"student:{student['student_id']}" in school.audits(teacher, "dash.summary")
 
 
@@ -340,8 +331,8 @@ def test_tc_dash_05_csv_export(client: TestClient, school: School) -> None:
     assert "attachment" in r.headers["content-disposition"]
     assert r.content.startswith(b"\xef\xbb\xbf")  # UTF-8 BOM, so Excel reads it right
     rows = list(csv.reader(io.StringIO(r.content.decode("utf-8-sig"))))
-    assert rows[0][:2] == ["Nickname", "Form number"] and len(rows) == 3
-    assert {r[-1] for r in rows[1:]} == {""} and {r[5] for r in rows[1:]} == {
+    assert rows[0][:2] == ["Name", "Roll number"] and len(rows) == 3
+    assert {r[-1] for r in rows[1:]} == {""} and {r[7] for r in rows[1:]} == {
         ""
     }  # words, not codes, when set
     assert "guardian" not in r.text.lower() and "phone" not in r.text.lower()

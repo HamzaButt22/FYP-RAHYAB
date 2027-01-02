@@ -10,6 +10,7 @@ from test_results import URL as COMPUTE
 from test_results import Student, choices, uuid7
 
 from rahyaab_api import completion
+from rahyaab_api.routers.results import weeks_played
 
 GAMES = "/v1/me/games"
 TOTAL = {"valley-explorer": 9, "apna-mela": 35, "naya-shehar": 118}
@@ -128,3 +129,65 @@ def test_tc_prog_06_each_student_has_their_own_progress_and_needs_consent(
     waiting = Player(api, world, pack, consented=False)
     assert waiting.put(game("apna-mela", 1)).json()["code"] == "consent_required"
     assert api.get(GAMES).status_code == 401
+
+
+def test_tc_prog_07_no_result_until_every_game_is_completed(player: Player) -> None:
+    player.play_all()
+    player.put(game("valley-explorer", 9), game("apna-mela", 20), game("naya-shehar", 50, status="skipped"))
+    r = player.compute()
+    assert (r.status_code, r.json()["code"]) == (409, "games_incomplete")
+    assert r.json()["title"] == (
+        "Your activities are not completed yet. Complete the remaining games to receive your recommendation."
+    )
+    assert {(e["field"], e["code"]) for e in r.json()["errors"]} == {
+        ("apna-mela", "in_progress"),
+        ("naya-shehar", "skipped"),
+    }
+    assert player.world.scalar("SELECT count(*) FROM recommendation WHERE student_id = :s", s=player.id) == 0
+    player.put(game("apna-mela", 35), game("naya-shehar", 118))
+    assert player.state()["eligible"] is True
+    done = player.compute()
+    assert done.status_code == 200, done.text
+    assert len(done.json()["ranked"]) == 3
+
+
+def test_tc_prog_08_saying_completed_without_answers_is_not_enough(player: Player) -> None:
+    player.play_game("naya-shehar")
+    player.put(*finished())
+    r = player.compute()
+    assert r.json()["code"] == "games_incomplete"
+    assert {(e["field"], e["code"]) for e in r.json()["errors"]} == {
+        ("valley-explorer", "waiting_for_upload"),
+        ("apna-mela", "waiting_for_upload"),
+    }
+
+
+def test_tc_prog_09_after_a_restart_only_the_new_attempt_counts(player: Player) -> None:
+    player.play_all()
+    player.put(*finished())
+    before = player.compute().json()
+    count = "SELECT (features->>'choices')::int FROM recommendation WHERE id = :i"
+    assert player.world.scalar(count, i=before["id"]) == 3 * 4 * 15
+    attempt = uuid7()
+    player.put(game("apna-mela", 0, attempt=attempt))
+    assert player.compute().json()["code"] == "games_incomplete"
+    player.play_game("apna-mela", prefer="RICSEA")
+    player.put(game("apna-mela", 35, attempt=attempt))
+    after = player.compute().json()
+    assert "id" in after, after
+    assert after["id"] != before["id"]
+    assert player.world.scalar(count, i=after["id"]) == 3 * 4 * 15  # replaced, not added
+    assert after["weeks_played"] == 4
+
+
+def test_tc_prog_10_finishing_weeks_again_after_a_restart_is_not_extra_play() -> None:
+    weeks = [(w, False) for w in (1, 2, 3, 4)]
+    assert weeks_played(weeks + [(w, True) for w in (1, 2, 3, 4)]) == 4
+    assert weeks_played([(w, True) for w in (1, 2, 3, 4)]) == 4
+    assert weeks_played([(w, True) for w in (1, 2, 3, 4, 4)]) == 5  # FR-51: one more week
+
+
+def test_tc_prog_10_a_student_from_before_this_version_keeps_their_result(player: Player) -> None:
+    player.play_all()  # four full weeks, no progress rows
+    assert player.compute().status_code == 200
+    assert player.state()["eligible"] is True

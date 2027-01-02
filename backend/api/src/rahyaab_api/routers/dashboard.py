@@ -35,12 +35,13 @@ from pydantic import BaseModel, ConfigDict
 from rahyaab_scoring.interests import is_provisional
 from sqlalchemy import Connection, text
 
+from rahyaab_api import people
 from rahyaab_api import staff_auth as sa
 from rahyaab_api.codes import code_hash, new_claim_code
 from rahyaab_api.db import get_engine
 from rahyaab_api.problems import ProblemError, field_error
 from rahyaab_api.ratelimit import digest
-from rahyaab_api.routers.results import frameworks
+from rahyaab_api.routers.results import display_names, frameworks
 from rahyaab_api.settings import Settings
 
 router = APIRouter(prefix="/dash", tags=["dashboard"])
@@ -82,7 +83,7 @@ _STARTED = """EXISTS (SELECT 1 FROM game_run gr JOIN sitting si ON si.id = gr.si
 
 # One roster row per student (alias st); the caller adds the WHERE clause.
 _ROW = f"""
-    SELECT st.id, st.nickname, st.class_id,
+    SELECT st.id, st.nickname, st.name_sealed, st.roll_number, st.class_id,
            (SELECT sl.form_serial FROM consent co JOIN consent_slip sl ON sl.id = co.slip_id
             WHERE co.student_id = st.id AND co.type IN ('parent', 'self')
             ORDER BY co.granted_at DESC LIMIT 1) AS form_serial,
@@ -119,6 +120,8 @@ class ClassSummary(BaseModel):
 class RosterRow(BaseModel):
     student_id: UUID
     nickname: str
+    name: str | None  # null for students from before January 2027
+    roll_number: str | None
     form_serial: str | None  # the consent-form number, to match the school's paper register
     started: bool
     week: int
@@ -159,6 +162,8 @@ class FlagOut(BaseModel):
     id: UUID
     student_id: UUID
     nickname: str
+    name: str | None
+    roll_number: str | None
     class_id: UUID
     class_name: str
     type: str
@@ -208,10 +213,12 @@ def _path_names() -> dict[str, str]:
     return {p["id"]: p["name"] for level in streams["by_class"].values() for p in level["paths"]}
 
 
-def _row(r: Any, names: dict[str, str]) -> RosterRow:
+def _row(r: Any, names: dict[str, str], master_key: bytes) -> RosterRow:
     return RosterRow(
         student_id=r.id,
         nickname=r.nickname,
+        name=people.open_name(r.name_sealed, master_key, r.id),
+        roll_number=r.roll_number,
         form_serial=r.form_serial,
         started=r.started,
         week=r.week,
@@ -310,7 +317,7 @@ def roster(
     limit: Annotated[int, Query(ge=1, le=100)] = 25,
 ) -> RosterPage:
     after = _decode_cursor(cursor) if cursor else None
-    names = _path_names()
+    names = display_names()
     with get_engine(request).begin() as conn:
         class_in_scope(conn, staff, class_id)
         rows = conn.execute(
@@ -334,7 +341,7 @@ def roster(
     page = rows[:limit]
     more = len(rows) > limit
     return RosterPage(
-        items=[_row(r, names) for r in page],
+        items=[_row(r, names, sa.master_key(request)) for r in page],
         next_cursor=_encode_cursor(page[-1].nickname, page[-1].id) if more and page else None,
     )
 
@@ -343,7 +350,7 @@ def roster(
 def export_roster(
     class_id: UUID, request: Request, staff: Annotated[sa.CurrentStaff, Depends(dash_staff)]
 ) -> Response:
-    names = _path_names()
+    names = display_names()
     with get_engine(request).begin() as conn:
         cls = class_in_scope(conn, staff, class_id)
         rows = conn.execute(
@@ -354,12 +361,24 @@ def export_roster(
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\r\n")
     writer.writerow(
-        ["Nickname", "Form number", "Started", "Weeks done", "Top path", "How sure", "Open flags"]
+        [
+            "Name",
+            "Roll number",
+            "Nickname",
+            "Form number",
+            "Started",
+            "Weeks done",
+            "Top path",
+            "How sure",
+            "Open flags",
+        ]
     )
     for r in rows:
-        row = _row(r, names)
+        row = _row(r, names, sa.master_key(request))
         writer.writerow(
             [
+                csv_safe(row.name),
+                csv_safe(row.roll_number),
                 csv_safe(row.nickname),
                 csv_safe(row.form_serial),
                 "yes" if row.started else "no",
@@ -381,7 +400,7 @@ def export_roster(
 def student_summary(
     student_id: UUID, request: Request, staff: Annotated[sa.CurrentStaff, Depends(dash_staff)]
 ) -> StudentSummary:
-    names = _path_names()
+    names = display_names()
     with get_engine(request).begin() as conn:
         row = conn.execute(
             text(_ROW + f" WHERE st.id = :s AND st.class_id IN ({MY_CLASSES}) AND {VISIBLE}"),
@@ -436,7 +455,7 @@ def student_summary(
             created_at=rec.created_at.isoformat(),
         )
     return StudentSummary(
-        roster=_row(row, names),
+        roster=_row(row, names, sa.master_key(request)),
         class_name=f"{cls.grade}-{cls.section}",
         school=cls.school,
         consent_method=method,
@@ -451,7 +470,8 @@ def list_flags(request: Request, staff: Annotated[sa.CurrentStaff, Depends(dash_
         rows = conn.execute(
             text(
                 f"""
-                SELECT f.id, f.student_id, st.nickname, c.id AS class_id, c.grade, c.section, f.type,
+                SELECT f.id, f.student_id, st.nickname, st.name_sealed, st.roll_number, c.id AS
+                class_id, c.grade, c.section, f.type,
                        f.created_at
                 FROM flag f
                 JOIN student st ON st.id = f.student_id
@@ -468,6 +488,8 @@ def list_flags(request: Request, staff: Annotated[sa.CurrentStaff, Depends(dash_
             id=r.id,
             student_id=r.student_id,
             nickname=r.nickname,
+            name=people.open_name(r.name_sealed, sa.master_key(request), r.student_id),
+            roll_number=r.roll_number,
             class_id=r.class_id,
             class_name=f"{r.grade}-{r.section}",
             type=r.type,

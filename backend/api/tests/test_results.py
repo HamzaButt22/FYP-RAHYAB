@@ -41,18 +41,17 @@ def choices(prefer: str, rounds: int = 2) -> list[tuple[str, str]]:
 
 class Student:
     def __init__(
-        self, api: TestClient, world: World, pack: str, consented: bool = True, grade: int = 9
+        self, api: TestClient, world: World, pack: str, consented: bool = True, grade: int = 10
     ) -> None:
         self.api, self.world, self.pack = api, world, pack
-        class_id, code = world.add_class(grade=grade)
-        overrides: dict[str, Any] = {"grade": grade}
-        if consented:
-            overrides["claim_code"] = world.add_slip(class_id, band="16-17" if grade >= 11 else "13-15")
-        body = world.body(code, **overrides)
+        _, code = world.add_class(grade=grade)
+        body = world.body(code, grade=grade)
         if grade >= 11:
             body["birth_year"] = 2009
         joined = api.post(JOIN_URL, json=body).json()
         self.id = uuid.UUID(joined["student_id"])
+        if consented:
+            world.give_ok(self.id)
         self.headers = {"Authorization": f"Bearer {joined['access_token']}"}
         with world.admin.connect() as conn:
             self.device = conn.execute(
@@ -157,7 +156,15 @@ def test_a_full_week_set_gives_three_cards_and_stores_them(api: TestClient, worl
     assert body["mode"] == "inter" and body["provisional"] is True and body["confidence"] in {"low", "medium"}
     assert len(body["ranked"]) == 3
     for card in body["ranked"]:
-        assert set(card) == {"stream_id", "fit_band", "reasons", "doors", "plan_b"}  # no numeric fit (FR-54)
+        assert set(card) - {"continuity"} == {  # no numeric fit (FR-54)
+            "stream_id",
+            "kind",
+            "fit_band",
+            "reasons",
+            "academic",
+            "doors",
+            "plan_b",
+        }
         assert card["plan_b"] and 2 <= len(card["reasons"]) <= 3
     # TC-SCORE-22 (FR-52): the Blueprint header says how many weeks were used; slides name the top 2 types
     assert body["weeks_played"] == 4 and body["top_interests"] == ["I", "R"]  # an order, never a number
@@ -247,9 +254,11 @@ def test_why_explains_choices_path_types_and_rule_sources(
             assert rule["source"] and rule["verification"] in {"primary", "reported", "unverified"}
 
 
-@pytest.mark.parametrize(("grade", "mode", "level"), [(8, "matric", "8"), (11, "university", "11-12")])
-def test_tc_score_18_19_class_8_and_11_12_get_their_own_paths(
-    api: TestClient, world: World, pack: str, grade: int, mode: str, level: str
+@pytest.mark.parametrize(
+    ("grade", "mode"), [(8, "explore"), (9, "matric"), (10, "inter"), (11, "continue"), (12, "summary")]
+)
+def test_tc_score_18_19_every_class_gets_its_own_stage(
+    api: TestClient, world: World, pack: str, grade: int, mode: str
 ) -> None:  # FR-50
     s = Student(api, world, pack, grade=grade)
     s.play_weeks(choices("IRCSEA"))
@@ -257,8 +266,11 @@ def test_tc_score_18_19_class_8_and_11_12_get_their_own_paths(
     assert r.status_code == 200, r.text
     body = r.json()
     streams = json.loads((FRAMEWORKS / "streams.json").read_text(encoding="utf-8"))
-    ids = {p["id"] for p in streams["by_class"][level]["paths"]}
-    assert body["mode"] == mode and {c["stream_id"] for c in body["ranked"]} <= ids
+    stage_doc = json.loads((FRAMEWORKS / "stages.json").read_text(encoding="utf-8"))
+    level = {9: "8", 10: "9-10"}.get(grade)
+    of = streams["by_class"][level]["paths"] if level else stage_doc["areas"]  # no stream given: areas
+    assert body["mode"] == mode and {c["stream_id"] for c in body["ranked"]} <= {p["id"] for p in of}
+    assert body["guidance"]["grade"] == grade
     assert s.api.get("/v1/results/latest", headers=s.headers).json()["id"] == body["id"]
 
 
@@ -375,7 +387,7 @@ def test_tc_score_17_marks_from_the_profile_count_in_the_result(
 
 
 def test_tc_edge_13_an_o_level_student_gets_a_level_bundles(api: TestClient, world: World, pack: str) -> None:
-    s = Student(api, world, pack, grade=9)
+    s = Student(api, world, pack, grade=10)
     s.play_weeks(choices("IRCSEA"))
     plain = s.compute().json()
     assert plain["mode"] == "inter"
@@ -399,7 +411,7 @@ def test_tc_edge_10_a_promoted_student_is_re_ranked_without_replaying_and_keeps_
     s = Student(api, world, pack, grade=8)
     s.play_weeks(choices("IRCSEA"))
     before = s.compute().json()
-    assert before["mode"] == "matric"
+    assert before["mode"] == "explore"
     r = api.patch(
         "/v1/me/profile",
         headers={**s.headers, "Content-Type": "application/merge-patch+json"},
@@ -407,7 +419,7 @@ def test_tc_edge_10_a_promoted_student_is_re_ranked_without_replaying_and_keeps_
     )
     assert r.status_code == 200, r.text
     after = s.compute().json()
-    assert after["mode"] == "inter" and after["id"] != before["id"]
+    assert after["mode"] == "matric" and after["id"] != before["id"]
     count = one(world, "SELECT count(*) AS n FROM recommendation WHERE student_id = :s", s=s.id)
     assert count.n == 2  # the class 8 result stays as history (append-only, ADR-0005)
 

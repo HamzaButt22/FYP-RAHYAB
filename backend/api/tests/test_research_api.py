@@ -133,10 +133,10 @@ def test_tc_priv_02_the_export_is_opted_in_only_and_de_identified(
     class_id, code = world.add_class(grade=9)
     joined = []
     for research in [True] * 6 + [False]:
-        slip = world.add_slip(class_id, research=research, teacher=True)
         c.cookies.clear()
-        r = c.post("/v1/auth/student/join", json=world.body(code, claim_code=slip))
+        r = c.post("/v1/auth/student/join", json=world.body(code))
         assert r.status_code == 201, r.text
+        world.give_ok(r.json()["student_id"], teacher=True, research=research)
         joined.append(r.json())
     for s in joined[:3]:
         school.play_weeks(s, 4)
